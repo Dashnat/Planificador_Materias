@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Planificador universitario</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planificador">
 <meta name="claude:search" content="Planificador universitario permanente para organizar toda la carrera: períodos académicos (semestres, trimestres, cuatrimestres o personalizados), materias con horario semanal de lunes a domingo y detector automático de choques de horario. Incluye calendario con vistas diaria, semanal, mensual y anual, actividades como exámenes y entregas, y respaldos en JSON. Parecido a una agenda estudiantil o un armador de horarios de inscripción.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2754,6 +2761,14 @@ function push(){if(!dbReady)return;clearTimeout(pushT);pushT=setTimeout(()=>{doc
  else if(!S.settings.tutVisto)$('tutTop').classList.add('pulse');
 })();
 }
+</script>
+<script>
+/* Modo app: guarda la página para abrirla sin internet (solo cuando está en un sitio web propio). */
+try{
+ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!/(^|\.)claude\.(ai|com)$/.test(location.hostname)){
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+ }
+}catch(e){}
 </script>
 <style>
 @media print{
