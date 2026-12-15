@@ -35,6 +35,8 @@ h2,h3{margin:0;line-height:1.2}
 .tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:20px;background:var(--red-l);color:var(--red);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+
+
 </head>
 <body>
 
@@ -57,13 +59,15 @@ nav a[aria-current=page]{background:var(--navselbg);color:var(--navselink)}
  <div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/></svg></div><div><b>Planificador universitario</b><small id="navSub">Toda tu carrera en un lugar</small></div></div>
  <a href="#inicio" data-r="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8M5 10v10h14V10M10 20v-6h4v6"/></svg>Inicio</a>
  <a href="#calendario" data-r="calendario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Calendario</a>
- <a href="#horario" data-r="horario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Horario semanal</a>
- <a href="#periodos" data-r="periodos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5zM2 13l10 5 10-5"/></svg>Períodos académicos</a>
- <a href="#materias" data-r="materias"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 1h13v-3"/></svg>Materias</a>
- <a href="#notas" data-r="notas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h8"/></svg>Notas</a>
- <a href="#pensum" data-r="pensum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5zM6 12v5c0 1.5 3 3 6 3s6-1.5 6-3v-5M22 10v6"/></svg>Pensum</a>
+ <a href="#horario" data-r="horario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Horario<span class="lg"> semanal</span></a>
+ <a href="#periodos" data-r="periodos" class="mo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5zM2 13l10 5 10-5"/></svg>Períodos académicos</a>
+ <a href="#materias" data-r="materias" class="mo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 1h13v-3"/></svg>Materias</a>
+ <a href="#notas" data-r="notas" class="mo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h8"/></svg>Notas</a>
+ <a href="#pensum" data-r="pensum" class="mo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5zM6 12v5c0 1.5 3 3 6 3s6-1.5 6-3v-5M22 10v6"/></svg>Pensum</a>
  <a href="#actividades" data-r="actividades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h10M10 12h10M10 18h10M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></svg>Actividades</a>
- <a href="#configuracion" data-r="configuracion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Configuración</a>
+ <a href="#estudio" data-r="estudio" class="mo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6M12 2v3"/></svg>Estudio</a>
+ <a href="#configuracion" data-r="configuracion" class="mo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Configuración</a>
+ <button type="button" id="navMore" class="navmore" aria-expanded="false" aria-controls="moreSheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>Más</button>
  <div class="navfoot"><button type="button" class="tutbtn" data-tour="general">▶ Tutorial general</button></div>
  <div class="navfoot" id="syncNote" style="margin-top:0">Guardado automático en este navegador.</div>
 </nav>
@@ -250,6 +254,7 @@ td .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-rig
  <section class="view" id="v-notas"></section>
  <section class="view" id="v-pensum"></section>
  <section class="view" id="v-actividades"></section>
+ <section class="view" id="v-estudio"></section>
 
 <style>
 .cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
@@ -331,6 +336,7 @@ legend{font-size:13px;font-weight:600;padding:0 6px}
   <div class="row">
    <label>Aula o lugar<input type="text" id="fRoom" maxlength="60" autocomplete="off" placeholder="Ej.: Edif. B, aula 204"></label>
    <label>Créditos<input type="number" id="fCred" min="0" max="30" step="1" inputmode="numeric" placeholder="Ej.: 3"></label>
+   <label>Modalidad<select id="fMode"><option value="">Sin indicar</option><option value="presencial">Presencial</option><option value="virtual">Virtual</option><option value="hibrida">Híbrida</option></select></label>
   </div>
   <fieldset><legend>Color</legend><div class="sw" id="fSw"></div></fieldset>
   <fieldset><legend>Sesiones semanales</legend><div id="fSes"></div>
@@ -730,7 +736,7 @@ const okColor=c=>/^#[0-9a-f]{6}$/i.test(c||'');
    Estado, migración y guardado
    ========================================================= */
 let S=null;
-const blank=()=>({v:2,settings:{name:'',university:'',career:'',defaultPeriodId:'',weekStart:1,hour12:true},periods:[],subjects:[],activities:[],acad:[],pensum:null,trash:[],currentPeriodId:'',updatedAt:0});
+const blank=()=>({v:2,settings:{name:'',university:'',career:'',defaultPeriodId:'',weekStart:1,hour12:true},periods:[],subjects:[],activities:[],acad:[],pensum:null,trash:[],currentPeriodId:'',updatedAt:0,study:{log:[],goalH:0,f:25,s:5,l:15,cyc:4}});
 function normalize(d){
  const n=blank();
  n.settings={...n.settings,...(d.settings&&typeof d.settings==='object'?d.settings:{})};
@@ -739,13 +745,16 @@ function normalize(d){
  {const t=n.settings,h=t.honors;t.uni=['unphu','pucmm','unibe','otra'].includes(t.uni)?t.uni:'';
   t.honors=h&&typeof h==='object'&&[h.cum,h.magna,h.summa].every(x=>typeof x==='number'&&x>0&&x<=4)?{cum:h.cum,magna:h.magna,summa:h.summa}:null;
   t.ppy=[2,3,4].includes(+t.ppy)?+t.ppy:3;t.load=Math.max(0,Math.min(60,+t.load||0));t.totCr=Math.max(0,Math.min(600,+t.totCr||0));
+  t.hview=['grid','agenda','carga'].includes(t.hview)?t.hview:'';
   t.idx=t.idx===null||t.idx===undefined||t.idx===''||isNaN(+t.idx)?null:Math.max(0,Math.min(4,+t.idx));t.idxCr=Math.max(0,Math.min(600,+t.idxCr||0))}
  ['periods','subjects','activities','acad','trash'].forEach(k=>n[k]=Array.isArray(d[k])?d[k]:[]);
  n.currentPeriodId=d.currentPeriodId||'';n.updatedAt=+d.updatedAt||0;
  n.periods.forEach((p,i)=>{if(!okColor(p.color))p.color=PCOLORS[i%PCOLORS.length];if(!TYPES[p.type])p.type='personalizado';p.desc=p.desc||'';p.year=p.year||yearLabel(p.start,p.end)});
- n.subjects.forEach(s=>{if(!Array.isArray(s.sessions))s.sessions=[];s.sessions.forEach(x=>{if(!x.id)x.id=uid()});if(!okColor(s.color))s.color=COLORS[0];s.grades=Array.isArray(s.grades)?s.grades.slice(0,4).concat([null,null,null,null]).slice(0,4).map(x=>x===null||x===''||isNaN(+x)?null:Math.max(0,Math.min(100,+x))):[null,null,null,null];if(!['A','B','C','D','F','FI','I','R'].includes(s.lit))s.lit=''});
+ n.subjects.forEach(s=>{s.mode=['presencial','virtual','hibrida'].includes(s.mode)?s.mode:'';if(!Array.isArray(s.sessions))s.sessions=[];s.sessions.forEach(x=>{if(!x.id)x.id=uid()});if(!okColor(s.color))s.color=COLORS[0];s.grades=Array.isArray(s.grades)?s.grades.slice(0,4).concat([null,null,null,null]).slice(0,4).map(x=>x===null||x===''||isNaN(+x)?null:Math.max(0,Math.min(100,+x))):[null,null,null,null];if(!['A','B','C','D','F','FI','I','R'].includes(s.lit))s.lit=''});
  n.activities.forEach(a=>{if(!CATS[a.cat])a.cat='personal';if(a.start===undefined)a.start=null;if(a.end===undefined)a.end=null;a.endDate=a.endDate||'';a.periodId=a.periodId||'';a.subjectId=a.subjectId||'';if(a.reminder===undefined)a.reminder=null});
- {const q=d.pensum;n.pensum=q&&Array.isArray(q.subjects)&&q.subjects.length?{name:String(q.name||'Pensum'),subjects:q.subjects.filter(x=>x&&typeof x.code==='string'&&typeof x.name==='string').map(x=>({code:x.code,name:x.name,cr:+x.cr||0,ht:+x.ht||0,hp:+x.hp||0,pre:Array.isArray(x.pre)?x.pre.filter(c=>typeof c==='string'):[],co:Array.isArray(x.co)?x.co.filter(c=>typeof c==='string'):[],minCr:+x.minCr||0,period:+x.period||1,...(x.alt?{alt:true}:{}),...(x.syn?{syn:true}:{})})),passed:Array.isArray(q.passed)?q.passed.filter(c=>typeof c==='string'):[],plan:Array.isArray(q.plan)?q.plan.filter(c=>typeof c==='string'):[],conv:Array.isArray(q.conv)?q.conv.filter(c=>typeof c==='string'):[]}:null}
+ {const q=d.pensum;n.pensum=q&&Array.isArray(q.subjects)&&q.subjects.length?{name:String(q.name||'Pensum'),subjects:q.subjects.filter(x=>x&&typeof x.code==='string'&&typeof x.name==='string').map(x=>({code:x.code,name:x.name,cr:+x.cr||0,ht:+x.ht||0,hp:+x.hp||0,pre:Array.isArray(x.pre)?x.pre.filter(c=>typeof c==='string'):[],co:Array.isArray(x.co)?x.co.filter(c=>typeof c==='string'):[],minCr:+x.minCr||0,period:+x.period||1,...(x.alt?{alt:true}:{}),...(x.syn?{syn:true}:{})})),passed:Array.isArray(q.passed)?q.passed.filter(c=>typeof c==='string'):[],plan:Array.isArray(q.plan)?q.plan.filter(c=>typeof c==='string'):[],conv:Array.isArray(q.conv)?q.conv.filter(c=>typeof c==='string'):[],fail:Array.isArray(q.fail)?q.fail.filter(c=>typeof c==='string'):[],off:(()=>{const o={};if(q.off&&typeof q.off==='object')Object.keys(q.off).forEach(k=>{const v=+q.off[k];if(v>=1&&v<=4)o[k]=v});return o})()}:null}
+ {const st=d.study&&typeof d.study==='object'?d.study:{},b=n.study,nn=(v,lo,hi,df)=>{v=Math.round(+v);return v>=lo&&v<=hi?v:df};
+  n.study={log:(Array.isArray(st.log)?st.log:[]).filter(x=>x&&typeof x.date==='string'&&pd(x.date)&&+x.min>0).slice(-3000).map(x=>({date:x.date,min:Math.min(600,Math.round(+x.min)),sub:typeof x.sub==='string'?x.sub:''})),goalH:nn(st.goalH,0,100,0),f:nn(st.f,1,120,25),s:nn(st.s,1,60,5),l:nn(st.l,1,90,15),cyc:nn(st.cyc,2,8,4)}}
  n.acad=n.acad.filter(a=>a&&typeof a.title==='string'&&pd(a.date));n.acad.forEach(a=>{if(!a.id)a.id=uid();if(!ACT_TYPES.includes(a.type))a.type='otro';a.endDate=pd(a.endDate)&&a.endDate>a.date?a.endDate:'';a.note=a.note||''});
  return n;
 }
@@ -780,7 +789,7 @@ function makeBackup(label,auto,data){
  let autos=0;const kept=b.filter(x=>!x.auto||++autos<=5).slice(0,20);
  try{localStorage.setItem(BKEY,JSON.stringify(kept));return true}catch(e){return false}
 }
-function exportObj(){return {app:'planificador-universitario',version:2,exportedAt:new Date().toISOString(),data:{settings:S.settings,periods:S.periods,subjects:S.subjects,activities:S.activities,acad:S.acad,pensum:S.pensum,trash:S.trash,currentPeriodId:S.currentPeriodId,updatedAt:S.updatedAt}}}
+function exportObj(){return {app:'planificador-universitario',version:2,exportedAt:new Date().toISOString(),data:{settings:S.settings,study:S.study,periods:S.periods,subjects:S.subjects,activities:S.activities,acad:S.acad,pensum:S.pensum,trash:S.trash,currentPeriodId:S.currentPeriodId,updatedAt:S.updatedAt}}}
 
 /* =========================================================
    Consultas sobre períodos, materias y actividades
@@ -883,13 +892,14 @@ function slotFromClick(e,col){const r=col.getBoundingClientRect(),h=r.height/NS;
 /* =========================================================
    Navegación y renderizado
    ========================================================= */
-const ROUTES={inicio:'Inicio',calendario:'Calendario',horario:'Horario semanal',periodos:'Períodos académicos',materias:'Materias',notas:'Calculadora de notas',pensum:'Pensum',actividades:'Actividades',configuracion:'Configuración'};
+const ROUTES={inicio:'Inicio',calendario:'Calendario',horario:'Horario semanal',periodos:'Períodos académicos',materias:'Materias',notas:'Calculadora de notas',pensum:'Pensum',actividades:'Actividades',estudio:'Estudio',configuracion:'Configuración'};
 let route='inicio';
 function go(){const h=location.hash.slice(1);route=ROUTES[h]?h:'inicio';render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',go);
 function render(){
  document.querySelectorAll('#nav a').forEach(a=>{if(a.dataset.r===route)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  $('vTitle').textContent=ROUTES[route];
+ document.body.dataset.route=route;if(window.moreSync)moreSync();
  $('navSub').textContent=[S.settings.career,S.settings.university].filter(Boolean).join(' · ')||'Toda tu carrera en un lugar';
  renderPerSel();
  $('psWrap').style.display=['inicio','horario','materias'].includes(route)&&S.periods.length?'':'none';
@@ -900,6 +910,181 @@ function render(){
  document.querySelectorAll('#hSeg button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.h==='1')===S.settings.hour12));
  nowLine();
 }
+
+/* ---------- barra inferior: hoja «Más» ---------- */
+(function(){
+ const nav=$('nav'),btn=$('navMore');if(!nav||!btn)return;
+ const sh=document.createElement('div');sh.id='moreSheet';sh.setAttribute('role','menu');
+ nav.querySelectorAll('a.mo').forEach(a=>{const c=a.cloneNode(true);c.classList.remove('mo');sh.appendChild(c)});
+ document.body.appendChild(sh);
+ const back=document.createElement('div');back.id='moreBack';back.hidden=true;document.body.appendChild(back);
+ window.openMore=function(on){on=!!on;sh.classList.toggle('on',on);back.hidden=!on;btn.setAttribute('aria-expanded',String(on))};
+ btn.onclick=()=>openMore(!sh.classList.contains('on'));
+ back.onclick=()=>openMore(false);
+ sh.addEventListener('click',e=>{if(e.target.closest('a'))openMore(false)});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')openMore(false)});
+ nav.addEventListener('click',e=>{if(e.target.closest('a'))openMore(false)});
+ window.addEventListener('hashchange',()=>openMore(false));
+ window.moreSync=function(){
+  const secondary=['periodos','materias','notas','pensum','estudio','configuracion'];
+  sh.querySelectorAll('a').forEach(a=>{if(a.dataset.r===route)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(secondary.includes(route))btn.setAttribute('aria-current','true');else btn.removeAttribute('aria-current');
+ };
+})();
+
+/* =========================================================
+   Compartir un horario por enlace (sin cuentas)
+   ========================================================= */
+const b64u=u=>{let t='';u.forEach(c=>t+=String.fromCharCode(c));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64u=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return Uint8Array.from(atob(t),c=>c.charCodeAt(0))};
+async function pipeBytes(u8,T){const st=new T('deflate-raw'),w=st.writable.getWriter();w.write(u8).catch(()=>{});w.close().catch(()=>{});return new Uint8Array(await new Response(st.readable).arrayBuffer())}
+async function shEnc(o){
+ const raw=new TextEncoder().encode(JSON.stringify(o));
+ if(window.CompressionStream){try{return 'z'+b64u(await pipeBytes(raw,CompressionStream))}catch(e){}}
+ return 'p'+b64u(raw);
+}
+async function shDec(t){
+ if(typeof t!=='string'||t.length<2||t.length>60000)throw new Error('enlace');
+ let u=unb64u(t.slice(1));
+ if(t[0]==='z'){if(!window.DecompressionStream)throw new Error('navegador');u=await pipeBytes(u,DecompressionStream)}
+ else if(t[0]!=='p')throw new Error('formato');
+ if(u.length>200000)throw new Error('tamaño');
+ return JSON.parse(new TextDecoder().decode(u));
+}
+function shClean(d){
+ if(!d||d.v!==1||!Array.isArray(d.p)||!Array.isArray(d.u))return null;
+ const str=(v,n)=>String(v==null?'':v).slice(0,n),[pn,pt,ps,pe]=d.p;
+ if(!pd(ps)||!pd(pe)||pe<ps)return null;
+ const subs=d.u.slice(0,60).map(u=>{
+  if(!Array.isArray(u))return null;const [name,code,section,prof,room,cr,color,mode,ses]=u;if(!str(name,80).trim())return null;
+  const sessions=(Array.isArray(ses)?ses:[]).slice(0,20).map(x=>Array.isArray(x)?{day:+x[0],start:+x[1],end:+x[2]}:null).filter(x=>x&&x.day>=0&&x.day<=6&&x.start>=0&&x.end<=1440&&x.end>x.start&&Number.isInteger(x.start)&&Number.isInteger(x.end));
+  return {name:str(name,80).trim(),code:str(code,20),section:str(section,10),prof:str(prof,80),room:str(room,60),credits:cr===null||cr===undefined||cr===''?null:Math.max(0,Math.min(30,Math.round(+cr)||0)),color:okColor(color)?color:COLORS[0],mode:['presencial','virtual','hibrida'].includes(mode)?mode:'',sessions};
+ }).filter(Boolean);
+ if(!subs.length)return null;
+ return {period:{name:str(pn,60).trim()||'Período compartido',type:TYPES[pt]?pt:'personalizado',start:ps,end:pe},subs};
+}
+async function shareDlg(){
+ const p=per(S.currentPeriodId);if(!p){toast('Primero crea un período.');return}
+ const subs=subsOf(p.id);if(!subs.length){toast('Este período no tiene materias para compartir.');return}
+ const code=await shEnc({v:1,p:[p.name,p.type,p.start,p.end],u:subs.map(x=>[x.name,x.code||'',x.section||'',x.prof||'',x.room||'',x.credits,x.color,x.mode||'',x.sessions.map(y=>[y.day,y.start,y.end])])});
+ let base=location.href.split('#')[0].split('?')[0];
+ const link=base+'?share='+code;
+ msg('Compartir horario',`<p style="margin:0 0 8px">Quien abra este enlace podrá importar <b>${esc(p.name)}</b> (${pl(subs.length,'materia','materias')} con sus horarios) como un período nuevo, sin tocar sus datos.</p>
+  <input id="shLink" type="text" readonly value="${esc(link)}" style="width:100%" aria-label="Enlace para compartir"><div style="margin-top:8px"><button type="button" class="btn pri" id="shCopy">Copiar enlace</button></div>
+  <p class="muted" style="font-size:12.5px;margin:10px 0 0">Solo se comparten materias, profesores, aulas y horarios. No van tus notas, actividades ni tu pensum. Funciona desde la misma dirección donde abriste la app.</p>`);
+ $('shCopy').onclick=async()=>{const i=$('shLink');try{await navigator.clipboard.writeText(link);toast('Enlace copiado.')}catch(e){i.select();try{document.execCommand('copy');toast('Enlace copiado.')}catch(e2){toast('Selecciona el enlace y cópialo.')}}};
+}
+function shImport(X){
+ makeBackup('Antes de importar un horario compartido',true);snapshot();
+ const per0={id:uid(),color:PCOLORS[S.periods.length%PCOLORS.length],desc:'',year:yearLabel(X.period.start,X.period.end),...X.period};
+ S.periods.push(per0);
+ X.subs.forEach(u=>S.subjects.push({id:uid(),periodId:per0.id,name:u.name,code:u.code,section:u.section,prof:u.prof,room:u.room,credits:u.credits,color:u.color,mode:u.mode,sessions:u.sessions.map(x=>({id:uid(),...x})),grades:[null,null,null,null],lit:''}));
+ S.currentPeriodId=per0.id;commit();location.hash='#horario';toast('Horario importado.',true);
+}
+async function shCheck(){
+ let q=null;try{q=new URLSearchParams(location.search).get('share')}catch(e){}
+ if(!q)return;
+ try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
+ try{
+  const X=shClean(await shDec(q));if(!X)throw new Error('datos');
+  msg('Te compartieron un horario',`<p style="margin:0 0 8px"><b>${esc(X.period.name)}</b> · ${esc(medDate(X.period.start))} – ${esc(medDate(X.period.end))}</p><ul class="rq">${X.subs.map(u=>`<li><span>•</span><span><b>${esc(u.name)}</b> <span class="muted">${esc([u.code,u.prof].filter(Boolean).join(' · '))}</span></span></li>`).join('')}</ul><p class="muted" style="font-size:12.5px;margin:8px 0 0">Se agregará como un período nuevo; tus datos actuales no cambian.</p>`,[{t:'No importar'},{t:'Importar como período nuevo',pri:true,fn:()=>shImport(X)}]);
+ }catch(e){msg('Enlace no válido','<p style="margin:0">No pude leer el horario de este enlace. Pide que te lo compartan de nuevo.</p>')}
+}
+setTimeout(shCheck,400);
+
+/* =========================================================
+   Estudio: Pomodoro y metas
+   ========================================================= */
+const POMK='planificador-pomodoro';
+const pom={mode:'f',left:0,endsAt:0,running:false,cyc:1,sub:''};
+const POM_N={f:'Enfoque',s:'Descanso corto',l:'Descanso largo'};
+const pomDur=m=>S.study[m]*60000;
+function pomInit(){try{const r=JSON.parse(localStorage.getItem(POMK));if(r&&POM_N[r.mode]){pom.mode=r.mode;pom.cyc=Math.max(1,Math.min(8,+r.cyc||1));pom.sub=typeof r.sub==='string'?r.sub:'';
+ if(r.running&&r.endsAt>Date.now()){pom.running=true;pom.endsAt=+r.endsAt}else pom.left=r.running?0:Math.max(0,+r.left||0)}}catch(e){}
+ if(!pom.running&&pom.left<=0)pom.left=pomDur(pom.mode);if(pom.running&&!pomIv)pomIv=setInterval(pomTick,500)}
+const pomLeft=()=>pom.running?Math.max(0,pom.endsAt-Date.now()):pom.left;
+const pomFmt=ms=>{const t=Math.ceil(ms/1000);return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+function pomSave(){try{localStorage.setItem(POMK,JSON.stringify({mode:pom.mode,left:pom.left,endsAt:pom.endsAt,running:pom.running,cyc:pom.cyc,sub:pom.sub}))}catch(e){}}
+let pomAC=null,pomIv=0;
+function pomBeep(){try{pomAC=pomAC||new (window.AudioContext||window.webkitAudioContext)();[0,.25,.5].forEach(t=>{const o=pomAC.createOscillator(),g=pomAC.createGain();o.frequency.value=t===.5?988:784;o.connect(g);g.connect(pomAC.destination);g.gain.setValueAtTime(.0001,pomAC.currentTime+t);g.gain.exponentialRampToValueAtTime(.25,pomAC.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,pomAC.currentTime+t+.2);o.start(pomAC.currentTime+t);o.stop(pomAC.currentTime+t+.22)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+function studyLog(min,sub){S.study.log.push({date:todayS(),min:Math.max(1,Math.min(600,Math.round(min))),sub:sub||''});S.updatedAt=Date.now();persist();push()}
+function pomTitle(){document.title=pom.running?pomFmt(pomLeft())+' · '+POM_N[pom.mode]+' — Planificador':'Planificador universitario'}
+function pomDraw(){
+ const t=$('pomT');if(t){t.textContent=pomFmt(pomLeft());const b=$('pomGo');if(b)b.textContent=pom.running?'Pausar':(pomLeft()<pomDur(pom.mode)?'Continuar':'Iniciar');
+  const f=$('pomFill');if(f)f.style.width=(100-pomLeft()/pomDur(pom.mode)*100)+'%'}
+ if($('pomFocus')){const sb=S.subjects.find(x=>x.id===pom.sub);$('pfT').textContent=pomFmt(pomLeft());$('pfM').textContent=POM_N[pom.mode];$('pfS').textContent='Ciclo '+pom.cyc+' de '+S.study.cyc+(sb?' · '+sb.name:'');
+  $('pfFill').style.width=(100-pomLeft()/pomDur(pom.mode)*100)+'%';$('pfGo').textContent=pom.running?'Pausar':(pomLeft()<pomDur(pom.mode)?'Continuar':'Iniciar');$('pomFocus').dataset.m=pom.mode}
+ pomTitle();
+}
+let pfWL=null;
+function pfOpen(on){
+ let el=$('pomFocus');
+ if(!on){if(el)el.remove();try{pfWL&&pfWL.release();}catch(e){}pfWL=null;document.body.classList.remove('pfon');return}
+ if(el)return;el=document.createElement('div');el.id='pomFocus';el.setAttribute('role','dialog');el.setAttribute('aria-label','Modo enfoque');
+ el.innerHTML='<button type="button" class="pfx" id="pfX" aria-label="Salir del modo enfoque">✕ Salir</button><div class="pfm" id="pfM"></div><div class="pft" id="pfT"></div><div class="pfb"><i id="pfFill"></i></div><div class="pfs" id="pfS"></div><div class="pfbt"><button type="button" class="btn pri" id="pfGo">Iniciar</button><button type="button" class="btn" id="pfSk">Saltar</button></div>';
+ document.body.appendChild(el);document.body.classList.add('pfon');
+ try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{pfWL=w}).catch(()=>{})}catch(e){}
+ $('pfX').onclick=()=>pfOpen(false);$('pfGo').onclick=pomToggle;
+ $('pfSk').onclick=()=>{const w=pom.mode;if(w==='f')pomSet(pom.cyc%S.study.cyc===0?'l':'s');else{if(w==='l')pom.cyc=1;else pom.cyc++;pomSet('f')}clearInterval(pomIv);pomIv=0;pomDraw()};
+ pomDraw();$('pfGo').focus();
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('pomFocus'))pfOpen(false)});
+function pomSet(m){pom.mode=m;pom.running=false;pom.endsAt=0;pom.left=pomDur(m);pomSave()}
+function pomDone(){
+ const was=pom.mode;pom.running=false;pom.endsAt=0;
+ if(was==='f'){studyLog(S.study.f,pom.sub)}
+ pomBeep();
+ if(was==='f'){const long=pom.cyc%S.study.cyc===0;pomSet(long?'l':'s');toast('¡Enfoque completado! '+(long?'Toma un descanso largo.':'Toma un descanso corto.'))}
+ else{if(was==='l')pom.cyc=1;else pom.cyc++;pomSet('f');toast('Descanso terminado. ¡A enfocarse!')}
+ clearInterval(pomIv);pomIv=0;
+ if(route==='estudio')render();else pomTitle();
+ pomDraw();
+}
+function pomTick(){if(pom.running&&pomLeft()<=0){pomDone();return}pomDraw()}
+function pomToggle(){
+ if(pom.running){pom.left=pomLeft();pom.running=false;clearInterval(pomIv);pomIv=0}
+ else{if(pom.left<=0)pom.left=pomDur(pom.mode);pom.endsAt=Date.now()+pom.left;pom.running=true;try{pomAC=pomAC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}if(!pomIv)pomIv=setInterval(pomTick,500)}
+ pomSave();pomDraw();
+}
+const studyMin=(a,b)=>S.study.log.filter(x=>x.date>=a&&x.date<=b).reduce((t,x)=>t+x.min,0);
+const hm=m=>m>=60?Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':''):m+' min';
+const viewEstudio=()=>{
+ const el=$('v-estudio'),st=S.study,t=todayS(),ws=weekStartOf(t),we=addDays(ws,6),wk=studyMin(ws,we),tod=studyMin(t,t),goal=st.goalH*60;
+ const days=Array.from({length:7},(_,i)=>{const d=addDays(ws,i);return {d,m:studyMin(d,d)}}),mx=Math.max(30,...days.map(x=>x.m));
+ let streak=0;{let d=tod?t:addDays(t,-1);while(studyMin(d,d)>0&&streak<1000){streak++;d=addDays(d,-1)}}
+ const subs=S.subjects.filter(x=>x.periodId===S.currentPeriodId);
+ const bySub={};st.log.filter(x=>x.date>=ws&&x.date<=we).forEach(x=>{bySub[x.sub]=(bySub[x.sub]||0)+x.min});
+ const nm=id=>id?((S.subjects.find(x=>x.id===id)||{}).name||'Materia eliminada'):'Sin materia';
+ const pct=goal?Math.min(100,Math.round(wk/goal*100)):0;
+ el.innerHTML=`<div class="stu"><div class="card pomo"><div class="pchips" role="group" aria-label="Tipo de sesión">${['f','s','l'].map(m=>`<button type="button" data-po="mode" data-v="${m}" aria-pressed="${pom.mode===m}">${POM_N[m]}</button>`).join('')}</div>
+  <div class="pt" id="pomT" aria-live="off">${pomFmt(pomLeft())}</div><div class="pbar"><i id="pomFill"></i></div>
+  <p class="muted" style="margin:8px 0 0;text-align:center">Ciclo ${pom.cyc} de ${st.cyc}${pom.mode==='f'?'':' · descansando'}</p>
+  <label class="psub">Estoy estudiando<select data-po="sub"><option value="">Sin materia</option>${subs.map(x=>`<option value="${esc(x.id)}"${pom.sub===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
+  <div class="pbtn"><button type="button" class="btn pri" id="pomGo" data-po="go">Iniciar</button><button type="button" class="btn" data-po="reset">Reiniciar</button><button type="button" class="btn" data-po="skip">Saltar</button><button type="button" class="btn" data-po="focus">⛶ Modo enfoque</button></div>
+  <details class="pcfg"><summary>Duración de las sesiones</summary><div class="pcgrid"><label>Enfoque (min)<input type="number" data-ps="f" min="1" max="120" value="${st.f}" inputmode="numeric"></label><label>Descanso corto<input type="number" data-ps="s" min="1" max="60" value="${st.s}" inputmode="numeric"></label><label>Descanso largo<input type="number" data-ps="l" min="1" max="90" value="${st.l}" inputmode="numeric"></label><label>Enfoques por ciclo<input type="number" data-ps="cyc" min="2" max="8" value="${st.cyc}" inputmode="numeric"></label></div></details></div>
+ <div class="card goalc"><h2 style="font-size:16px;margin:0 0 8px">Meta de la semana</h2>
+  <div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 10px"><div><strong>${hm(wk)}</strong><small>esta semana</small></div><div><strong>${hm(tod)}</strong><small>hoy</small></div><div><strong>${streak}</strong><small>${streak===1?'día seguido':'días seguidos'}</small></div></div>
+  <label class="goal">Mi meta semanal (horas)<input type="number" data-ps="goalH" min="0" max="100" value="${st.goalH||''}" placeholder="ej. 10" inputmode="numeric"></label>
+  ${goal?`<div class="gp"><i style="width:${pct}%"></i></div><p class="muted" style="font-size:13px;margin:6px 0 0">${wk>=goal?'¡Meta cumplida! 🎉':'Llevas '+pct+' % · te faltan '+hm(goal-wk)}</p>`:'<p class="muted" style="font-size:13px;margin:6px 0 0">Define cuántas horas quieres estudiar por semana y verás tu avance aquí.</p>'}
+  <div class="wbars">${days.map(x=>`<div class="wb${x.d===t?' today':''}"><span class="wv" style="height:${Math.round(x.m/mx*100)}%" title="${hm(x.m)}"></span><small>${DAYS[wd(x.d)].slice(0,1)}</small></div>`).join('')}</div>
+  ${Object.keys(bySub).length?`<h3 style="font-size:14px;margin:14px 0 6px">Por materia esta semana</h3><ul class="items">${Object.keys(bySub).sort((a,b)=>bySub[b]-bySub[a]).map(k=>`<li><div class="rowx"><span class="t">${esc(nm(k))}</span><span class="r">${hm(bySub[k])}</span></div></li>`).join('')}</ul>`:''}
+  <div class="addm"><label>Agregar tiempo ya estudiado (min)<input type="number" id="stuMin" min="1" max="600" placeholder="ej. 45" inputmode="numeric"></label><button type="button" class="btn" data-po="add">Agregar</button></div></div></div>`;
+ pomDraw();
+};
+$('v-estudio').addEventListener('click',e=>{
+ const b=e.target.closest('[data-po]');if(!b)return;const a=b.dataset.po;
+ if(a==='mode'){pomSet(b.dataset.v);clearInterval(pomIv);pomIv=0;render()}
+ else if(a==='go')pomToggle();
+ else if(a==='focus')pfOpen(true);
+ else if(a==='reset'){pomSet(pom.mode);clearInterval(pomIv);pomIv=0;render()}
+ else if(a==='skip'){const w=pom.mode;if(w==='f'){pomSet(pom.cyc%S.study.cyc===0?'l':'s')}else{if(w==='l')pom.cyc=1;else pom.cyc++;pomSet('f')}clearInterval(pomIv);pomIv=0;render()}
+ else if(a==='add'){const v=Math.round(+$('stuMin').value);if(!(v>0)){toast('Escribe cuántos minutos.');return}studyLog(v,pom.sub);S.updatedAt=Date.now();render();toast('Tiempo agregado.')}
+});
+$('v-estudio').addEventListener('change',e=>{
+ const t=e.target;
+ if(t.dataset.po==='sub'){pom.sub=t.value;pomSave();return}
+ if(t.dataset.ps){const k=t.dataset.ps,lim={f:[1,120],s:[1,60],l:[1,90],cyc:[2,8],goalH:[0,100]}[k];let v=Math.round(+t.value);if(!(v>=lim[0]&&v<=lim[1]))v=k==='goalH'?0:S.study[k];S.study[k]=v;S.updatedAt=Date.now();persist();push();if(!pom.running&&['f','s','l'].includes(k)&&pom.mode===k){pom.left=pomDur(k);pomSave()}setTimeout(render,0)}
+});
 function renderPerSel(){
  const groups={activo:[],proximo:[],finalizado:[]};
  sortedPeriods().forEach(p=>groups[status(p)].push(p));
@@ -1030,7 +1215,7 @@ function setHour12(v,quiet){
 
 /* ---------- Inicio ---------- */
 function itemAct(a){const c=CATS[a.cat];return `<li><button data-act="${esc(a.id)}"><span class="dot" style="background:${c[1]}"></span><span><span class="t" style="display:block">${esc(a.name)}</span><span class="m">${esc(c[0])}${a.subjectId&&S.subjects.find(s=>s.id===a.subjectId)?' · '+esc(S.subjects.find(s=>s.id===a.subjectId).name):''}</span></span><span class="r">${esc(medDate(a.date))}${a.endDate?' → '+esc(medDate(a.endDate)):''}<br>${a.start!=null?fmt(a.start):'Todo el día'}</span></button></li>`}
-const VIEWS={};
+const VIEWS={};VIEWS.estudio=viewEstudio;
 let hw=0,hy=null;
 const greet=()=>{const h=new Date().getHours();return h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches'};
 function nextUp(n){
@@ -1044,6 +1229,15 @@ function nextUp(n){
 }
 const dayWord=d=>{const t=todayS();return d===t?'Hoy':d===addDays(t,1)?'Mañana':DAYS_S[wd(d)]+' '+pd(d).getDate()};
 const ART='<svg viewBox="0 0 220 150" width="100%" style="max-width:260px;margin:auto;display:block" aria-hidden="true"><rect x="10" y="12" width="200" height="126" rx="14" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.4)"/><g stroke="rgba(255,255,255,.25)"><path d="M10 40h200M64 12v126M118 12v126M172 12v126"/></g><rect x="70" y="48" width="42" height="30" rx="6" fill="#fff"/><rect x="124" y="70" width="42" height="40" rx="6" fill="#9ec1ff"/><rect x="16" y="86" width="42" height="26" rx="6" fill="#ffd27a"/><rect x="178" y="48" width="26" height="26" rx="6" fill="#8be0b4"/></svg>';
+function wkSummary(t){
+ const d0=pd(t),off=(d0.getDay()-S.settings.weekStart+7)%7,a=addDays(t,-off),b=addDays(a,6);
+ const acts=S.activities.filter(x=>(x.endDate||x.date)>=t&&x.date<=b).sort((x,y)=>x.date.localeCompare(y.date)||(x.start??-1)-(y.start??-1));
+ const stu=studyMin(a,b),goal=(S.study.goalH||0)*60;
+ let risk=null;{const p=per(S.currentPeriodId);if(p)subsOf(p.id).forEach(sb=>{const r=ntCalc(sb);if(r.pend>0&&r.got>0&&r.need>0&&r.sum+r.need<=100.0001&&(!risk||r.need>risk.r.need))risk={sb,r}})}
+ const tl=(LITS.find(x=>x[0]===nt.target)||LITS[2])[0];
+ return `<div class="card wsum"><h3 style="margin:0 0 10px">Resumen de la semana</h3><div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 10px"><div><strong>${acts.length}</strong><small>${acts.length===1?'actividad pendiente':'actividades pendientes'}</small></div><div><strong>${hm(stu)}</strong><small>de estudio${goal?' · meta '+hm(goal):''}</small></div><div><strong>${risk?esc(String(Math.ceil(risk.r.need*100)/100)):'—'}</strong><small>${risk?'pts más en '+esc(risk.sb.name)+' (meta '+tl+')':'sin materias en riesgo'}</small></div></div>
+ ${acts.length?`<ul class="items">${acts.slice(0,4).map(x=>`<li><button data-act="${esc(x.id)}"><span class="t">${esc(x.name)}</span><span class="r">${esc(medDate(x.date))}</span></button></li>`).join('')}</ul>`:'<p class="muted" style="margin:0;font-size:14px">Nada pendiente por entregar esta semana.</p>'}${goal&&stu<goal?`<div class="gp" style="margin-top:10px"><i style="width:${Math.min(100,Math.round(stu/goal*100))}%"></i></div>`:''}</div>`;
+}
 VIEWS.inicio=()=>{
  const el=$('v-inicio'),t=todayS(),d0=pd(t),nm=(S.settings.name||'').trim().split(/\s+/)[0];
  const head=`<div class="gr">${greet()}${nm?', '+esc(nm):''}</div><div class="hdt"><span class="hdn">${d0.getDate()}</span><span class="dm">${esc(cap(DAYS[wd(t)]))}<br>${cap(MONTHS[d0.getMonth()])} ${d0.getFullYear()}</span></div>`;
@@ -1068,6 +1262,8 @@ VIEWS.inicio=()=>{
  alerts.forEach(([q,cs])=>{h+=`<div class="bn r"><b>${pl(cs.length,'conflicto de horario','conflictos de horario')}</b> en ${esc(q.name)}<button class="lk" data-per-h="${esc(q.id)}">Ver horario</button></div>`});
  const due=dueReminders();
  if(due.length)h+=`<div class="bn a"><b>Recordatorios:</b> ${due.map(a=>`<button class="lk" data-act="${esc(a.id)}">${esc(a.name)}</button>`).join(' · ')}<button class="lk" data-a="seenAll">Marcar como vistos</button></div>`;
+ /* resumen de la semana */
+ h+=wkSummary(t);
  /* semana */
  const off=(d0.getDay()-S.settings.weekStart+7)%7,w0=addDays(t,-off+hw*7),w6=addDays(w0,6);
  h+=`<div class="sec"><h3>${hw===0?'Esta semana':'Semana del '+medDate(w0)+' al '+medDate(w6)}</h3><div class="nav2"><button class="btn sm" data-wk="-1" aria-label="Semana anterior">‹</button><button class="btn sm" data-wk="0">Hoy</button><button class="btn sm" data-wk="1" aria-label="Semana siguiente">›</button></div></div><div class="wk">`;
@@ -1858,7 +2054,7 @@ async function pdfPensumGrid(doc,fallback){
  return {name:nm,subjects:out,grid:true};
 }
 function penInfo(pid){
- const P=S.pensum,passed=new Set(P.passed),conv=new Set(P.conv||[]),plan=new Set(P.plan||[]),by=new Map(P.subjects.map(s=>[s.code,s]));
+ const P=S.pensum,passed=new Set(P.passed),conv=new Set(P.conv||[]),plan=new Set(P.plan||[]),fail=new Set(P.fail||[]),by=new Map(P.subjects.map(s=>[s.code,s]));
  const inPer=new Set(S.subjects.filter(s=>s.periodId===(pid===undefined?S.currentPeriodId:pid)).map(s=>(s.code||'').trim().toUpperCase()).filter(Boolean));
  const cred=P.subjects.filter(s=>passed.has(s.code)).reduce((t,s)=>t+s.cr,0);
  const get=s=>{
@@ -1867,12 +2063,13 @@ function penInfo(pid){
   const co=s.co.map(baseCode).filter(c=>c!==s.code&&!passed.has(c)&&!inPer.has(c));
   const minMiss=s.minCr>cred;
   const state=passed.has(s.code)?'passed':(miss.length||minMiss)?'blocked':inPer.has(s.code)?'enr':plan.has(s.code)?'plan':'avail';
-  return {state,miss,co,minMiss,cred,conv:conv.has(s.code)};
+  return {state,miss,co,minMiss,cred,conv:conv.has(s.code),fail:fail.has(s.code)&&state!=='passed'};
  };
  return {passed,conv,plan,by,inPer,cred,get};
 }
+const PUN=()=>{const n=S.settings.ppy||3;return n===2?'semestre':n===4?'trimestre':'cuatrimestre'};
 const PST={passed:'Aprobada',avail:'Disponible',blocked:'Bloqueada',enr:'Cursando',plan:'Planificada'};
-const PSTL=g=>g.state==='passed'&&g.conv?'Convalidada':PST[g.state];
+const PSTL=g=>g.state==='passed'&&g.conv?'Convalidada':PST[g.state]+(g.fail?' · reprobada':'');
 let penF='all',penQ='',penMode='mapa',penSF='all';
 function penGrid(){
  const P=S.pensum,I=penInfo(),q=noAcc(penQ.toLowerCase());
@@ -1924,25 +2121,41 @@ function penSuggest(){
 }
 function penSim(load){
  const P=S.pensum,I=penInfo(),X=penImpact(),hasCr=P.subjects.some(x=>x.cr),w=s=>hasCr?(s.cr||1):1;
+ const ppy=S.settings.ppy||3,off=P.off||{},fail=new Set(P.fail||[]);
  const passed=new Set(I.passed);let rem=P.subjects.filter(s=>!passed.has(s.code)),cred=I.cred;
  const out=[];
  const cur=rem.filter(s=>I.inPer.has(s.code));
  if(cur.length){out.push({label:'Período actual',list:cur,now:true});cur.forEach(s=>{passed.add(s.code);cred+=s.cr});rem=rem.filter(s=>!I.inPer.has(s.code))}
- for(let k=0;k<40&&rem.length;k++){
-  const ok=s=>{const pres=s.pre.map(baseCode).filter(c=>c!==s.code&&I.by.has(c));return(s.alt?(!pres.length||pres.some(c=>passed.has(c))):pres.every(c=>passed.has(c)))&&s.minCr<=cred};
-  const cand=rem.filter(ok).sort((a,b)=>a.period-b.period||X.deep(b.code).size-X.deep(a.code).size);
-  if(!cand.length)break;
-  const pick=[];let sum=0;cand.forEach(s=>{if(!pick.length||sum+w(s)<=load){pick.push(s);sum+=w(s)}});
-  out.push({list:pick,sum});pick.forEach(s=>{passed.add(s.code);cred+=s.cr});rem=rem.filter(s=>!pick.includes(s));
+ let b=new Date();const cp=per(S.currentPeriodId);
+ if(cur.length&&cp&&pd(cp.end)){b=new Date(pd(cp.end).getTime()+864e5)}
+ let term=Math.min(ppy,Math.floor(b.getMonth()*ppy/12)+1),empty=0;
+ for(let k=0;k<60&&rem.length;k++){
+  const ok=s=>{const pres=s.pre.map(baseCode).filter(c=>c!==s.code&&I.by.has(c));return(s.alt?(!pres.length||pres.some(c=>passed.has(c))):pres.every(c=>passed.has(c)))&&s.minCr<=cred&&(!off[s.code]||off[s.code]===term)};
+  const elig=rem.filter(ok),eset=new Set(elig.map(s=>s.code));
+  const cand=elig.sort((a,b)=>(fail.has(b.code)-fail.has(a.code))||a.period-b.period||X.deep(b.code).size-X.deep(a.code).size);
+  const pick=[];let sum=0;const inPick=c=>pick.some(s=>s.code===c);
+  cand.forEach(s=>{
+   if(inPick(s.code))return;
+   const need=s.co.map(baseCode).filter(c=>c!==s.code&&!passed.has(c)&&!inPick(c)&&I.by.has(c));
+   const grp=[s];let okg=true;
+   need.forEach(c=>{if(eset.has(c))grp.push(I.by.get(c));else okg=false});
+   if(!okg)return;
+   const gs=grp.reduce((t,x)=>t+w(x),0);
+   if(!pick.length||sum+gs<=load){grp.forEach(x=>{if(!inPick(x.code))pick.push(x)});sum+=gs}
+  });
+  if(!pick.length){empty++;if(empty>=ppy)break;out.push({list:[],sum:0,term,empty:true})}
+  else{empty=0;out.push({list:pick,sum,term});pick.forEach(s=>{passed.add(s.code);cred+=s.cr});rem=rem.filter(s=>!pick.includes(s))}
+  term=term%ppy+1;
  }
- return {out,rem,hasCr,w};
+ while(out.length&&out[out.length-1].empty)out.pop();
+ return {out,rem,hasCr,w,ppy};
 }
 function penGrad(){
  const P=S.pensum,I=penInfo(),hasCr=P.subjects.some(x=>x.cr),w=s=>hasCr?(s.cr||1):1,unit=hasCr?'créditos':'materias';
  const nper=[...new Set(P.subjects.map(s=>s.period))].length||1,totW=P.subjects.reduce((t,s)=>t+w(s),0),auto=Math.max(1,...[...new Set(P.subjects.map(x=>x.period))].map(n=>P.subjects.filter(x=>x.period===n).reduce((t,x)=>t+w(x),0)));
  const load=S.settings.load>0?S.settings.load:auto;
  const R=penSim(load),remW=P.subjects.filter(s=>!I.passed.has(s.code)).reduce((t,s)=>t+w(s),0),remN=P.subjects.filter(s=>!I.passed.has(s.code)).length;
- const K=R.out.filter(x=>!x.now).length,ppy=S.settings.ppy||3;
+ const K=R.out.filter(x=>!x.now).length,ppy=S.settings.ppy||3,fail_=new Set(P.fail||[]);
  let est='';
  if(!R.rem.length){
   let base=new Date();const ends=S.periods.map(p=>pd(p.end)).filter(Boolean).filter(d=>d>=base);
@@ -1952,9 +2165,9 @@ function penGrad(){
  if(!remN)return `<div class="card"><b>¡Ya completaste todas las materias del pensum!</b><p class="muted" style="margin:4px 0 0">Revisa con tu universidad los requisitos de graduación que no son materias (trabajo de grado, pasantía, etc.).</p></div>`;
  return `<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 12px"><div><strong>${remN}</strong><small>materias por aprobar${hasCr?` · ${remW} cr.`:''}</small></div><div><strong>${R.rem.length?'—':K}</strong><small>períodos más</small></div><div><strong style="font-size:${est.length>12?'15':'22'}px">${est||'—'}</strong><small>graduación estimada</small></div></div>
  <div class="card" style="margin-bottom:12px"><label style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px">Carga por período<input type="number" id="penLoad" min="1" max="60" step="1" value="${load}" style="width:80px" aria-label="Carga por período"> <span class="muted">${unit}${S.settings.load>0?'':' (la carga máxima que trae tu pensum)'}</span></label>
- <p class="hint" style="margin:8px 0 0">Estimación: va tomando las materias en el orden de tu pensum, respeta prerrequisitos y créditos mínimos, y supone ${ppy} períodos al año (se cambia en Configuración). No considera períodos en que una materia no se ofrezca ni reprobadas.</p>
+ <p class="hint" style="margin:8px 0 0">Estimación: va tomando las materias en el orden de tu pensum, respeta prerrequisitos y créditos mínimos, y supone ${ppy} períodos al año (se cambia en Configuración). Tiene en cuenta los correquisitos, las materias que marcaste como reprobadas (van primero, con ↻) y, si lo indicas en cada materia, en qué período del año se ofrece. No sabe qué cupos o secciones abrirá tu universidad.</p>
  ${R.rem.length?`<p class="note" style="margin:8px 0 0">No pude ubicar ${R.rem.length} materia(s) por sus requisitos: ${esc(R.rem.slice(0,4).map(s=>s.name).join(', '))}${R.rem.length>4?'…':''}.</p>`:''}</div>
- <div class="sgl">${R.out.map((x,i)=>`<div class="card"><b>${x.now?'Período actual (en curso)':'Período +'+(R.out.slice(0,i+1).filter(y=>!y.now).length)}</b> <span class="muted" style="font-size:13px">· ${x.list.length} materias${hasCr?' · '+x.list.reduce((t,s)=>t+s.cr,0)+' cr.':''}</span><p class="muted" style="margin:6px 0 0;font-size:13px">${esc(x.list.map(s=>s.name).join(' · '))}</p></div>`).join('')}</div>`;
+ <div class="sgl">${R.out.map((x,i)=>`<div class="card"><b>${x.now?'Período actual (en curso)':'Período +'+(R.out.slice(0,i+1).filter(y=>!y.now).length)+(x.term?' · '+x.term+'.º '+PUN():'')}</b> <span class="muted" style="font-size:13px">· ${x.list.length} materias${hasCr?' · '+x.list.reduce((t,s)=>t+s.cr,0)+' cr.':''}</span><p class="muted" style="margin:6px 0 0;font-size:13px">${x.list.length?esc(x.list.map(s=>(fail_.has(s.code)?'↻ ':'')+s.name).join(' · ')):'Ninguna materia se puede tomar este período (por lo que indicaste que se ofrece).'}</p></div>`).join('')}</div>`;
 }
 $('penCmpFile').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f||!S.pensum)return;
@@ -1987,18 +2200,22 @@ function openPen(code){
  <h3 style="margin:14px 0 2px;font-size:14px">Prerrequisitos</h3>${s.alt&&s.pre.length>1?'<p class="muted" style="margin:2px 0 4px;font-size:13px">Basta con aprobar una de estas.</p>':''}${rq(s.pre.filter(c=>baseCode(c)!==s.code),false)}
  <h3 style="font-size:14px">Correquisitos</h3>${rq(s.co.filter(c=>baseCode(c)!==s.code),true)}
  ${s.minCr?`<h3 style="font-size:14px">Créditos mínimos</h3><p style="margin:4px 0 12px">${s.minCr} créditos aprobados requeridos · tienes ${I.cred} <b class="${I.cred>=s.minCr?'':'muted'}">${I.cred>=s.minCr?'✓':'✗'}</b></p>`:''}
+ <h3 style="font-size:14px">Se ofrece</h3><p style="margin:4px 0 0"><select id="pnOff" aria-label="Período del año en que se ofrece"><option value="0">Todos los períodos</option>${Array.from({length:S.settings.ppy||3},(_,i)=>`<option value="${i+1}"${(P.off||{})[s.code]===i+1?' selected':''}>Solo el ${i+1}.º ${PUN()} del año</option>`).join('')}</select></p><p class="muted" style="font-size:12.5px;margin:4px 0 0">Si tu universidad no la abre siempre, dilo aquí y la estimación de graduación lo respetará.</p>
  ${unl.length?`<h3 style="font-size:14px">Es prerrequisito de</h3><p style="margin:4px 0 0" class="muted">${unl.map(x=>esc(x.name)).join(' · ')}</p>`:''}`;
- $('pnF').innerHTML=`<button type="button" class="btn" id="pnTog">${g.state==='passed'?'Quitar de aprobadas':'Marcar como aprobada'}</button>${g.state!=='passed'?'<button type="button" class="btn" id="pnCv">Marcar convalidada</button>':''}${g.state==='avail'||g.state==='plan'?`<button type="button" class="btn" id="pnPl">${g.state==='plan'?'Quitar de planificadas':'Planificar'}</button>`:''}${S.periods.length&&g.state!=='passed'?'<button type="button" class="btn pri" id="pnAdd">Agregar al período</button>':''}`;
+ $('pnF').innerHTML=`${g.state!=='passed'?`<button type="button" class="btn" id="pnFl">${g.fail?'Quitar marca de reprobada':'Marcar reprobada'}</button>`:''}<button type="button" class="btn" id="pnTog">${g.state==='passed'?'Quitar de aprobadas':'Marcar como aprobada'}</button>${g.state!=='passed'?'<button type="button" class="btn" id="pnCv">Marcar convalidada</button>':''}${g.state==='avail'||g.state==='plan'?`<button type="button" class="btn" id="pnPl">${g.state==='plan'?'Quitar de planificadas':'Planificar'}</button>`:''}${S.periods.length&&g.state!=='passed'?'<button type="button" class="btn pri" id="pnAdd">Agregar al período</button>':''}`;
+ if($('pnFl'))$('pnFl').onclick=()=>{penMark(s.code,'fail');$('dPen').close()};
+ if($('pnOff'))$('pnOff').onchange=e=>{const v=+e.target.value;P.off=P.off||{};if(v)P.off[s.code]=v;else delete P.off[s.code];S.updatedAt=Date.now();persist();push();render()};
  if($('pnCv'))$('pnCv').onclick=()=>{penMark(s.code,'conv');$('dPen').close()};
  if($('pnPl'))$('pnPl').onclick=()=>{penMark(s.code,'plan');$('dPen').close()};
  $('pnTog').onclick=()=>{penToggle(s.code);$('dPen').close()};
  if($('pnAdd'))$('pnAdd').onclick=()=>{$('dPen').close();penAdd(s.code)};
  $('dPen').showModal();
 }
-function penToggle(code){const P=S.pensum,i=P.passed.indexOf(code);if(i>=0){P.passed.splice(i,1);P.conv=(P.conv||[]).filter(c=>c!==code)}else{P.passed.push(code);P.plan=(P.plan||[]).filter(c=>c!==code)}S.updatedAt=Date.now();persist();render();push()}
+function penToggle(code){const P=S.pensum,i=P.passed.indexOf(code);if(i>=0){P.passed.splice(i,1);P.conv=(P.conv||[]).filter(c=>c!==code)}else{P.passed.push(code);P.plan=(P.plan||[]).filter(c=>c!==code);P.fail=(P.fail||[]).filter(c=>c!==code)}S.updatedAt=Date.now();persist();render();push()}
 function penMark(code,kind){
- const P=S.pensum;P.conv=P.conv||[];P.plan=P.plan||[];
- if(kind==='conv'){if(!P.passed.includes(code))P.passed.push(code);if(!P.conv.includes(code))P.conv.push(code);P.plan=P.plan.filter(c=>c!==code)}
+ const P=S.pensum;P.conv=P.conv||[];P.plan=P.plan||[];P.fail=P.fail||[];
+ if(kind==='fail'){const i=P.fail.indexOf(code);if(i>=0)P.fail.splice(i,1);else P.fail.push(code)}
+ else if(kind==='conv'){P.fail=P.fail.filter(c=>c!==code);if(!P.passed.includes(code))P.passed.push(code);if(!P.conv.includes(code))P.conv.push(code);P.plan=P.plan.filter(c=>c!==code)}
  else{const i=P.plan.indexOf(code);if(i>=0)P.plan.splice(i,1);else P.plan.push(code)}
  S.updatedAt=Date.now();persist();render();push();
 }
@@ -2069,6 +2286,7 @@ function ntCalc(s){
  return r;
 }
 const ntIndex=(rows,useProj)=>{let c=0,p=0;rows.forEach(({s,r})=>{const l=useProj?r.projLit:r.lit,cr=+s.credits||0;if(l&&l!=='R'&&cr>0){c+=cr;p+=cr*litVal(l)}});return {cred:c,pts:p,idx:c?p/c:null}};
+const HON_RULE={unphu:'Reglamento de la UNPHU (arts. 55 a 58): sin F ni FI en la carrera; si te transferiste, haber cursado al menos el 70 % de los créditos en la UNPHU; sin sanciones graves.',pucmm:'Reglamento de la PUCMM (art. 32): sin F en ninguna asignatura de la carrera y sin haber sido separado de ella; el índice se redondea a una décima.',unibe:'Reglamento de la UNIBE (arts. 118 y 119): sin asignaturas reprobadas y con índice acumulado de al menos 3.30 (escala de 4.00).'};
 const UNIS={unphu:{n:'UNPHU',h:{cum:3.5,magna:3.7,summa:3.9}},pucmm:{n:'PUCMM',h:{cum:3.2,magna:3.5,summa:3.8}},unibe:{n:'UNIBE',h:{cum:3.3,magna:3.6,summa:3.9}},otra:{n:'Otra universidad',h:{cum:3.5,magna:3.7,summa:3.9}}};
 function honorsCalc(){
  const st=S.settings,all=sortedPeriods().flatMap(p=>subsOf(p.id)).map(s=>({s,r:ntCalc(s)})),a=ntIndex(all,false);
@@ -2088,7 +2306,7 @@ function honorsRes(){
   const need=(T*c.tot-pts)/rest;
   const t=need<=0?'<span class="gd">Ya lo aseguraste</span>':need>4.0001?'<span class="bd">No alcanzable</span>':`promedio <b style="display:inline">${rnd(need,2).toFixed(2)}</b> (${ltr(need)}) en tus ${rest} créditos restantes`;
   return `<div><b>${n}</b><span class="muted">índice ${T.toFixed(2)}</span><br>${t}</div>`}).join('')}</div>
- <p class="hint" style="margin:8px 0 0">Con índice actual ${rnd(c.idx,2).toFixed(2)} en ${c.cr} de ${c.tot} créditos. Los índices de cada honor son de referencia: confírmalos con el reglamento de tu universidad.</p>`;
+ <p class="hint" style="margin:8px 0 0">Con índice actual ${rnd(c.idx,2).toFixed(2)} en ${c.cr} de ${c.tot} créditos. ${HON_RULE[S.settings.uni]?esc(HON_RULE[S.settings.uni]):'Confirma los índices de honor con el reglamento de tu universidad.'}</p>`;
 }
 const ntStat=l=>l?(l==='R'?['mid','Retirada']:litVal(l)>=2?['ok','Aprobada']:['bad','Reprobada']):['','—'];
 function ntSubjects(){return nt.pid==='all'?sortedPeriods().flatMap(p=>subsOf(p.id)):subsOf(nt.pid)}
@@ -2185,6 +2403,7 @@ const TOURS={
   {sel:'#nav a[data-r=notas]',t:'Notas',d:'Calcula tu nota, tu índice y prueba si te da la meta.'},
   {sel:'#nav a[data-r=pensum]',t:'Pensum',d:'Sube tu plan de estudios y mira qué puedes cursar.'},
   {sel:'#nav a[data-r=actividades]',t:'Actividades',d:'Entregas, exámenes y tareas con recordatorio.'},
+  {sel:'#nav a[data-r=estudio]',t:'Estudio',d:'Pomodoro para estudiar por bloques y una meta de horas por semana.'},
   {sel:'#nav a[data-r=configuracion]',t:'Configuración',d:'Tu perfil, los colores de la app y tus respaldos.'},
   {sel:'#psWrap',t:'Período activo',d:'Cambia aquí de período y todo el planificador se ajusta.'},
   {sel:'#tutTop',t:'Un tutorial en cada herramienta',d:'Entra a cualquier sección y pulsa este botón: te explica solo esa herramienta, paso a paso.'}
@@ -2278,8 +2497,26 @@ const TOURS={
   {sel:'#v-configuracion .cfg .card:nth-child(4)',t:'Borrar todo',d:'Elimina tus datos de este navegador. Haz un respaldo antes.'}
  ]}
 };
+TOURS.estudio={route:'estudio',steps:[
+ {sel:'#v-estudio .pomo',t:'Pomodoro',d:'Estudia en bloques de enfoque con descansos cortos. Al terminar suena un aviso y se guarda el tiempo.'},
+ {sel:'#v-estudio .psub',t:'¿Qué estudias?',d:'Elige la materia para ver cuánto tiempo le dedicas cada semana.'},
+ {sel:'#v-estudio .goalc',t:'Meta semanal',d:'Fija las horas que quieres estudiar por semana y sigue tu avance y tu racha.'}
+]};
 const tour={on:false,key:'',steps:[],i:0,dir:1,timer:0};
-const tEl=s=>{if(!s)return null;const e=$q(s);return e&&e.getClientRects().length?e:null};
+const MORE_KEYS=['periodos','materias','notas','pensum','estudio','configuracion'];
+const isMob=()=>matchMedia('(max-width:900px)').matches;
+const inMore=st=>!!(st&&typeof st.sel==='string'&&isMob()&&MORE_KEYS.some(k=>st.sel==='#nav a[data-r='+k+']'));
+function tourOrder(key,steps){
+ if(key!=='general'||!isMob())return steps;
+ const g=k=>steps.find(x=>x.sel==='#nav a[data-r='+k+']');
+ const bar=['inicio','calendario','horario','actividades'].map(g).filter(Boolean);
+ const more=MORE_KEYS.map(g).filter(Boolean);
+ const intro=steps.filter(x=>!x.sel),tail=steps.filter(x=>x.sel&&!x.sel.startsWith('#nav a'));
+ return [...intro,...bar,{sel:'#navMore',t:'Más herramientas',d:'Aquí están las demás: Períodos, Materias, Notas, Pensum, Estudio y Configuración. Te las muestro ahora.'},...more,...tail];
+}
+const tEl=s=>{if(!s)return null;let e=$q(s);if(e&&e.getClientRects().length)return e;
+ const m=/^#nav a\[data-r=(\w+)\]$/.exec(s);if(m&&window.openMore){const f=$q('#moreSheet a[data-r='+m[1]+']');if(f){openMore(true);if(f.getClientRects().length)return f}}
+ return null};
 function tourTargets(st){if(!st.sel)return [];return (Array.isArray(st.sel)?st.sel:[st.sel]).map(tEl).filter(Boolean)}
 function tourRect(els){
  if(!els.length)return null;
@@ -2304,7 +2541,8 @@ function tourPlace(){
  tip.style.left=x+'px';tip.style.top=y+'px';
 }
 function tourShow(i,dir){
- const st=tour.steps[i];if(!st){tourEnd();return}
+ const st=tour.steps[i];if(window.openMore&&!inMore(st))openMore(false);
+ if(!st){tourEnd();return}
  tour.i=i;tour.dir=dir||1;
  if(st.pre)st.pre();
  clearTimeout(tour.timer);
@@ -2329,7 +2567,7 @@ function tourStart(key){
  setTimeout(()=>{
   const el=document.createElement('div');el.id='tour';el.innerHTML='<div class="tr-block"></div><div id="trSpot"></div><div id="trTip" role="dialog" aria-live="polite" aria-label="Tutorial"></div>';
   document.body.appendChild(el);
-  tour.on=true;tour.key=key;tour.T=T;tour.steps=T.steps.filter(s=>!s.if||s.if());
+  tour.on=true;tour.key=key;tour.T=T;tour.steps=tourOrder(key,T.steps.filter(s=>!s.if||s.if()));
   tour.poll=setInterval(tourPlace,500);
   if(S&&!S.settings.tutVisto){S.settings.tutVisto=true;persist()}
   tourShow(0,1);
@@ -2337,7 +2575,7 @@ function tourStart(key){
 }
 function tourEnd(quiet){
  if(!tour.on)return;
- tour.on=false;clearInterval(tour.poll);clearTimeout(tour.timer);
+ tour.on=false;if(window.openMore)openMore(false);clearInterval(tour.poll);clearTimeout(tour.timer);
  const e=$('tour');if(e)e.remove();
  if(tour.T&&tour.T.onEnd)tour.T.onEnd();
 }
@@ -2485,6 +2723,31 @@ document.addEventListener('click',e=>{
 });
 {const _r=render;render=function(...a){applyTheme();_r(...a);if(route==='configuracion')thMount()}}
 /* ---------- Horario semanal ---------- */
+const MODES={presencial:'Presencial',virtual:'Virtual',hibrida:'Híbrida'};
+const hvNow=()=>S.settings.hview||(matchMedia('(max-width:700px)').matches?'agenda':'grid');
+const hvSeg=m=>`<div class="seg hvseg" role="group" aria-label="Vista del horario">${[['grid','Rejilla'],['agenda','Agenda'],['carga','Carga']].map(([k,n])=>`<button type="button" data-hv="${k}" aria-pressed="${m===k}">${n}</button>`).join('')}</div>`;
+function horAgenda(p,subs,bad){
+ const t=todayS(),act=status(p)==='activo',tw=wd(t);
+ return `<div class="ag">${weekOrder().map(d=>{
+  const items=subs.flatMap(s=>s.sessions.filter(x=>x.day===d).map(x=>({s,x}))).sort((a,b)=>a.x.start-b.x.start);
+  const today=act&&d===tw;
+  return `<section class="agd${today?' today':''}"><h3>${DAYS[d]}${today?' <span class="tag">Hoy</span>':''}<small>${items.length?pl(items.length,'clase','clases'):''}</small></h3>${items.length?items.map(({s,x})=>`<button type="button" class="agi${bad.has(x.id)?' bad':''}" data-sub="${esc(s.id)}" style="--c:${s.color}"><span class="agt">${fmt(x.start)}<small>${fmt(x.end)}</small></span><span class="agb"><b>${esc(s.name)}</b><span class="m">${[codeSec(s),s.room,s.prof].filter(Boolean).map(esc).join(' · ')||'&nbsp;'}</span>${s.mode?`<span class="tag">${MODES[s.mode]}</span>`:''}${bad.has(x.id)?'<span class="tag cho">Choque</span>':''}</span></button>`).join(''):'<p class="agn">Sin clases</p>'}</section>`}).join('')}</div>`;
+}
+function horCarga(p,subs,cs){
+ const days=weekOrder().map(d=>({d,h:0,segs:[]}));
+ subs.forEach(s=>s.sessions.forEach(x=>{const o=days.find(q=>q.d===x.day);if(!o)return;const h=(x.end-x.start)/60;o.h+=h;o.segs.push({h,c:s.color,n:s.name})}));
+ const max=Math.max(1,...days.map(o=>o.h)),tot=days.reduce((a,o)=>a+o.h,0),busy=days.filter(o=>o.h>0);
+ const heavy=busy.length?busy.reduce((a,b)=>b.h>a.h?b:a):null,light=busy.length?busy.reduce((a,b)=>b.h<a.h?b:a):null;
+ const all=subs.flatMap(s=>s.sessions),early=all.length?Math.min(...all.map(x=>x.start)):null,late=all.length?Math.max(...all.map(x=>x.end)):null;
+ const byMode={presencial:0,virtual:0,hibrida:0,'':0};subs.forEach(s=>{byMode[s.mode||'']+=hoursOf([s])});
+ const f=n=>+n.toFixed(1),setM=byMode.presencial+byMode.virtual+byMode.hibrida>0;
+ if(!subs.length)return '<div class="card empty"><h2>Sin materias en este período</h2><p>Agrega materias para ver cuánta carga llevas por día y por semana.</p></div>';
+ return `<div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 12px"><div><strong>${f(tot)}</strong><small>h de clase / semana</small></div><div><strong>${credOf(subs)}</strong><small>créditos</small></div><div><strong>${busy.length}</strong><small>${busy.length===1?'día con clases':'días con clases'}</small></div><div class="${cs.length?'bad':''}"><strong>${cs.length}</strong><small>${cs.length===1?'conflicto':'conflictos'}</small></div></div>
+ <div class="card" style="padding:14px"><h3 style="margin:0 0 10px">Horas de clase por día</h3><div class="cg">${days.map(o=>`<div class="cr"><span class="cl">${DAYS[o.d].slice(0,3)}</span><span class="cb" style="width:${o.h?Math.max(4,o.h/max*100):0}%">${o.segs.map(g=>`<i style="flex:${g.h};background:${g.c}" title="${esc(g.n)} · ${f(g.h)} h"></i>`).join('')}</span><span class="cv">${o.h?f(o.h)+' h':'—'}</span></div>`).join('')}</div>
+ <p class="muted" style="font-size:13px;margin:10px 0 0">${heavy?`Tu día más cargado es el <b>${DAYS[heavy.d].toLowerCase()}</b> (${f(heavy.h)} h)${light&&light.d!==heavy.d?` y el más liviano el <b>${DAYS[light.d].toLowerCase()}</b> (${f(light.h)} h)`:''}. `:''}${early!=null?`Entras desde las <b>${fmt(early)}</b> y sales a más tardar a las <b>${fmt(late)}</b>.`:''}</p></div>
+ <div class="card" style="margin-top:12px;padding:14px"><h3 style="margin:0 0 8px">Por materia</h3><ul class="items">${subs.map(s=>`<li><button type="button" data-sub="${esc(s.id)}"><span class="dot" style="background:${s.color}"></span><span><span class="t" style="display:block">${esc(s.name)}</span><span class="m">${[codeSec(s),s.mode?MODES[s.mode]:''].filter(Boolean).map(esc).join(' · ')||'—'}</span></span><span class="r">${f(hoursOf([s]))} h${s.credits!=null?' · '+s.credits+' cr.':''}</span></button></li>`).join('')}</ul></div>
+ ${setM?`<div class="card" style="margin-top:12px;padding:14px"><h3 style="margin:0 0 8px">Por modalidad</h3><div class="kpis" style="grid-template-columns:repeat(${byMode['']?4:3},minmax(0,1fr));margin:0"><div><strong>${f(byMode.presencial)}</strong><small>h presencial</small></div><div><strong>${f(byMode.virtual)}</strong><small>h virtual</small></div><div><strong>${f(byMode.hibrida)}</strong><small>h híbrida</small></div>${byMode['']?`<div><strong>${f(byMode[''])}</strong><small>h sin indicar</small></div>`:''}</div></div>`:`<p class="muted" style="font-size:13px;margin:12px 0 0">Indica la modalidad (presencial, virtual o híbrida) al editar cada materia y aquí verás cuántas horas llevas de cada una.</p>`}`;
+}
 VIEWS.horario=()=>{
  const el=$('v-horario'),p=per(S.currentPeriodId);
  if(!p){el.innerHTML=`<div class="card empty"><h2>Todavía no hay períodos</h2><p>Cada horario pertenece a un período académico. Crea uno para empezar a agregar materias.</p><button class="btn pri" data-a="newPer">Crear período</button></div>`;return}
@@ -2495,18 +2758,20 @@ VIEWS.horario=()=>{
   overlays:cs.filter(c=>c.day===d)}));
  const ico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18h.01"/></svg>';
  let h=`<div class="phead"><b>${esc(p.name)}</b>${stBadge(p)}<span>${esc(TYPES[p.type])} · ${esc(medDate(p.start))} – ${esc(medDate(p.end))}</span></div>
- <div class="bar"><button class="btn pri" data-a="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Agregar materia</button><button class="btn" data-a="copy">Copiar de otro período</button><span class="grow"></span><button class="btn" data-a="png">PNG</button><button class="btn" data-a="pdf">PDF</button><button class="btn" data-a="print">Imprimir</button><button class="btn danger" data-a="clear">Vaciar período</button></div>`;
+ <div class="bar"><button class="btn pri" data-a="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Agregar materia</button><button class="btn" data-a="copy">Copiar de otro período</button><button class="btn" data-a="share">Compartir</button><span class="grow"></span><button class="btn" data-a="png">PNG</button><button class="btn" data-a="pdf">PDF</button><button class="btn" data-a="print">Imprimir</button><button class="btn danger" data-a="clear">Vaciar período</button></div>`;
  if(cs.length)h+=`<section class="alerts" aria-live="polite"><h2>${ico}${cs.length===1?'Hay 1 conflicto de horario':'Hay '+cs.length+' conflictos de horario'}</h2><ul>${cs.map((c,i)=>`<li><button data-ci="${i}">${ctext(c,p.id)} — ${cwhen(c)}${c.cross?' <span class="tag">otro período</span>':''}</button></li>`).join('')}</ul></section>`;
- h+=`<div class="hwrap"><div class="card sched" id="sched">${timeGrid(cols,{})}</div><div class="side">
+ const hvm=hvNow();el.dataset.hv=hvm;h+=hvSeg(hvm);
+ if(hvm==='agenda')h+=horAgenda(p,subs,bad);else if(hvm==='carga')h+=horCarga(p,subs,cs);else h+=`<div class="hwrap"><div class="card sched" id="sched">${timeGrid(cols,{})}</div><div class="side">
  <div class="card"><div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:0"><div><strong>${subs.length}</strong><small>materias</small></div><div><strong>${credOf(subs)}</strong><small>créditos</small></div><div><strong>${+hoursOf(subs).toFixed(1)}</strong><small>h / semana</small></div><div class="${cs.length?'bad':''}"><strong>${cs.length}</strong><small>${cs.length===1?'conflicto':'conflictos'}</small></div></div></div>
  <div class="card"><h3>Materias del período</h3><ul class="items">${subs.length?subs.map(s=>{const n=cs.filter(c=>c.a.s.id===s.id||c.b.s.id===s.id).length;return `<li><button data-sub="${esc(s.id)}"><span class="dot" style="background:${s.color}"></span><span><span class="t" style="display:block">${esc(s.name)}</span><span class="m">${esc(codeSec(s)||'Sin código')} · ${pl(s.sessions.length,'sesión','sesiones')}</span></span><span class="r">${n?`<span class="tag">${pl(n,'choque','choques')}</span>`:''}</span></button></li>`}).join(''):'<li class="none">Pulsa «Agregar materia» o haz clic en un espacio del horario.</li>'}</ul></div></div></div>`;
  el.innerHTML=h;el._cs=cs;
- const sc=$('sched'),f=sc.querySelector('.blk');if(f&&sc.scrollHeight>sc.clientHeight)sc.scrollTop=Math.max(0,f.offsetTop-60);
+ const sc=$('sched'),f=sc&&sc.querySelector('.blk');if(sc&&f&&sc.scrollHeight>sc.clientHeight)sc.scrollTop=Math.max(0,f.offsetTop-60);
 };
 $('v-horario').addEventListener('click',e=>{
  const el=$('v-horario'),p=per(S.currentPeriodId);
- const b=e.target.closest('[data-a],[data-ci],[data-sub],.blk');
+ const b=e.target.closest('[data-a],[data-ci],[data-sub],[data-hv],.blk');
  if(b){
+  if(b.dataset.hv){S.settings.hview=b.dataset.hv;S.updatedAt=Date.now();persist();push();render();return}
   if(b.dataset.ci){const c=el._cs[+b.dataset.ci];[c.a.x.id,c.b.x.id].forEach((id,n)=>{const x=el.querySelector(`.blk[data-xid="${id}"]`);if(!x)return;if(!n)x.scrollIntoView({block:'center',inline:'center',behavior:'smooth'});x.classList.remove('flash');void x.offsetWidth;x.classList.add('flash')});return}
   if(b.dataset.sub){openInfo(b.dataset.sub);return}
   if(b.classList.contains('blk')){openInfo(b.dataset.id);return}
@@ -2514,6 +2779,7 @@ $('v-horario').addEventListener('click',e=>{
   if(a==='newPer')openPer(null);
   else if(a==='add')openForm(null);
   else if(a==='copy')openCopy();
+  else if(a==='share')shareDlg();
   else if(a==='png')exportPNG();else if(a==='pdf')exportPDF();else if(a==='print')printSched();
   else if(a==='clear'){const n=subsOf(p.id).length;if(!n){toast('Este período no tiene materias.');return}
    msg('Vaciar período',`<p style="margin:0">Se eliminarán las ${n} materias de «${esc(p.name)}». Los demás períodos no se modifican. Podrás deshacerlo durante unos segundos.</p>`,[{t:'Cancelar'},{t:'Eliminar materias',danger:true,fn:()=>{snapshot();S.subjects=S.subjects.filter(s=>s.periodId!==p.id);S.activities.forEach(x=>{if(x.periodId===p.id&&x.subjectId&&!S.subjects.some(s=>s.id===x.subjectId))x.subjectId=''});commit();toast('Materias del período eliminadas.',true)}}])}
@@ -2783,7 +3049,7 @@ function drawMaterias(){
  const list=S.subjects.filter(s=>(mf.per==='*'||s.periodId===mf.per)&&(!q||[s.name,s.code,s.prof,s.section,s.room].join(' ').toLowerCase().includes(q)));
  const groups=mf.per==='*'?sortedPeriods().map(p=>[p,list.filter(s=>s.periodId===p.id)]).filter(g=>g[1].length):[[per(mf.per),list]];
  const conf={};S.periods.forEach(p=>periodConflicts(p.id).forEach(c=>{[c.a.s,c.b.s].forEach(s=>{if(s.periodId===p.id)conf[s.id]=(conf[s.id]||0)+1})}));
- const row=s=>`<tr data-sub="${esc(s.id)}"><td data-l="Materia"><span class="dot" style="background:${s.color}"></span><b>${esc(s.name)}</b></td><td data-l="Código">${esc(s.code||'—')}</td><td data-l="Sección">${esc(s.section||'—')}</td><td data-l="Profesor">${esc(s.prof||'—')}</td><td data-l="Aula">${esc(s.room||'—')}</td><td data-l="Créditos">${s.credits!=null?s.credits:'—'}</td><td data-l="Horario">${esc(s.sessions.map(x=>DAYS_S[x.day]+' '+fmt(x.start)+'–'+fmt(x.end)).join(', '))}</td><td data-l="Horas">${+hoursOf([s]).toFixed(1)}</td><td data-l="Estado">${conf[s.id]?`<span class="tag">${pl(conf[s.id],'choque','choques')}</span>`:'<span class="muted">Sin choques</span>'}</td></tr>`;
+ const row=s=>`<tr data-sub="${esc(s.id)}"><td data-l="Materia"><span class="dot" style="background:${s.color}"></span><b>${esc(s.name)}</b></td><td data-l="Código">${esc(s.code||'—')}</td><td data-l="Sección">${esc(s.section||'—')}</td><td data-l="Profesor">${esc(s.prof||'—')}</td><td data-l="Aula">${esc(s.room||'—')}</td><td data-l="Créditos">${s.credits!=null?s.credits:'—'}</td><td data-l="Horario">${esc(s.sessions.map(x=>DAYS_S[x.day]+' '+fmt(x.start)+'–'+fmt(x.end)).join(', '))}</td><td data-l="Horas">${+hoursOf([s]).toFixed(1)}</td><td data-l="Estado"${conf[s.id]?'':' class="okc"'}>${conf[s.id]?`<span class="tag">${pl(conf[s.id],'choque','choques')}</span>`:'<span class="muted">Sin choques</span>'}</td></tr>`;
  const total=list.length;
  $('mTable').innerHTML=total?`<table class="stack"><thead><tr><th>Materia</th><th>Código</th><th>Sección</th><th>Profesor</th><th>Aula</th><th>Créd.</th><th>Horario</th><th>Horas</th><th>Estado</th></tr></thead><tbody>${groups.map(([p,ss])=>(mf.per==='*'?`<tr class="tgh"><td colspan="9">${esc(p.name)} · ${STATUS[status(p)]} · ${pl(ss.length,'materia','materias')}</td></tr>`:'')+ss.map(row).join('')).join('')}</tbody></table>`:`<div class="empty"><h2>${q?'Sin resultados':'Sin materias'}</h2><p>${q?'Prueba con otra búsqueda.':'Este período todavía no tiene materias.'}</p></div>`;
 }
@@ -2818,7 +3084,7 @@ function openForm(s,preset,ctx){
  editId=s?s.id:null;
  $('fTitle').textContent=s?'Editar materia':'Agregar materia';
  $('fPer').textContent=fctx.draft?fctx.label:'Período: '+per(fctx.periodId).name;
- $('fName').value=s?.name||'';$('fCode').value=s?.code||'';$('fSec').value=s?.section||'';$('fProf').value=s?.prof||'';$('fRoom').value=s?.room||'';$('fCred').value=s&&s.credits!=null?s.credits:'';
+ $('fName').value=s?.name||'';$('fCode').value=s?.code||'';$('fSec').value=s?.section||'';$('fProf').value=s?.prof||'';$('fRoom').value=s?.room||'';$('fMode').value=s?.mode||'';$('fCred').value=s&&s.credits!=null?s.credits:'';
  const used=new Set(formSiblings().map(x=>x.color));
  fColor=s?.color||COLORS.find(c=>!used.has(c))||COLORS[used.size%COLORS.length];
  drawSw();$('fSes').innerHTML='';
@@ -2829,7 +3095,7 @@ function openForm(s,preset,ctx){
 const formSiblings=()=>fctx.siblings?fctx.siblings():pool(fctx.periodId).filter(x=>x.id!==editId);
 function readForm(){
  const ses=[...$('fSes').children].map(r=>({id:r.dataset.id,day:+r.querySelector('.sd').value,start:fromHM(r.querySelector('.ss').value),end:fromHM(r.querySelector('.se').value)}));
- return {id:editId||uid(),periodId:fctx.periodId,name:$('fName').value.trim(),code:$('fCode').value.trim(),section:$('fSec').value.trim(),prof:$('fProf').value.trim(),room:$('fRoom').value.trim(),credits:$('fCred').value===''?null:Math.max(0,Math.min(30,Math.round(+$('fCred').value))),color:fColor,sessions:ses};
+ return {id:editId||uid(),periodId:fctx.periodId,name:$('fName').value.trim(),code:$('fCode').value.trim(),section:$('fSec').value.trim(),prof:$('fProf').value.trim(),room:$('fRoom').value.trim(),mode:$('fMode').value,credits:$('fCred').value===''?null:Math.max(0,Math.min(30,Math.round(+$('fCred').value))),color:fColor,sessions:ses};
 }
 function validate(s){
  if(!s.name)return 'Escribe el nombre de la materia.';
@@ -2874,7 +3140,7 @@ function openInfo(id){
  const badX=new Set();cs.forEach(c=>{if(c.a.s.id===id)badX.add(c.a.x.id);if(c.b.s.id===id)badX.add(c.b.x.id)});
  const mins=s.sessions.reduce((t,x)=>t+x.end-x.start,0),acts=S.activities.filter(a=>a.subjectId===id).sort((a,b)=>a.date.localeCompare(b.date));
  $('iTitle').textContent=s.name;$('iPer').textContent=p?p.name+' · '+STATUS[status(p)]:'';
- $('iBody').innerHTML=`<dl class="info"><dt>Código</dt><dd>${esc(s.code||'—')}</dd><dt>Sección</dt><dd>${esc(s.section||'—')}</dd><dt>Profesor</dt><dd>${esc(s.prof||'—')}</dd><dt>Aula o lugar</dt><dd>${esc(s.room||'—')}</dd><dt>Créditos</dt><dd>${s.credits!=null?s.credits:'—'}</dd><dt>Horas</dt><dd>${dur(mins)} por semana</dd><dt>Color</dt><dd><div class="sw" id="iSw">${COLORS.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Cambiar a ${c}" aria-pressed="${c===s.color}"></button>`).join('')}<input type="color" id="iCustom" value="${s.color}" aria-label="Color personalizado"></div></dd></dl>
+ $('iBody').innerHTML=`<dl class="info"><dt>Código</dt><dd>${esc(s.code||'—')}</dd><dt>Sección</dt><dd>${esc(s.section||'—')}</dd><dt>Profesor</dt><dd>${esc(s.prof||'—')}</dd><dt>Aula o lugar</dt><dd>${esc(s.room||'—')}</dd><dt>Modalidad</dt><dd>${esc(MODES[s.mode]||'—')}</dd><dt>Créditos</dt><dd>${s.credits!=null?s.credits:'—'}</dd><dt>Horas</dt><dd>${dur(mins)} por semana</dd><dt>Color</dt><dd><div class="sw" id="iSw">${COLORS.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Cambiar a ${c}" aria-pressed="${c===s.color}"></button>`).join('')}<input type="color" id="iCustom" value="${s.color}" aria-label="Color personalizado"></div></dd></dl>
  <ul class="sl">${[...s.sessions].sort((a,b)=>a.day-b.day||a.start-b.start).map(x=>`<li class="${badX.has(x.id)?'bad':''}"><span><b>${DAYS[x.day]}</b></span><span>${fmt(x.start)} – ${fmt(x.end)}${badX.has(x.id)?' · en conflicto':''}</span></li>`).join('')}</ul>
  ${cs.length?`<div class="warn"><b>Conflictos</b><ul>${cs.map(c=>{const o=c.a.s.id===id?c.b.s:c.a.s;return `<li>${c.same?'Dos sesiones de esta materia se superponen':'Con <b>'+esc(lab(o,s.periodId))+'</b>'} — ${cwhen(c)}</li>`}).join('')}</ul></div>`:''}
  ${acts.length?`<h3 style="font-size:14px;margin:14px 0 6px">Actividades relacionadas</h3><ul class="sl">${acts.map(a=>`<li><span><b>${esc(a.name)}</b> · ${esc(CATS[a.cat][0])}</span><span>${esc(medDate(a.date))}</span></li>`).join('')}</ul>`:''}`;
@@ -2989,9 +3255,10 @@ VIEWS.configuracion=()=>{
  <div class="card"><h2>Perfil</h2><p class="d">Opcional. La aplicación funciona aunque dejes estos campos vacíos.</p>
   <div class="row"><label style="grid-column:1/-1">Nombre del estudiante<input type="text" data-set="name" value="${esc(st.name)}" maxlength="60" autocomplete="off"></label></div>
   <div class="row"><label>Universidad<input type="text" data-set="university" value="${esc(st.university)}" maxlength="80" autocomplete="off"></label><label>Carrera<input type="text" data-set="career" value="${esc(st.career)}" maxlength="80" autocomplete="off"></label></div></div>
- <div class="card"><h2>Universidad y honores</h2><p class="d">Sirve para la meta de honores en Notas y para estimar tu graduación. Los índices de honor son valores de referencia: confírmalos con el reglamento de tu universidad y cámbialos si hace falta.</p>
+ <div class="card"><h2>Universidad y honores</h2><p class="d">Sirve para la meta de honores en Notas y para estimar tu graduación. Al elegir UNPHU, PUCMM o UNIBE se cargan los índices de su reglamento oficial. Puedes cambiarlos.</p>
   <div class="row"><label>Universidad<select data-uni><option value="">Sin elegir</option>${Object.entries(UNIS).map(([k,u])=>`<option value="${k}"${st.uni===k?' selected':''}>${u.n}</option>`).join('')}</select></label><label>Períodos por año<select data-num="ppy"><option value="2"${st.ppy===2?' selected':''}>2 (semestres)</option><option value="3"${st.ppy===3?' selected':''}>3 (cuatrimestres)</option><option value="4"${st.ppy===4?' selected':''}>4 (trimestres)</option></select></label></div>
   <div class="row"><label>Índice Cum Laude<input type="number" min="0" max="4" step="0.01" data-hon="cum" value="${st.honors?st.honors.cum:''}" placeholder="3.50"></label><label>Magna Cum Laude<input type="number" min="0" max="4" step="0.01" data-hon="magna" value="${st.honors?st.honors.magna:''}" placeholder="3.70"></label><label>Summa Cum Laude<input type="number" min="0" max="4" step="0.01" data-hon="summa" value="${st.honors?st.honors.summa:''}" placeholder="3.90"></label></div>
+  ${HON_RULE[st.uni]?`<p class="hint" style="margin:0 0 8px">${esc(HON_RULE[st.uni])}</p>`:''}
   <div class="row"><label>Créditos totales de la carrera <small class="muted">(solo si no subes pensum con créditos)</small><input type="number" min="0" max="600" step="1" data-num="totCr" value="${st.totCr||''}" placeholder="ej. 215"></label></div></div>
  <div class="card"><h2>Preferencias</h2><p class="d">Se aplican al calendario, al horario y a las exportaciones.</p>
   <div class="row"><label style="grid-column:1/-1">Período predeterminado al abrir<select data-set="defaultPeriodId"><option value="">Automático (el período activo de hoy)</option>${sortedPeriods().map(p=>`<option value="${esc(p.id)}"${p.id===st.defaultPeriodId?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label></div>
@@ -3261,7 +3528,7 @@ function push(){if(!dbReady)return;clearTimeout(pushT);pushT=setTimeout(()=>{doc
  const last=getBackups().find(b=>b.auto);
  if((S.periods.length||S.activities.length)&&(!last||Date.now()-last.at>864e5))makeBackup('Copia automática diaria',true);
  applyTheme();
- go();
+ pomInit();go();pomTitle();
  syncAll();document.querySelectorAll('#hSeg button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.h==='1')===S.settings.hour12));
  $('hSeg').onclick=e=>{const b=e.target.closest('button');if(b)setHour12(b.dataset.h==='1')};
  if(migrated)msg('Tus datos se actualizaron','<p style="margin:0 0 8px">El planificador ahora funciona por períodos académicos. Tus materias anteriores se guardaron en el período «'+esc(MIGRACION_V1.name)+'».</p><p style="margin:0;color:var(--muted);font-size:14px">Puedes ajustar sus fechas en Períodos académicos. También se guardó una copia de la versión anterior en Configuración → Respaldos.</p>');
@@ -3287,5 +3554,130 @@ try{
 }
 #printImg{display:none}
 </style>
-</body>
+<style id="mobx">
+.navmore{display:none}
+#moreSheet{display:none}
+@media(max-width:900px){
+ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+ nav{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:30;height:auto;flex-direction:row;justify-content:space-around;gap:0;overflow:visible;border-right:0;border-top:1px solid var(--line);border-bottom:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(15,23,42,.08)}
+ nav a,.navmore{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px;font-size:11px;line-height:1.1;text-align:center;border-radius:10px;min-height:52px}
+ nav a svg,.navmore svg{width:22px;height:22px}
+ nav a.mo{display:none}
+ .navmore{display:flex;box-sizing:border-box;cursor:pointer;background:none;border:0;font:inherit;font-size:11px;line-height:1.1;font-weight:500;color:var(--navink,inherit)}
+ nav a{overflow:hidden}nav a .lg{display:none}
+ nav a,.navmore{white-space:nowrap}
+ .navmore svg{width:22px;height:22px}
+ .navmore[aria-current=true]{background:var(--navselbg);color:var(--navselink);font-weight:600}
+ #moreSheet.on{display:grid;position:fixed;left:8px;right:8px;bottom:calc(68px + env(safe-area-inset-bottom));z-index:31;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;box-shadow:0 12px 32px rgba(15,23,42,.25)}
+ #moreSheet a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border-radius:12px;font-size:12px;text-align:center;color:var(--ink);text-decoration:none;background:var(--soft)}
+ #moreSheet a svg{width:24px;height:24px}
+ #moreSheet a[aria-current=page]{background:var(--navselbg);color:var(--navselink);font-weight:600}
+ #moreBack{position:fixed;inset:0;z-index:29;background:transparent}
+ .toast{bottom:calc(78px + env(safe-area-inset-bottom))}
+ /* cabecera compacta */
+ .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center;margin-bottom:10px}
+ .top h1{font-size:22px}
+ .topr{display:contents}
+ #psWrap{grid-column:1/-1;display:flex;width:100%}
+ #psWrap select{flex:1;max-width:none;min-width:0}
+ #hSeg{display:none}
+ #tutTop{padding:6px 12px;font-size:13px}
+ /* actividades */
+ .arow .bar4{grid-row:1/span 3}.arow>span:nth-child(3){grid-column:2}
+ /* materias compactas */
+ .stack tr{gap:0}
+ .stack td[data-l="Sección"],.stack td[data-l="Aula"],.stack td[data-l="Horas"]{display:none}
+ .stack td[data-l="Materia"]{font-size:15px;padding-top:2px}
+ .stack td[data-l="Materia"]::before{display:none}.stack td[data-l="Materia"]{padding-inline-start:12px}
+ /* notas en tarjetas */
+ .nt-wrap{overflow:visible;background:none;border:0}
+ table.nt{min-width:0;display:block}table.nt thead{display:none}
+ table.nt tbody{display:grid;gap:10px}
+ table.nt tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
+ table.nt td{border:0;padding:0;display:block;min-width:0}
+ table.nt td::before{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+ table.nt td:nth-child(1){grid-column:1/4;align-self:center}
+ table.nt td:nth-child(2){grid-column:4}table.nt td:nth-child(2)::before{content:"Créd."}
+ table.nt td:nth-child(3)::before{content:"Acum. 1"}table.nt td:nth-child(4)::before{content:"Acum. 2"}
+ table.nt td:nth-child(5)::before{content:"Acum. 3"}table.nt td:nth-child(6)::before{content:"Acum. 4"}
+ table.nt td:nth-child(7){grid-column:1/3}table.nt td:nth-child(7)::before{content:"Nota final"}
+ table.nt td:nth-child(8){grid-column:3/5}table.nt td:nth-child(8)::before{content:"Literal"}
+ table.nt td:nth-child(9){grid-column:1/3}table.nt td:nth-child(9)::before{content:"¿Y si sumo…?"}
+ table.nt td:nth-child(10){grid-column:3/5}table.nt td:nth-child(10)::before{content:"Necesito"}
+ input.ng,input.ng.cr{width:100%;min-height:42px}select.nl{width:100%;min-height:36px}
+ .nt-top{gap:8px}.nt-sel{flex:1 1 140px}.nt-sel select{max-width:none;flex:1}
+ /* calendario */
+ .calbar{gap:8px}
+ .calbar .seg{width:100%}.calbar .seg button{flex:1}
+ .calbar .caltitle{flex:1;min-width:0;order:5}
+ .jump{display:flex;gap:8px;width:100%;order:9}
+ .jump .pickw{flex:1}.jump #calYear{display:none}.jump .btn.pri{flex:none}
+ /* pensum: buscador */
+ #v-pensum input[type=search],#v-pensum input[type=text]{width:100%;min-height:40px;border:1px solid var(--bd);border-radius:8px;padding:0 10px;background:var(--panel)}
+ .btn,.chip,button.pick{min-height:40px}
+ .tutbtn{min-height:36px}
+}
+@media(max-width:380px){nav a,.navmore{font-size:10px}}
+</style>
+
+<style id="r2css">
+.hvseg{margin:0 0 12px}
+.ag{display:grid;gap:10px}
+.agd{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.agd.today{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.agd h3{margin:0 0 6px;font-size:15px;display:flex;align-items:center;gap:8px}.agd h3 small{margin-left:auto;color:var(--muted);font-weight:500;font-size:12.5px}
+.agi{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;width:100%;padding:8px 8px 8px 10px;border-radius:10px;border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 10%,var(--panel));margin-top:6px}
+.agi:focus-visible{outline:2px solid var(--blue)}
+.agi.bad{box-shadow:inset 0 0 0 1.5px var(--red)}
+.agt{font-weight:700;font-size:13.5px;line-height:1.25}.agt small{display:block;font-weight:500;color:var(--muted)}
+.agb{display:flex;flex-direction:column;gap:2px;min-width:0}.agb b{font-size:15px}.agb .m{font-size:12.5px;color:var(--muted)}.agb .tag{align-self:flex-start;margin-top:2px}
+.tag.cho{background:var(--red);color:#fff}
+.agn{margin:0;color:var(--muted);font-size:13.5px}
+@media(min-width:760px){.ag{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1200px){.ag{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cg{display:grid;gap:8px}.cr{display:grid;grid-template-columns:34px minmax(0,1fr) 48px;gap:8px;align-items:center;font-size:13px}
+.cl{color:var(--muted);font-weight:600}.cv{text-align:right;color:var(--muted)}
+.cb{display:flex;height:18px;border-radius:6px;overflow:hidden;background:var(--soft)}.cb i{display:block;min-width:3px;border-right:1px solid var(--panel)}
+#v-horario[data-hv=agenda] [data-a=png],#v-horario[data-hv=agenda] [data-a=pdf],#v-horario[data-hv=agenda] [data-a=print],#v-horario[data-hv=carga] [data-a=png],#v-horario[data-hv=carga] [data-a=pdf],#v-horario[data-hv=carga] [data-a=print]{display:none}
+@media(max-width:900px){
+ .stack td.okc{display:none}
+ .flt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+ .flt>input[type=search],.flt>select#mPer,.flt>.btn.pri,.flt>.btn{grid-column:1/-1}
+ #v-actividades .flt>select{grid-column:auto}
+ body[data-route=materias] #psWrap{display:none!important}
+}
+</style>
+
+<style id="r2css2">
+.stu{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.stu{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.pomo,.goalc{padding:16px}
+.pchips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.pchips button{all:unset;cursor:pointer;box-sizing:border-box;padding:8px 14px;border-radius:20px;border:1px solid var(--line);font-size:13.5px;font-weight:600;min-height:20px}
+.pchips button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.pt{font-size:68px;font-weight:800;text-align:center;letter-spacing:.02em;margin:14px 0 4px;font-variant-numeric:tabular-nums}
+.pbar,.gp{height:8px;border-radius:6px;background:var(--soft);overflow:hidden}.pbar i,.gp i{display:block;height:100%;background:var(--blue);width:0;transition:width .4s}
+.psub{display:grid;gap:4px;margin-top:14px;font-size:13px;color:var(--muted)}
+.pbtn{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.pbtn .btn.pri{flex:1;min-width:120px;min-height:46px;font-size:16px}
+.pcfg{margin-top:12px;font-size:14px}.pcfg summary{cursor:pointer;color:var(--muted)}.pcgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.pcgrid label,.goal,.addm label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.goal{margin-bottom:10px}.goal input{max-width:140px}
+.wbars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:90px;align-items:end;margin-top:14px}
+.wb{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:11px;color:var(--muted)}.wb .wv{width:100%;max-width:28px;min-height:3px;background:color-mix(in srgb,var(--blue) 45%,var(--soft));border-radius:5px 5px 2px 2px}.wb.today .wv{background:var(--blue)}.wb.today small{color:var(--ink);font-weight:700}
+.rowx{display:flex;justify-content:space-between;gap:8px;padding:6px 8px;font-size:14px}
+.addm{display:flex;gap:8px;align-items:end;margin-top:14px;flex-wrap:wrap}.addm label{flex:1;min-width:140px}
+@media(max-width:900px){.pt{font-size:60px}}
+</style>
+<style id="r3css">
+#pomFocus{position:fixed;inset:0;z-index:300;background:#0b1220;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+#pomFocus[data-m=s],#pomFocus[data-m=l]{background:#0b2a22}
+#pomFocus .pfx{position:absolute;top:14px;right:14px;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:10px;padding:10px 14px;font:inherit;cursor:pointer}
+#pomFocus .pfm{font-size:18px;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+#pomFocus .pft{font-size:min(28vw,26vh);font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+#pomFocus .pfb{width:min(520px,80vw);height:8px;border-radius:8px;background:rgba(255,255,255,.18);overflow:hidden}
+#pomFocus .pfb i{display:block;height:100%;background:#fff;width:0}
+#pomFocus .pfs{opacity:.8}#pomFocus .pfbt{display:flex;gap:10px;margin-top:10px}
+#pomFocus .btn{background:rgba(255,255,255,.14);color:#fff;border:0}#pomFocus .btn.pri{background:#fff;color:#0b1220}
+body.pfon{overflow:hidden}
+.wsum .items li{list-style:none}.wsum .items button{display:flex;justify-content:space-between;gap:8px;width:100%}
+</style></body>
 </html>
