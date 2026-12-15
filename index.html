@@ -429,6 +429,7 @@ legend{font-size:13px;font-weight:600;padding:0 6px}
  <div class="dlg-f" id="pnF"></div>
 </div></dialog>
 <input type="file" id="penFile" accept=".pdf,application/pdf" hidden>
+<input type="file" id="penCmpFile" accept=".pdf,application/pdf" hidden>
 
 
 
@@ -586,6 +587,11 @@ textarea.big{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size
 .ps.passed .pn{text-decoration:line-through;color:var(--muted)}
 .ps .tg2{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}
 .tg2.passed{background:var(--green-l);color:var(--green)}.tg2.avail{background:var(--blue-l);color:var(--blue)}.tg2.blocked{background:var(--red-l);color:var(--red)}.tg2.enr{background:var(--amber-l);color:var(--amber)}
+.tg2.plan{background:color-mix(in srgb,#7c3aed 16%,var(--panel));color:color-mix(in srgb,#6d28d9 75%,var(--ink))}.tg2.conv{background:color-mix(in srgb,#0e7490 16%,var(--panel));color:color-mix(in srgb,#0e7490 75%,var(--ink))}
+.sgl{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.sg{display:flex;flex-direction:column;gap:8px;padding:12px}.sgt{display:flex;flex-direction:column;gap:3px}.sgt small{font-size:12.5px}.sga{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.hon{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:10px}.hon>div{background:var(--soft);border-radius:10px;padding:10px;font-size:13.5px}.hon b{display:block;font-size:15px}
+.hin{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.hin label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted)}.hin input{width:110px}
 .rq{list-style:none;margin:6px 0 12px;padding:0}.rq li{padding:4px 0;font-size:14px;display:flex;gap:8px}
 .rq .y{color:var(--green)}.rq .n{color:var(--red)}
 @media(max-width:700px){.pen-h{grid-template-columns:1fr}.ps{grid-template-columns:auto 1fr auto}.ps .cr{display:none}}
@@ -730,12 +736,16 @@ function normalize(d){
  n.settings={...n.settings,...(d.settings&&typeof d.settings==='object'?d.settings:{})};
  n.settings.weekStart=[0,1,6].includes(+n.settings.weekStart)?+n.settings.weekStart:1;
  n.settings.hour12=n.settings.hour12!==false;
+ {const t=n.settings,h=t.honors;t.uni=['unphu','pucmm','unibe','otra'].includes(t.uni)?t.uni:'';
+  t.honors=h&&typeof h==='object'&&[h.cum,h.magna,h.summa].every(x=>typeof x==='number'&&x>0&&x<=4)?{cum:h.cum,magna:h.magna,summa:h.summa}:null;
+  t.ppy=[2,3,4].includes(+t.ppy)?+t.ppy:3;t.load=Math.max(0,Math.min(60,+t.load||0));t.totCr=Math.max(0,Math.min(600,+t.totCr||0));
+  t.idx=t.idx===null||t.idx===undefined||t.idx===''||isNaN(+t.idx)?null:Math.max(0,Math.min(4,+t.idx));t.idxCr=Math.max(0,Math.min(600,+t.idxCr||0))}
  ['periods','subjects','activities','acad','trash'].forEach(k=>n[k]=Array.isArray(d[k])?d[k]:[]);
  n.currentPeriodId=d.currentPeriodId||'';n.updatedAt=+d.updatedAt||0;
  n.periods.forEach((p,i)=>{if(!okColor(p.color))p.color=PCOLORS[i%PCOLORS.length];if(!TYPES[p.type])p.type='personalizado';p.desc=p.desc||'';p.year=p.year||yearLabel(p.start,p.end)});
  n.subjects.forEach(s=>{if(!Array.isArray(s.sessions))s.sessions=[];s.sessions.forEach(x=>{if(!x.id)x.id=uid()});if(!okColor(s.color))s.color=COLORS[0];s.grades=Array.isArray(s.grades)?s.grades.slice(0,4).concat([null,null,null,null]).slice(0,4).map(x=>x===null||x===''||isNaN(+x)?null:Math.max(0,Math.min(100,+x))):[null,null,null,null];if(!['A','B','C','D','F','FI','I','R'].includes(s.lit))s.lit=''});
  n.activities.forEach(a=>{if(!CATS[a.cat])a.cat='personal';if(a.start===undefined)a.start=null;if(a.end===undefined)a.end=null;a.endDate=a.endDate||'';a.periodId=a.periodId||'';a.subjectId=a.subjectId||'';if(a.reminder===undefined)a.reminder=null});
- {const q=d.pensum;n.pensum=q&&Array.isArray(q.subjects)&&q.subjects.length?{name:String(q.name||'Pensum'),subjects:q.subjects.filter(x=>x&&typeof x.code==='string'&&typeof x.name==='string').map(x=>({code:x.code,name:x.name,cr:+x.cr||0,ht:+x.ht||0,hp:+x.hp||0,pre:Array.isArray(x.pre)?x.pre.filter(c=>typeof c==='string'):[],co:Array.isArray(x.co)?x.co.filter(c=>typeof c==='string'):[],minCr:+x.minCr||0,period:+x.period||1})),passed:Array.isArray(q.passed)?q.passed.filter(c=>typeof c==='string'):[]}:null}
+ {const q=d.pensum;n.pensum=q&&Array.isArray(q.subjects)&&q.subjects.length?{name:String(q.name||'Pensum'),subjects:q.subjects.filter(x=>x&&typeof x.code==='string'&&typeof x.name==='string').map(x=>({code:x.code,name:x.name,cr:+x.cr||0,ht:+x.ht||0,hp:+x.hp||0,pre:Array.isArray(x.pre)?x.pre.filter(c=>typeof c==='string'):[],co:Array.isArray(x.co)?x.co.filter(c=>typeof c==='string'):[],minCr:+x.minCr||0,period:+x.period||1,...(x.alt?{alt:true}:{}),...(x.syn?{syn:true}:{})})),passed:Array.isArray(q.passed)?q.passed.filter(c=>typeof c==='string'):[],plan:Array.isArray(q.plan)?q.plan.filter(c=>typeof c==='string'):[],conv:Array.isArray(q.conv)?q.conv.filter(c=>typeof c==='string'):[]}:null}
  n.acad=n.acad.filter(a=>a&&typeof a.title==='string'&&pd(a.date));n.acad.forEach(a=>{if(!a.id)a.id=uid();if(!ACT_TYPES.includes(a.type))a.type='otro';a.endDate=pd(a.endDate)&&a.endDate>a.date?a.endDate:'';a.note=a.note||''});
  return n;
 }
@@ -1404,6 +1414,165 @@ async function pdfTable(doc){
  }
  return out;
 }
+/* Calendarios académicos en otros formatos: lista por meses (PUCMM) y cuadro de actividades × períodos (UNIBE). */
+const CAL_MES={enero:0,febrero:1,marzo:2,abril:3,mayo:4,junio:5,julio:6,agosto:7,septiembre:8,setiembre:8,octubre:9,noviembre:10,diciembre:11,ene:0,feb:1,mar:2,abr:3,may:4,jun:5,jul:6,ago:7,sep:8,sept:8,set:8,oct:9,nov:10,dic:11};
+const CAL_MRX='(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)';
+const calIso=(y,m,d)=>{const x=pd(pad(y,4)+'-'+pad(m+1)+'-'+pad(d));return x?ds(x):null};
+/* Tipo de evento a partir del texto (amplía classify con retiro, graduación, fin de docencia, etc.) */
+function calType(t){
+ const s=noAcc(t.toLowerCase());
+ if(/ultimo dia de (docencia|clases)|fin de (docencia|clases)|ultimas evaluaciones|ultima semana de docencia/.test(s))return /evaluaci/.test(s)?'evaluacion':'fin';
+ if(/retiro/.test(s))return 'retiro';
+ if(/graduaci/.test(s))return 'graduacion';
+ if(/ano nuevo|epifania|santos reyes|asueto|feriado|navide/.test(s))return 'feriado';
+ if(/inicio de docencia|inicio de clases(?! practicas)/.test(s))return 'inicio';
+ return classify(t);
+}
+/* Une fragmentos de texto contiguos (los PDF a veces parten cada palabra) y devuelve celdas separadas por espacios grandes */
+function calCells(items){
+ const L=[...items].sort((a,b)=>a.x-b.x),out=[];
+ L.forEach(i=>{const c=out[out.length-1],gap=c?i.x-c.end:99;
+  if(c&&gap<6){c.s+=(gap>=0.8?' ':'')+i.s;c.end=i.x+i.w}else out.push({s:i.s,x:i.x,end:i.x+i.w,cx:0,y:i.y})});
+ return out.map(c=>({s:c.s.replace(/\s+/g,' ').trim(),x:c.x,y:c.y,w:c.end-c.x,cx:(c.x+c.end)/2}));
+}
+function calLines(items,tol){
+ const lines=[];[...items].sort((a,b)=>b.y-a.y).forEach(i=>{const l=lines[lines.length-1];if(l&&l.y-i.y<=(tol||3))l.it.push(i);else lines.push({y:i.y,it:[i]})});
+ return lines.map(l=>({y:l.y,cells:calCells(l.it)}));
+}
+/* ---- PUCMM: «AGOSTO 17 (L) Inicio de Ciclo 1930», con secciones «Cuatrimestre agosto-diciembre 2026».
+   El mes se deduce del mes inicial de la sección y de los saltos de día (el rótulo del mes a veces va centrado en otra fila). ---- */
+async function pdfCalMonthList(doc){
+ const out=[];let sec=null;
+ const closeSec=()=>{
+  if(!sec)return;
+  /* filas -> eventos */
+  const rows=sec.rows,evs=[];
+  /* fechas: mes inicial de la sección + rótulo del mes (si va en la fila) o salto de día; si el mes siguiente no figura entre los rótulos de la hoja, se salta al que sí */
+  let mo=sec.m0,yr=sec.y0,last=0;const S=sec.S;
+  rows.forEach(r=>{
+   if(r.t!=='day')return;
+   if(r.lab!==null){if(r.lab<mo)yr++;mo=r.lab}
+   else if(r.d1<last){let n=0;do{mo=(mo+1)%12;if(mo===0)yr++;n++}while(S.size>2&&!S.has(mo)&&n<12)}
+   last=r.d1;
+   r.a=calIso(yr,mo,r.d1);r.b=r.d2?calIso(yr,mo,r.d2):'';if(r.b&&r.a&&r.b<=r.a)r.b='';
+  });
+  const isNum=t=>/^\d+\.\s*\S/.test(t);
+  rows.forEach(r=>{if(r.t==='day')r.lines=r.desc?[r.desc]:[]});
+  /* 1.ª pasada: descripción centrada verticalmente (día sin texto): toma los renglones numerados anteriores */
+  rows.forEach((r,k)=>{
+   if(r.t!=='day'||r.desc)return;
+   let j=k-1;const pre=[];while(j>=0&&rows[j].t==='text'&&!rows[j].used){pre.unshift(rows[j]);j--}
+   let st=-1;pre.forEach((x,i)=>{if(/^1\.\s*\S/.test(x.s))st=i});
+   if(st>=0)pre.slice(st).forEach(x=>{x.used=true;r.lines.push(x.s)});
+  });
+  /* 2.ª pasada: renglones que siguen al día */
+  rows.forEach((r,k)=>{
+   if(r.t!=='day')return;
+   let j=k+1;while(j<rows.length&&rows[j].t==='text'){if(!rows[j].used){rows[j].used=true;r.lines.push(rows[j].s)}j++}
+  });
+  /* huérfanos sin día (antes del primer día): se ignoran */
+  rows.forEach(r=>{
+   if(r.t!=='day')return;
+   const items=[];let prefix='';
+   r.lines.forEach(t=>{
+    if(isNum(t)){const m=/^\d+\.\s*(.*)$/.exec(t)[1];items.push(prefix?prefix+' '+m:m);return}
+    if(/:$/.test(t)){prefix=t;return}
+    const last=items[items.length-1];
+    if(last&&!prefix&&/^[a-záéíóúñ(]/.test(t)&&!/[.;:)]$/.test(last))items[items.length-1]=last+' '+t;
+    else items.push(prefix?prefix+' '+t:t);
+   });
+   items.forEach(t=>{t=t.replace(/\s+/g,' ').trim();if(t)evs.push({title:t.slice(0,160),type:calType(t),date:r.a,endDate:r.b||'',note:sec.note})});
+  });
+  const ini=evs.find(x=>/^inicio de docencia/i.test(x.title)),fin=[...evs].reverse().find(x=>/^ultimo dia de docencia/i.test(noAcc(x.title)));
+  if(ini&&fin&&fin.date>ini.date)out.push({title:'Período de clases (docencia)',type:'clases',date:ini.date,endDate:fin.date,note:sec.note});
+  evs.forEach(x=>out.push(x));sec=null;
+ };
+ for(let p=1;p<=doc.numPages;p++){
+  const lines=calLines(await pdfItems(await doc.getPage(p)),4.6);
+  for(const l of lines){
+   const txt=l.cells.map(i=>i.s).join(' ').replace(/\s+/g,' ').trim();
+   const h=/Cuatrimestre\s+([a-záéíóú]+)(?:\s+(\d{4}))?\s*[-–]\s*([a-záéíóú]+)\s+(\d{4})(?:\s*[-–—]\s*(Ciclo\s+\d+))?/i.exec(txt);
+   if(h){
+    closeSec();
+    const m0=CAL_MES[noAcc(h[1]).toLowerCase()],m1=CAL_MES[noAcc(h[3]).toLowerCase()],y1=+h[4];
+    if(m0===undefined||m1===undefined)continue;
+    const y0=h[2]?+h[2]:(m0<=m1?y1:y1-1);
+    sec={note:'Cuatrimestre '+h[1].toLowerCase()+'-'+h[3].toLowerCase()+' '+(h[2]?h[2]+'-':'')+y1+(h[5]?' ('+h[5]+')':''),rows:[],m0:m0,y0:y0,S:new Set(),dayX:-1};
+    continue;
+   }
+   if(!sec)continue;
+   const MR=/^(ENERO|FEBRERO|MARZO|ABRIL|MAYO|JUNIO|JULIO|AGOSTO|SEPTIEMBRE|OCTUBRE|NOVIEMBRE|DICIEMBRE)$/i;
+   l.cells.forEach(c=>c.s.split(' ').forEach(w=>{if(MR.test(w)&&c.x<l.cells[0].x+5)sec.S.add(CAL_MES[w.toLowerCase()])}));
+   if(/^(PONTIFICIA|Direcci[oó]n|AVANCE|Avance|CALENDARIO|Calendario Acad|Ciclo\s+\d+|\(?Per[ií]odo\s+\d|del Registro)/i.test(txt)||/^\d{4}-\d{4}$/.test(txt)||l.cells.every(c=>c.s.split(' ').every(w=>MR.test(w))))continue;
+   let it=l.cells,lab=null;
+   if(MR.test(it[0].s)){lab=CAL_MES[it[0].s.toLowerCase()];it=it.slice(1)}
+   else{const fm=/^(ENERO|FEBRERO|MARZO|ABRIL|MAYO|JUNIO|JULIO|AGOSTO|SEPTIEMBRE|OCTUBRE|NOVIEMBRE|DICIEMBRE)\s?(\d.*)$/i.exec(it[0].s);if(fm){lab=CAL_MES[fm[1].toLowerCase()];it=[Object.assign({},it[0],{s:fm[2]}),...it.slice(1)]}}
+   if(lab!==null)sec.S.add(lab);
+   const dm=it[0]&&/^(\d{1,2})(?:\s*-\s*(\d{1,2}))?$/.exec(it[0].s);
+   if(dm&&it[1]&&/^\(.*\)$/.test(it[1].s)||dm&&it.length===1){
+    const k=it[1]&&/^\(.*\)$/.test(it[1].s)?2:1;
+    const desc=it.slice(k).map(i=>i.s).join(' ').replace(/\s+/g,' ').trim();
+    sec.dayX=it[0].x;
+    sec.rows.push({t:'day',d1:+dm[1],d2:dm[2]?+dm[2]:0,lab:lab,desc});continue;
+   }
+   /* renglón sin día: continuación o descripción centrada */
+   const only=it.map(i=>i.s).join(' ').replace(/\s+/g,' ').trim();
+   if(only&&sec.dayX>=0&&it[0].x>sec.dayX+30)sec.rows.push({t:'text',s:only});
+  }
+ }
+ closeSec();
+ return out.filter(x=>x.date);
+}
+/* ---- UNIBE: filas de actividades × columnas de períodos («SEP. - DIC. 2026»), fechas escritas con palabras ---- */
+async function pdfCalGrid(doc){
+ const out=[];
+ const WD='(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)';
+ const A='(?:'+WD+'\\s+)?(\\d{1,2})\\s+de\\s+'+CAL_MRX+'\\s*-\\s*(?:'+WD+'\\s+)?(\\d{1,2})\\s+de\\s+'+CAL_MRX;
+ const B='(?:'+WD+'\\s+)?(\\d{1,2})\\s*(?:y|-|al)\\s*(?:'+WD+'\\s+)?(\\d{1,2})\\s+de\\s+'+CAL_MRX;
+ const C='(?:'+WD+'\\s+)?(\\d{1,2})\\s+de\\s+'+CAL_MRX;
+ const DRX=()=>new RegExp(A+'|'+B+'|'+C,'g');
+ for(let p=1;p<=doc.numPages;p++){
+  const all=await pdfItems(await doc.getPage(p));
+  const hdr=all.filter(i=>/^[A-Za-zÁÉÍÓÚáéíóú]{3,4}\.?\s*-\s*[A-Za-zÁÉÍÓÚáéíóú]{3,4}\.?\s*\d{4}$/.test(i.s)).sort((a,b)=>a.cx-b.cx);
+  if(hdr.length<2)continue;
+  const cols=hdr.map(h=>{const m=/^([A-Za-zÁÉÍÓÚáéíóú]{3,4})\.?\s*-\s*([A-Za-zÁÉÍÓÚáéíóú]{3,4})\.?\s*(\d{4})$/.exec(h.s);return {cx:h.cx,m0:CAL_MES[noAcc(m[1]).toLowerCase()],m1:CAL_MES[noAcc(m[2]).toLowerCase()],y0:+m[3],name:titleCase(h.s.replace(/\s+/g,' '))}}).filter(c=>c.m0!==undefined&&c.m1!==undefined);
+  if(cols.length<2)continue;
+  const hy=hdr[0].y,body=all.filter(i=>i.y<hy-4&&!/^D\s?O\s?C\s?E\s?N\s?C\s?I\s?A$/i.test(i.s)&&i.cx>75);
+  const cellsOf=its=>{const L=[...its].sort((a,b)=>b.y-a.y),cs=[];L.forEach(i=>{const c=cs[cs.length-1];if(c&&c.last-i.y<=14.5){c.it.push(i);c.last=i.y}else cs.push({it:[i],last:i.y,first:i.y})});return cs.map(c=>{c.it.sort((a,b)=>b.y-a.y||a.x-b.x);return {y:(c.first+c.last)/2,text:c.it.map(i=>i.s).join(' ').replace(/\s+/g,' ').trim()}})};
+  const lab=cellsOf(body.filter(i=>i.cx<cols[0].cx-60)).filter(c=>!/\*\*|sujeto a|calendario gubernamental|de estas fechas/i.test(c.text));
+  cols.forEach((c,k)=>{
+   const lo=k?(cols[k-1].cx+c.cx)/2:c.cx-70,hi=k<cols.length-1?(c.cx+cols[k+1].cx)/2:c.cx+75;
+   const cells=cellsOf(body.filter(i=>i.cx>=Math.max(lo,cols[0].cx-60)&&i.cx<hi));
+   const yr=mo=>c.m0<=c.m1?(mo<c.m0?c.y0:(mo>c.m1?c.y0-1:c.y0)):c.y0;
+   const evs=[];
+   cells.forEach(cell=>{
+    const orig=cell.text.replace(/\*+/g,' ').replace(/\s+/g,' ').trim();
+    const t=noAcc(orig.toLowerCase()).replace(/[–—]/g,'-').replace(/\bhasta\b/g,'     ');
+    const ms=orig.length===t.length?[...t.matchAll(DRX())]:[];if(!ms.length)return;
+    const lb=lab.map(l=>({l,d:Math.abs(l.y-cell.y)})).sort((a,b)=>a.d-b.d)[0];
+    const label=lb&&lb.d<=22?lb.l.text:'';
+    ms.forEach((m,j)=>{
+     let a,b='';
+     if(m[1]){a=calIso(yr(CAL_MES[m[2]]),CAL_MES[m[2]],+m[1]);b=calIso(yr(CAL_MES[m[4]]),CAL_MES[m[4]],+m[3])}
+     else if(m[5]){const mo=CAL_MES[m[7]];a=calIso(yr(mo),mo,+m[5]);b=calIso(yr(mo),mo,+m[6])}
+     else{const mo=CAL_MES[m[9]];a=calIso(yr(mo),mo,+m[8])}
+     if(!a)return;if(b&&b<=a)b='';
+     let title=label;
+     if(!title){const end=ms[j+1]?ms[j+1].index:orig.length;
+      title=orig.slice(m.index+m[0].length,end).replace(/\b(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|hasta)\b/gi,' ').replace(/^[\s:;,.\-]+|[\s\-]+$/g,'').replace(/\s+/g,' ')}
+     else title=title.replace(/^(1ER|2DO)\.?\s*PER[IÍ]ODO\s*/i,'').trim();
+     if(!title)return;
+     evs.push({title:title.slice(0,160),type:calType(title),date:a,endDate:b,note:c.name});
+    });
+   });
+   const ini=evs.find(x=>/^inicio de docencia/i.test(x.title)),fin=evs.find(x=>/ltimas evaluaciones te/i.test(x.title));
+   if(ini&&fin){const e=fin.endDate||fin.date;if(e>ini.date)out.push({title:'Período de clases (docencia)',type:'clases',date:ini.date,endDate:e,note:c.name})}
+   evs.forEach(x=>out.push(x));
+  });
+ }
+ return out;
+}
+
 async function readAiFile(e){
  const f=e.target.files[0];if(!f)return;const n=$('aiNote');
  try{
@@ -1411,6 +1580,8 @@ async function readAiFile(e){
   if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){
    const doc=await pdfDoc(f),tb=await pdfTable(doc);
    if(tb.length){aiSet(tb);return}
+   const ml=await pdfCalMonthList(doc);if(ml.length>=5){aiSet(ml);return}
+   const gr=await pdfCalGrid(doc);if(gr.length>=5){aiSet(gr);return}
    t=await pdfPlain(doc);
   }else t=await f.text();
   if(!t.trim())throw new Error('El archivo no tiene texto legible (¿es una imagen escaneada?).');
@@ -1460,51 +1631,249 @@ function aiReview(){
 }
 
 /* ---------- Pensum ---------- */
-const CODE_RX=/^[A-Z]{2,4}-\d{2,4}(?:-[A-Z])?$/;
+/* Lector de pensums genérico: reconoce varios formatos de tabla (UNPHU, PUCMM, etc.) por la posición de cada texto. */
+const CODE_TOK='(?:\\d?[A-Z]{2,5})\\s?-?[A-Z]?\\d{2,4}[A-Z]?(?:-[A-Z])?';
+const CODE_RX=new RegExp('^'+CODE_TOK+'\\*?$');
 const baseCode=c=>c.replace(/-[A-Z]$/,'');
-async function pdfPensum(doc){
- const rows=[];let period=0,cols=null,row=null,name='';
- const KEYS={'codigo':'code','asignatura':'name','cr':'cr','ht':'ht','hp':'hp','pre-req':'pre','co-req':'co','min. cr':'min'};
- for(let p=1;p<=doc.numPages;p++){
-  const lines=[];(await pdfItems(await doc.getPage(p))).forEach(i=>{const l=lines.find(l=>Math.abs(l.y-i.y)<=2);if(l)l.it.push(i);else lines.push({y:i.y,it:[i]})});
-  lines.sort((a,b)=>b.y-a.y).forEach(l=>l.it.sort((a,b)=>a.x-b.x));
-  if(p===1){const f=lines[0];if(f&&f.it.length<=3&&!/descripci/i.test(f.it[0].s)&&!/^Per/i.test(f.it[0].s))name=titleCase(f.it.map(i=>i.s).join(' '))}
-  for(const l of lines){
-   const txt=l.it.map(i=>i.s).join(' '),m=/^Per[ií]odo\s*(\d+)$/i.exec(txt);
-   if(m){period=+m[1];row=null;continue}
-   const hd=l.it.map(i=>KEYS[noAcc(i.s.toLowerCase())]?{k:KEYS[noAcc(i.s.toLowerCase())],x:i.x}:null).filter(Boolean);
-   if(hd.length>=5&&hd.some(h=>h.k==='code')&&hd.some(h=>h.k==='name')){cols=hd;row=null;continue}
-   if(/^Total\b/i.test(txt)){row=null;continue}
-   if(!cols)continue;
-   const colOf=x=>{let k=0;cols.forEach((c,j)=>{if(x>=c.x-10)k=j});return cols[k].k};
-   const nameX=(cols.find(c=>c.k==='name')||cols[1]).x;
-   if(CODE_RX.test(l.it[0].s)&&l.it[0].x<nameX-5){row={period,code:l.it[0].s,name:[],cr:[],ht:[],hp:[],pre:[],co:[],min:[]};rows.push(row);l.it.slice(1).forEach(i=>{const k=colOf(i.x);if(row[k]&&k!=='code')row[k].push(i.s)});continue}
-   if(row)l.it.forEach(i=>{const k=colOf(i.x);if(row[k]&&k!=='code')row[k].push(i.s)});
+const normCode=s=>s.replace(/\s+/g,'').replace(/\*+$/,'').toUpperCase().replace(/-T$/,'');
+const canonCode=s=>normCode(String(s||''));
+const PHK=[
+ ['id',/^id$/],
+ ['code',/^(codigo|(no|n|n.)\.? ?catalogo|catalogo|cod\.?)$/],
+ ['name',/^(asignatura|curso|titulo|materia|nombre)$/],
+ ['cr',/^(cr|c|u|creditos|unidades)$/],
+ ['ht',/^(ht|t)$/],
+ ['hp',/^(hp|p)$/],
+ ['hi',/^(hi|hrs? ind\.?|horas independientes)$/],
+ ['th',/^(th|total horas|horas totales)$/],
+ ['pre',/^(pre-?req\.?|prerrequisitos?|prerequisitos?|requisitos previos)$/],
+ ['co',/^(co-?req\.?|correquisitos?|requisitos adicionales)$/],
+ ['min',/^min\.? ?cr\.?$/]
+];
+const ORD={decimoprimero:11,decimoprimer:11,decimosegundo:12,decimotercero:13,decimotercer:13,decimocuarto:14,decimoquinto:15,decimosexto:16,primer:1,primero:1,segundo:2,tercer:3,tercero:3,cuarto:4,quinto:5,sexto:6,septimo:7,octavo:8,noveno:9,decimo:10,undecimo:11,duodecimo:12};
+/* Palabras sueltas de un renglón → claves de columna (une hasta 3 textos seguidos: «No Catálogo», «Requisitos Previos») */
+function penHeader(it){
+ const out=[];
+ for(let i=0;i<it.length;i++){
+  let hit=null;
+  for(let n=3;n>=1&&!hit;n--){
+   if(i+n>it.length)continue;
+   const t=noAcc(it.slice(i,i+n).map(a=>a.s).join(' ').toLowerCase()).replace(/\s+/g,' ').trim();
+   const h=PHK.find(([k,rx])=>rx.test(t));
+   if(h)hit={k:h[0],x:it[i].x,n};
+  }
+  if(hit){out.push({k:hit.k,x:hit.x});i+=hit.n-1}
+ }
+ return out;
+}
+const penLines=(items,tol=4)=>{
+ const lines=[];[...items].sort((a,b)=>b.y-a.y).forEach(i=>{const l=lines[lines.length-1];if(l&&l.y-i.y<=tol)l.it.push(i);else lines.push({y:i.y,it:[i]})});
+ lines.forEach(l=>l.it.sort((a,b)=>a.x-b.x));
+ return lines;
+};
+function penPeriod(txt){
+ const t=noAcc(txt).replace(/\s+/g,' ').trim();
+ let m=/^(?:[A-Z0-9-]+\s+)?ANO\s*:?\s*(\d+)\s*PERIODO\s*:?\s*(\d+)\b/i.exec(t);
+ if(m)return {y:+m[1],p:+m[2]};
+ m=/^(?:periodo|semestre|cuatrimestre|trimestre)\s*:?\s*(\d+)$/i.exec(t);
+ if(m)return {n:+m[1]};
+ m=/^([a-z]+(?:\s?[a-z]+)?)\s+(?:periodo|semestre|cuatrimestre|trimestre)\b/i.exec(t);
+ if(m){const w=m[1].toLowerCase().replace(/\s/g,'');if(ORD[w])return {n:ORD[w]}}
+ return null;
+}
+const smartJoin=a=>{let s='';a.forEach(p=>{if(s&&!/[-,;]$/.test(s))s+=' ';s+=p});return s};
+function penCodes(pieces){
+ const t=smartJoin(pieces),alt=/(^|\s)2-\s*\S/.test(t);
+ let list;
+ if(alt)list=(t.toUpperCase().match(new RegExp(CODE_TOK,'g'))||[]).map(normCode);
+ else{
+  /* «INF-379 y 371»: un número suelto toma el prefijo del código anterior */
+  list=[];let pre='';
+  t.split(/[,;\s]+/).forEach(w=>{
+   const c=normCode(w);
+   if(CODE_RX.test(c)){list.push(c);const m=/^(.*?-)\d+/.exec(c);pre=m?m[1]:''}
+   else if(pre&&/^\d{2,4}$/.test(w))list.push(pre+w);
+  });
+ }
+ return {list:list.filter((c,i,a)=>CODE_RX.test(c)&&a.indexOf(c)===i),alt};
+}
+const fixTitle=t=>t.replace(/^([A-ZÁÉÍÓÚÑ])\s+([A-ZÁÉÍÓÚÑ]{2,})/,'$1$2');
+function penTitle(first,fallback){
+ for(const l of first)for(const i of l.it){const m=/^pensum\s+(?!no\b)(.+)$/i.exec(noAcc(i.s).trim());if(m&&i.s.length>8)return i.s.trim().replace(/^pensum\s+/i,'')}
+ const L=first.map(l=>l.it.map(i=>i.s).join(' ').replace(/\s+/g,' ').trim()).filter(Boolean);
+ const nx=i=>L[i+1]&&!/\d|c[oó]digo|asignatura|leyenda|per[ií]odo|pagina|p[aá]g/i.test(L[i+1])&&L[i+1].length<45?' '+L[i+1]:'';
+ for(let i=0;i<L.length;i++){
+  const n=noAcc(L[i]);
+  let m=/PLAN ACADEMICO:\s*\S+\s*-\s*(?:CARRERA DE\s+)?(.+)$/i.exec(n);
+  if(m){let t=L[i].slice(L[i].length-m[1].length);const mm=/^(.*?)\s+CONCENTRACI[OÓ]N:/i.exec(t);if(mm)t=mm[1];return titleCase(t.trim())}
+  m=/^pensum no\.?\s*\w+\s+de\s+(.+)$/i.exec(n);if(m)return titleCase(L[i].slice(L[i].length-m[1].length));
+  m=/^plan de estudios:\s*(.+)$/i.exec(n);if(m)return (L[i].slice(L[i].length-m[1].length)+nx(i)).replace(/\s+/g,' ');
+  m=/^\d+\/[\d-]+\s*-\s*(.+)$/.exec(L[i]);if(m)return titleCase(m[1]);
+  if(/^PROGRAMA DE (GRADO|ESPECIALIDAD)? ?EN$/i.test(n)&&L[i+1])return titleCase(fixTitle(L[i+1]));
+ }
+ const f=first[0];
+ if(f&&f.it.length<=3&&!/descripci/i.test(f.it[0].s)&&!/^Per/i.test(f.it[0].s)&&!/\d/.test(f.it.map(i=>i.s).join('')))return titleCase(f.it.map(i=>i.s).join(' '));
+ return fallback||'Pensum';
+}
+async function pdfPensum(doc,fallback){
+ const rows=[],extra=[],perOf=[],grpOf=[],stOf=[];let layout=null,title=null,done=false,usesObl=false;
+ let gseq=0;
+ for(let p=1;p<=doc.numPages&&!done;p++){
+  const items=await pdfItems(await doc.getPage(p));
+  const all=penLines(items);
+  if(p===1)title=penTitle(all.slice(0,14),fallback);
+  /* Encabezado de columnas: define los bloques (una o dos tablas lado a lado) */
+  let hdr=null;
+  for(const l of all){
+   const hd=penHeader(l.it);
+   if(hd.length>=3&&hd.some(h=>h.k==='name')){hdr={y:l.y,hd};break}
+  }
+  if(hdr){
+   const k=all.findIndex(l=>l.y===hdr.y),nx=all[k+1];
+   /* «C» (créditos) puede venir en el renglón de abajo, como en el pensum de Informática */
+   if(nx&&Math.abs(nx.y-hdr.y)<25&&nx.it.every(i=>/^(c|u|t|p|cr|ht|hp)$/i.test(i.s)))penHeader(nx.it).forEach(h=>{if(!hdr.hd.some(a=>a.k===h.k))hdr.hd.push(h)});
+   hdr.hd.sort((a,b)=>a.x-b.x);
+   const groups=[];let cur=null;
+   hdr.hd.forEach(h=>{if(!cur||cur.keys.has(h.k)){cur={keys:new Set(),cols:[]};groups.push(cur)}cur.keys.add(h.k);cur.cols.push(h)});
+   layout=groups.map((g,i)=>({x0:i?g.cols[0].x-5:-1e9,x1:i<groups.length-1?groups[i+1].cols[0].x-5:1e9,cols:g.cols}));
+  }
+  if(!layout)continue;
+  for(let bi=0;bi<layout.length;bi++){const B=layout[bi];
+   const lines=penLines(items.filter(i=>i.x>=B.x0&&i.x<B.x1));
+   let cols=B.cols,hasCode,nameX;
+   let bnd=[];
+   const colOf=x=>{let k=0;bnd.forEach((b,j)=>{if(x>=b)k=j});return cols[k].k};
+   const setCols=c=>{cols=c;hasCode=cols.some(c=>c.k==='code');nameX=(cols.find(c=>c.k==='name')||cols[0]).x;bnd=cols.map((c,j)=>j?Math.min(c.x-3,(cols[j-1].x+c.x)/2):-1e9)};
+   setCols(cols);
+   let per=perOf[bi]||null,row=null,grp=!!grpOf[bi],st=stOf[bi]||(stOf[bi]={pStart:rows.length,hasObl:false});
+   for(let li=0;li<lines.length;li++){const l=lines[li];
+    const txt=l.it.map(i=>i.s).join(' ').replace(/\s+/g,' ').trim();
+    const pr=penPeriod(txt);
+    if(pr){
+     const same=per&&JSON.stringify(pr)===JSON.stringify(per);
+     per=perOf[bi]=pr;row=null;
+     if(!same){grp=grpOf[bi]=false;st.pStart=rows.length;st.hasObl=false}
+     continue}
+    const hd=penHeader(l.it);
+    if(hd.length>=3&&hd.some(h=>h.k==='name')){
+     row=null;
+     const n2=lines[li+1];
+     if(n2&&Math.abs(n2.y-l.y)<25&&n2.it.every(i=>/^(c|u|t|p|cr|ht|hp)$/i.test(i.s)))penHeader(n2.it).forEach(h=>{if(!hd.some(a=>a.k===h.k))hd.push(h)});
+     hd.sort((a,b)=>a.x-b.x);setCols(hd);continue;
+    }
+    if(/^Total general\b/i.test(noAcc(txt))){done=true;break}
+    if(/^Total\b/i.test(txt)){
+     /* Período con solo una lista de opciones (sin «CURSOS OBLIGATORIOS»): una sola materia electiva con las unidades del total */
+     const tu=/(\d+)\s*$/.exec(txt);
+     if(usesObl&&!st.hasObl&&rows.length>st.pStart&&tu&&/unidades/i.test(txt)){rows.splice(st.pStart);extra.push({per,name:'Electivas del período',cr:+tu[1],seq:gseq++})}
+     row=null;grp=grpOf[bi]=false;continue}
+    if(/^\*?\s*electiva\b/i.test(noAcc(txt))&&/unidades m[ií]nimas requeridas:?\s*(\d+)/i.test(noAcc(txt))){
+     const u=+/requeridas:?\s*(\d+)/i.exec(noAcc(txt))[1];
+     const nm=titleCase(txt.replace(/^\*?\s*/,'').replace(/\.?\s*CURSOS M[IÍ]NIMOS.*$/i,'').trim());
+     row=null;grp=grpOf[bi]=true;
+     extra.push({per,name:nm,cr:u,seq:gseq++});
+     continue;
+    }
+    if(/^ELECTIVA\s+[IVX]+$/i.test(txt)){row=null;grp=grpOf[bi]=true;continue}
+    if(/^CURSOS OBLIGATORIOS/i.test(noAcc(txt))){row=null;grp=grpOf[bi]=false;st.hasObl=usesObl=true;continue}
+    if(/^(nota|leyenda|facultad|escuela|direccion|pontificia|universidad)/i.test(noAcc(txt))&&l.it.length<=3&&!hasCode){row=null;continue}
+    const put=(r,it)=>{const k=colOf(it.x);if(k==='code'||k==='id'){return}if(r[k])r[k].push(it.s)};
+    let start=false,code=null;
+    if(hasCode){
+     const ci=l.it.filter(i=>colOf(i.x)==='code');
+     const c=ci.length?normCode(ci.map(i=>i.s).join('')):'';
+     if(c&&CODE_RX.test(c)){start=true;code=c}
+    }else{
+     const crit=l.it.filter(i=>colOf(i.x)==='cr'&&/^\d+$/.test(i.s));
+     const nm=l.it.filter(i=>colOf(i.x)==='name');
+     if(crit.length&&nm.length)start=true;
+    }
+    if(start){
+     if(grp){row=null;continue}
+     row={per,code,name:[],cr:[],ht:[],hp:[],pre:[],co:[],min:[]};rows.push(row);
+     l.it.forEach(i=>put(row,i));continue;
+    }
+    if(row)l.it.forEach(i=>put(row,i));
+   }
   }
  }
- const seen=new Set(),subs=[];
+ /* Numeración de períodos */
+ const maxP=Math.max(0,...rows.concat(extra).map(r=>r.per&&r.per.p||0)),ppy=Math.max(3,maxP);
+ const pn=r=>!r.per?1:(r.per.n!==undefined?r.per.n:(r.per.y-1)*ppy+r.per.p);
+ const seen=new Set(),subs=[],cnt={};
  rows.forEach(r=>{
-  if(seen.has(r.code))return;seen.add(r.code);
-  const codes=a=>a.join('').split(/[,;\s]+/).filter(c=>CODE_RX.test(c));
-  subs.push({code:r.code,name:r.name.join(' ').replace(/\s+/g,' ').trim(),cr:+r.cr.join('')||0,ht:+r.ht.join('')||0,hp:+r.hp.join('')||0,pre:codes(r.pre),co:codes(r.co),minCr:+r.min.join('')||0,period:r.period||1});
+  const per=pn(r);let code=r.code,syn=false;
+  if(!code){cnt[per]=(cnt[per]||0)+1;code='P'+String(per).padStart(2,'0')+'-'+String(cnt[per]).padStart(2,'0');syn=true}
+  if(seen.has(code))return;seen.add(code);
+  const pre=penCodes(r.pre),co=penCodes(r.co);
+  const s={code,name:r.name.join(' ').replace(/\s+/g,' ').trim(),cr:+r.cr.join('')||0,ht:+r.ht.join('')||0,hp:+r.hp.join('')||0,pre:pre.list,co:co.list,minCr:+r.min.join('')||0,period:per};
+  if(pre.alt)s.alt=true;if(syn)s.syn=true;
+  subs.push(s);
  });
- return {name:name||'Pensum',subjects:subs};
+ /* Electivas por grupo (PUCMM): una sola materia por grupo, con las unidades mínimas */
+ extra.forEach(e=>{
+  const per=pn({per:e.per}),slug=noAcc(e.name).toUpperCase().replace(/[^A-Z0-9]+/g,'').slice(0,10);
+  let code='EL-'+slug,n=1;while(seen.has(code))code='EL-'+slug+'-'+(++n);
+  seen.add(code);subs.push({code,name:e.name,cr:e.cr,ht:0,hp:0,pre:[],co:[],minCr:0,period:per,syn:true});
+ });
+ subs.sort((a,b)=>a.period-b.period);
+ if(subs.length<5){const g=await pdfPensumGrid(doc,fallback);if(g&&g.subjects.length>=5)return g}
+ return {name:title||fallback||'Pensum',subjects:subs};
+}
+
+/* Mallas en forma de gráfico (UNIBE): texto girado, solo nombres por semestre. Sin códigos ni créditos. */
+async function pdfPensumGrid(doc,fallback){
+ const tc=await (await doc.getPage(1)).getTextContent();
+ const it=tc.items.filter(i=>i.str.trim()&&Math.abs(i.transform[1])>0.5&&Math.abs(i.transform[0])<0.5).map(i=>({s:i.str.trim(),e:i.transform[4],f:i.transform[5]}));
+ const ROM={I:1,II:2,III:3,IV:4,V:5,VI:6,VII:7,VIII:8,IX:9,X:10,XI:11,XII:12,XIII:13,XIV:14,XV:15,XVI:16};
+ const heads=[];
+ it.filter(i=>/^SEMESTRE$/i.test(i.s)).forEach(h=>{
+  const r=it.filter(i=>Math.abs(i.e-h.e)<2&&ROM[i.s.toUpperCase()]&&i.f<h.f&&h.f-i.f<60).sort((a,b)=>b.f-a.f)[0];
+  if(r)heads.push({n:ROM[r.s.toUpperCase()],f:h.f,e:h.e});
+ });
+ if(heads.length<3)return null;
+ heads.sort((a,b)=>b.f-a.f);
+ const hE=heads[0].e,fMax=heads[0].f+25,w=heads.length>1?heads[0].f-heads[1].f:60;
+ /* celdas: debajo de la fila de encabezados y dentro de las columnas de semestres */
+ const cells=it.filter(i=>i.e<hE-3&&i.f<=fMax&&!/^nota\b/i.test(i.s)&&!/^malla curricular/i.test(i.s));
+ const colOf=f=>{let b=null,d=1e9;heads.forEach(h=>{const dd=Math.abs(f-(h.f+w*0.15));if(dd<d){d=dd;b=h}});return d<w*0.6?b.n:0};
+ const byCol={};
+ cells.forEach(i=>{const n=colOf(i.f);if(n)(byCol[n]=byCol[n]||[]).push(i)});
+ const subs=[];
+ Object.keys(byCol).map(Number).sort((a,b)=>a-b).forEach(n=>{
+  const L=byCol[n].sort((a,b)=>b.e-a.e);let cur=null;
+  L.forEach(i=>{
+   if(cur&&cur.last-i.e<=7.6&&Math.abs(cur.f-i.f)<4){cur.parts.push(i.s);cur.last=i.e}
+   else{cur={parts:[i.s],last:i.e,f:i.f};subs.push({n,cell:cur})}
+  });
+ });
+ const cnt={},out=[];
+ subs.forEach(({n,cell})=>{
+  const name=cell.parts.join(' ').replace(/\s+/g,' ').replace(/\s+([,.:])/g,'$1').trim();
+  if(name.length<3)return;
+  cnt[n]=(cnt[n]||0)+1;
+  out.push({code:'S'+String(n).padStart(2,'0')+'-'+String(cnt[n]).padStart(2,'0'),name,cr:0,ht:0,hp:0,pre:[],co:[],minCr:0,period:n,syn:true});
+ });
+ const mc=it.findIndex(i=>/^malla curricular/i.test(i.s)),nm=mc>=0&&it[mc+1]?titleCase(it[mc+1].s):(fallback||'Pensum');
+ return {name:nm,subjects:out,grid:true};
 }
 function penInfo(pid){
- const P=S.pensum,passed=new Set(P.passed),by=new Map(P.subjects.map(s=>[s.code,s]));
+ const P=S.pensum,passed=new Set(P.passed),conv=new Set(P.conv||[]),plan=new Set(P.plan||[]),by=new Map(P.subjects.map(s=>[s.code,s]));
  const inPer=new Set(S.subjects.filter(s=>s.periodId===(pid===undefined?S.currentPeriodId:pid)).map(s=>(s.code||'').trim().toUpperCase()).filter(Boolean));
  const cred=P.subjects.filter(s=>passed.has(s.code)).reduce((t,s)=>t+s.cr,0);
  const get=s=>{
-  const miss=s.pre.map(baseCode).filter((c,i,a)=>a.indexOf(c)===i&&c!==s.code&&!passed.has(c));
+  const pres=s.pre.map(baseCode).filter((c,i,a)=>a.indexOf(c)===i&&c!==s.code);
+  const miss=s.alt?(pres.some(c=>passed.has(c))?[]:pres):pres.filter(c=>!passed.has(c));
   const co=s.co.map(baseCode).filter(c=>c!==s.code&&!passed.has(c)&&!inPer.has(c));
   const minMiss=s.minCr>cred;
-  const state=passed.has(s.code)?'passed':(miss.length||minMiss)?'blocked':inPer.has(s.code)?'enr':'avail';
-  return {state,miss,co,minMiss,cred};
+  const state=passed.has(s.code)?'passed':(miss.length||minMiss)?'blocked':inPer.has(s.code)?'enr':plan.has(s.code)?'plan':'avail';
+  return {state,miss,co,minMiss,cred,conv:conv.has(s.code)};
  };
- return {passed,by,inPer,cred,get};
+ return {passed,conv,plan,by,inPer,cred,get};
 }
-const PST={passed:'Aprobada',avail:'Disponible',blocked:'Bloqueada',enr:'En el período'};
-let penF='all',penQ='';
+const PST={passed:'Aprobada',avail:'Disponible',blocked:'Bloqueada',enr:'Cursando',plan:'Planificada'};
+const PSTL=g=>g.state==='passed'&&g.conv?'Convalidada':PST[g.state];
+let penF='all',penQ='',penMode='mapa',penSF='all';
 function penGrid(){
  const P=S.pensum,I=penInfo(),q=noAcc(penQ.toLowerCase());
  const per_=[...new Set(P.subjects.map(s=>s.period))].sort((a,b)=>a-b);
@@ -1513,7 +1882,7 @@ function penGrid(){
   const all=P.subjects.filter(s=>s.period===n),list=all.filter(s=>{const g=I.get(s).state;return(penF==='all'||g===penF)&&(!q||noAcc((s.code+' '+s.name).toLowerCase()).includes(q))});
   if(!list.length)return;
   const ok=all.filter(s=>I.passed.has(s.code)).length;
-  h+=`<div class="pcard"><h3><span>Período ${n}</span><span class="muted" style="font-weight:500">${ok}/${all.length} · ${all.reduce((t,s)=>t+s.cr,0)} cr.</span></h3><ul>${list.map(s=>{const g=I.get(s);return `<li class="ps ${g.state}"><input type="checkbox" data-pass="${esc(s.code)}"${g.state==='passed'?' checked':''} aria-label="Marcar ${esc(s.name)} como aprobada"><button class="pn" data-pen="${esc(s.code)}"><b>${esc(s.name)}</b><small>${esc(s.code)}${g.state==='blocked'?' · falta: '+esc([...g.miss,...(g.minMiss?[s.minCr+' créditos']:[])].join(', ')):''}</small></button><span class="cr">${s.cr} cr.</span><span class="tg2 ${g.state}">${PST[g.state]}</span></li>`}).join('')}</ul></div>`;
+  h+=`<div class="pcard"><h3><span>Período ${n}</span><span class="muted" style="font-weight:500">${ok}/${all.length}${all.some(s=>s.cr)?' · '+all.reduce((t,s)=>t+s.cr,0)+' cr.':''}</span></h3><ul>${list.map(s=>{const g=I.get(s);return `<li class="ps ${g.state}"><input type="checkbox" data-pass="${esc(s.code)}"${g.state==='passed'?' checked':''} aria-label="Marcar ${esc(s.name)} como aprobada"><button class="pn" data-pen="${esc(s.code)}"><b>${esc(s.name)}</b><small>${s.syn?'':esc(s.code)}${g.state==='blocked'?' · falta: '+esc([...g.miss,...(g.minMiss?[s.minCr+' créditos']:[])].join(', ')):''}</small></button>${P.subjects.some(x=>x.cr)?`<span class="cr">${s.cr} cr.</span>`:''}<span class="tg2 ${g.state}${g.conv?' conv':''}">${PSTL(g)}</span></li>`}).join('')}</ul></div>`;
  });
  $('penGrid').innerHTML=h||'<p class="muted">No hay materias con ese filtro.</p>';
 }
@@ -1522,54 +1891,152 @@ VIEWS.pensum=()=>{
  if(!P){
   el.innerHTML=`<div class="card" style="padding:22px;max-width:640px"><h2 style="font-size:20px">Sube tu pensum</h2><p class="muted">Descarga el pensum de tu carrera desde la plataforma de tu universidad (PDF) y súbelo aquí. La app lee las materias por período, sus créditos, prerrequisitos y correquisitos. Después tachas las que ya aprobaste y te avisa cuáles puedes cursar. El archivo se procesa en tu navegador.</p><div class="bar" style="margin:12px 0 0"><button class="btn pri" data-pa="up">Subir pensum (PDF)</button></div><p class="hint" id="penNote"></p></div>`;return;
  }
- const I=penInfo(),tot=P.subjects.reduce((t,s)=>t+s.cr,0),ok=P.subjects.filter(s=>I.passed.has(s.code)).length,pct=tot?Math.round(I.cred/tot*100):0;
- const av=P.subjects.filter(s=>I.get(s).state==='avail').length;
- el.innerHTML=`<div class="pen-h"><div class="card"><span class="muted" style="font-size:13px">Pensum</span><h2 style="font-size:20px;margin:2px 0 6px">${esc(P.name)}</h2><div class="pbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><span class="muted" style="font-size:13px">${pct}% · ${I.cred} de ${tot} créditos aprobados</span></div>
+ const I=penInfo(),tot=P.subjects.reduce((t,s)=>t+s.cr,0),ok=P.subjects.filter(s=>I.passed.has(s.code)).length,pct=tot?Math.round(I.cred/tot*100):Math.round(ok/P.subjects.length*100);
+ const av=P.subjects.filter(s=>{const t=I.get(s).state;return t==='avail'||t==='plan'}).length;
+ el.innerHTML=`<div class="pen-h"><div class="card"><span class="muted" style="font-size:13px">Pensum</span><h2 style="font-size:20px;margin:2px 0 6px">${esc(P.name)}</h2><div class="pbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><span class="muted" style="font-size:13px">${pct}%${tot?' · '+I.cred+' de '+tot+' créditos aprobados':' · '+ok+' de '+P.subjects.length+' materias aprobadas'}</span></div>
  <div class="card"><div class="kpis" style="margin:0;grid-template-columns:repeat(3,minmax(0,1fr))"><div><strong>${ok}/${P.subjects.length}</strong><small>aprobadas</small></div><div><strong>${av}</strong><small>disponibles</small></div><div><strong>${P.subjects.length-ok-av}</strong><small>por desbloquear</small></div></div></div></div>
- <div class="pen-tools"><div class="chips">${[['all','Todas'],['passed','Aprobadas'],['avail','Disponibles'],['blocked','Bloqueadas'],['enr','En el período']].map(([k,n])=>`<button type="button" class="chip f" data-pf="${k}" aria-pressed="${penF===k}">${n}</button>`).join('')}</div><input type="search" id="penQ" placeholder="Buscar materia o código" value="${esc(penQ)}" aria-label="Buscar"><button class="btn sm" data-pa="up">Subir otro pensum</button><button class="btn sm danger" data-pa="del">Quitar pensum</button></div><p class="hint" id="penNote"></p><div class="pgrid" id="penGrid"></div>`;
- penGrid();
+ <div class="chips pen-modes" style="margin-bottom:12px">${[['mapa','Mapa del pensum'],['cursar','Qué cursar'],['grad','Graduación']].map(([k,n])=>`<button type="button" class="chip f" data-pm="${k}" aria-pressed="${penMode===k}">${n}</button>`).join('')}</div>
+ ${penMode==='cursar'?penSuggest():penMode==='grad'?penGrad():`<div class="pen-tools"><div class="chips">${[['all','Todas'],['passed','Aprobadas'],['avail','Disponibles'],['plan','Planificadas'],['blocked','Bloqueadas'],['enr','Cursando']].map(([k,n])=>`<button type="button" class="chip f" data-pf="${k}" aria-pressed="${penF===k}">${n}</button>`).join('')}</div><input type="search" id="penQ" placeholder="Buscar materia o código" value="${esc(penQ)}" aria-label="Buscar"><button class="btn sm" data-pa="cmp">Comparar con otro pensum</button><button class="btn sm" data-pa="up">Subir otro pensum</button><button class="btn sm danger" data-pa="del">Quitar pensum</button></div><p class="hint" id="penNote"></p><div class="pgrid" id="penGrid"></div>`}`;
+ if(penMode==='mapa')penGrid();
+};
+
+/* ---------- Qué cursar, graduación y comparación de pensums ---------- */
+function penImpact(){
+ const P=S.pensum,by=new Map(P.subjects.map(s=>[s.code,s])),kids=new Map();
+ P.subjects.forEach(s=>s.pre.map(baseCode).forEach(c=>{if(c!==s.code&&by.has(c)){if(!kids.has(c))kids.set(c,[]);if(!kids.get(c).includes(s.code))kids.get(c).push(s.code)}}));
+ const memo=new Map();
+ const deep=c=>{if(memo.has(c))return memo.get(c);const seen=new Set(),st=[...(kids.get(c)||[])];while(st.length){const x=st.pop();if(seen.has(x))continue;seen.add(x);(kids.get(x)||[]).forEach(y=>st.push(y))}memo.set(c,seen);return seen};
+ return {kids,deep};
+}
+function penSuggest(){
+ const P=S.pensum,I=penInfo(),X=penImpact(),hasCr=P.subjects.some(x=>x.cr);
+ const un=P.subjects.filter(s=>!I.passed.has(s.code)),minP=un.length?Math.min(...un.map(s=>s.period)):1;
+ let all=P.subjects.filter(s=>{const t=I.get(s).state;return t==='avail'||t==='plan'}).map(s=>({s,g:I.get(s),dir:(X.kids.get(s.code)||[]).filter(c=>!I.passed.has(c)),deep:[...X.deep(s.code)].filter(c=>!I.passed.has(c)).length}));
+ let list=penSF==='impact'?all.filter(x=>x.deep>0):penSF==='level'?all.filter(x=>x.s.period<=minP):all;
+ list=list.slice().sort((a,b)=>b.deep-a.deep||a.s.period-b.s.period||a.s.name.localeCompare(b.s.name));
+ const cr=all.reduce((t,x)=>t+x.s.cr,0),pln=all.filter(x=>x.g.state==='plan'),plCr=pln.reduce((t,x)=>t+x.s.cr,0);
+ const nm=c=>(I.by.get(c)||{}).name||c;
+ return `<div class="card" style="margin-bottom:12px"><b>Puedes cursar ${pl(all.length,'materia','materias')} ahora</b><p class="muted" style="margin:4px 0 0;font-size:13px">Cumples sus prerrequisitos${hasCr?` · ${cr} créditos en total`:''}. «Desbloquea» cuenta las materias que dependen de ella, directa o indirectamente. ${pln.length?`Planificadas: ${pln.length}${hasCr?' · '+plCr+' cr.':''}.`:'Toca «Planificar» en las que pienses coger.'}</p></div>
+ <div class="chips" style="margin-bottom:10px">${[['all','Todas'],['impact','Mayor impacto'],['level','Tu nivel']].map(([k,n])=>`<button type="button" class="chip f" data-psf="${k}" aria-pressed="${penSF===k}">${n}</button>`).join('')}</div>
+ ${list.length?`<div class="sgl">${list.map(x=>`<div class="sg card"><div class="sgt"><b>${esc(x.s.name)}</b><small class="muted">${x.s.syn?'':esc(x.s.code)+' · '}Período ${x.s.period}${hasCr?' · '+x.s.cr+' cr.':''}${x.g.state==='plan'?' · <span class="tg2 plan">Planificada</span>':''}</small>
+ <small>${x.deep?`<b>Desbloquea ${x.deep}</b>${x.dir.length?': '+esc(x.dir.slice(0,3).map(nm).join(', '))+(x.dir.length>3?'…':''):''}`:'<span class="muted">No desbloquea otras materias</span>'}</small>${x.g.co.length?`<small class="muted">Se cursa junto con: ${esc(x.g.co.map(nm).join(', '))}</small>`:''}</div>
+ <div class="sga"><button class="btn sm" data-pplan="${esc(x.s.code)}">${x.g.state==='plan'?'Quitar':'Planificar'}</button>${S.periods.length?`<button class="btn sm pri" data-padd="${esc(x.s.code)}">Agregar al período</button>`:''}</div></div>`).join('')}</div>`:'<p class="muted">No hay materias con ese filtro.</p>'}`;
+}
+function penSim(load){
+ const P=S.pensum,I=penInfo(),X=penImpact(),hasCr=P.subjects.some(x=>x.cr),w=s=>hasCr?(s.cr||1):1;
+ const passed=new Set(I.passed);let rem=P.subjects.filter(s=>!passed.has(s.code)),cred=I.cred;
+ const out=[];
+ const cur=rem.filter(s=>I.inPer.has(s.code));
+ if(cur.length){out.push({label:'Período actual',list:cur,now:true});cur.forEach(s=>{passed.add(s.code);cred+=s.cr});rem=rem.filter(s=>!I.inPer.has(s.code))}
+ for(let k=0;k<40&&rem.length;k++){
+  const ok=s=>{const pres=s.pre.map(baseCode).filter(c=>c!==s.code&&I.by.has(c));return(s.alt?(!pres.length||pres.some(c=>passed.has(c))):pres.every(c=>passed.has(c)))&&s.minCr<=cred};
+  const cand=rem.filter(ok).sort((a,b)=>a.period-b.period||X.deep(b.code).size-X.deep(a.code).size);
+  if(!cand.length)break;
+  const pick=[];let sum=0;cand.forEach(s=>{if(!pick.length||sum+w(s)<=load){pick.push(s);sum+=w(s)}});
+  out.push({list:pick,sum});pick.forEach(s=>{passed.add(s.code);cred+=s.cr});rem=rem.filter(s=>!pick.includes(s));
+ }
+ return {out,rem,hasCr,w};
+}
+function penGrad(){
+ const P=S.pensum,I=penInfo(),hasCr=P.subjects.some(x=>x.cr),w=s=>hasCr?(s.cr||1):1,unit=hasCr?'créditos':'materias';
+ const nper=[...new Set(P.subjects.map(s=>s.period))].length||1,totW=P.subjects.reduce((t,s)=>t+w(s),0),auto=Math.max(1,...[...new Set(P.subjects.map(x=>x.period))].map(n=>P.subjects.filter(x=>x.period===n).reduce((t,x)=>t+w(x),0)));
+ const load=S.settings.load>0?S.settings.load:auto;
+ const R=penSim(load),remW=P.subjects.filter(s=>!I.passed.has(s.code)).reduce((t,s)=>t+w(s),0),remN=P.subjects.filter(s=>!I.passed.has(s.code)).length;
+ const K=R.out.filter(x=>!x.now).length,ppy=S.settings.ppy||3;
+ let est='';
+ if(!R.rem.length){
+  let base=new Date();const ends=S.periods.map(p=>pd(p.end)).filter(Boolean).filter(d=>d>=base);
+  if(R.out.some(x=>x.now)&&S.currentPeriodId&&per(S.currentPeriodId)&&pd(per(S.currentPeriodId).end))base=pd(per(S.currentPeriodId).end);
+  const d=new Date(base.getFullYear(),base.getMonth()+Math.round(K*12/ppy),1);est=`${MONTHS[d.getMonth()].toLowerCase()} de ${d.getFullYear()}`;
+ }
+ if(!remN)return `<div class="card"><b>¡Ya completaste todas las materias del pensum!</b><p class="muted" style="margin:4px 0 0">Revisa con tu universidad los requisitos de graduación que no son materias (trabajo de grado, pasantía, etc.).</p></div>`;
+ return `<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 12px"><div><strong>${remN}</strong><small>materias por aprobar${hasCr?` · ${remW} cr.`:''}</small></div><div><strong>${R.rem.length?'—':K}</strong><small>períodos más</small></div><div><strong style="font-size:${est.length>12?'15':'22'}px">${est||'—'}</strong><small>graduación estimada</small></div></div>
+ <div class="card" style="margin-bottom:12px"><label style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px">Carga por período<input type="number" id="penLoad" min="1" max="60" step="1" value="${load}" style="width:80px" aria-label="Carga por período"> <span class="muted">${unit}${S.settings.load>0?'':' (la carga máxima que trae tu pensum)'}</span></label>
+ <p class="hint" style="margin:8px 0 0">Estimación: va tomando las materias en el orden de tu pensum, respeta prerrequisitos y créditos mínimos, y supone ${ppy} períodos al año (se cambia en Configuración). No considera períodos en que una materia no se ofrezca ni reprobadas.</p>
+ ${R.rem.length?`<p class="note" style="margin:8px 0 0">No pude ubicar ${R.rem.length} materia(s) por sus requisitos: ${esc(R.rem.slice(0,4).map(s=>s.name).join(', '))}${R.rem.length>4?'…':''}.</p>`:''}</div>
+ <div class="sgl">${R.out.map((x,i)=>`<div class="card"><b>${x.now?'Período actual (en curso)':'Período +'+(R.out.slice(0,i+1).filter(y=>!y.now).length)}</b> <span class="muted" style="font-size:13px">· ${x.list.length} materias${hasCr?' · '+x.list.reduce((t,s)=>t+s.cr,0)+' cr.':''}</span><p class="muted" style="margin:6px 0 0;font-size:13px">${esc(x.list.map(s=>s.name).join(' · '))}</p></div>`).join('')}</div>`;
+}
+$('penCmpFile').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f||!S.pensum)return;
+ try{
+  toast('Leyendo pensum…');
+  const B=await pdfPensum(await pdfDoc(f),f.name.replace(/\.pdf$/i,'').replace(/[_-]+/g,' ').trim());
+  if(B.subjects.length<3)throw new Error('No encontré una tabla de materias en ese PDF.');
+  const A=S.pensum,key=x=>noAcc(x.name.toLowerCase()).replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+  const bm=new Map(B.subjects.map(x=>[key(x),x])),bc=new Map(B.subjects.filter(x=>!x.syn).map(x=>[x.code,x]));
+  const common=[],used=new Set();
+  A.subjects.forEach(a=>{const b=bm.get(key(a))||(!a.syn&&bc.get(a.code));if(b&&!used.has(b)){used.add(b);common.push(a)}});
+  const onlyA=A.subjects.filter(a=>!common.includes(a)),onlyB=B.subjects.filter(b=>!used.has(b));
+  const tot=P=>P.reduce((t,s)=>t+s.cr,0),np=P=>[...new Set(P.map(s=>s.period))].length;
+  const ul=l=>l.length?`<details style="margin-top:6px"><summary style="cursor:pointer">Ver lista</summary><p class="muted" style="font-size:13px;margin:6px 0 0">${esc(l.slice(0,80).map(s=>s.name).join(' · '))}${l.length>80?'…':''}</p></details>`:'';
+  msg('Comparar pensums',`<table class="cmpT" style="width:100%;border-collapse:collapse;font-size:14px"><tr><th></th><th style="text-align:right">${esc(A.name).slice(0,28)}</th><th style="text-align:right">${esc(B.name).slice(0,28)}</th></tr>
+   <tr><td>Materias</td><td align="right">${A.subjects.length}</td><td align="right">${B.subjects.length}</td></tr>
+   <tr><td>Créditos</td><td align="right">${tot(A.subjects)||'—'}</td><td align="right">${tot(B.subjects)||'—'}</td></tr>
+   <tr><td>Períodos</td><td align="right">${np(A.subjects)}</td><td align="right">${np(B.subjects)}</td></tr></table>
+   <p style="margin:12px 0 0"><b>Materias en común: ${common.length}</b> <span class="muted" style="font-size:13px">(mismo nombre o código)</span></p>${ul(common)}
+   <p style="margin:10px 0 0"><b>Solo en el tuyo: ${onlyA.length}</b></p>${ul(onlyA)}<p style="margin:10px 0 0"><b>Solo en el otro: ${onlyB.length}</b></p>${ul(onlyB)}
+   <p class="muted" style="font-size:12.5px;margin:12px 0 0">La comparación es por nombre; materias equivalentes con otro nombre cuentan como distintas. El segundo pensum no se guarda.</p>`);
+ }catch(er){msg('No se pudo comparar','<p style="margin:0">'+esc(er.message||'Error desconocido')+'</p>')}
 };
 function openPen(code){
  const P=S.pensum,I=penInfo(),s=I.by.get(code);if(!s)return;const g=I.get(s),nm=c=>{const x=I.by.get(baseCode(c));return x?x.name:'(no está en el pensum)'};
  $('pnT').textContent=s.name;
  const rq=(arr,inP)=>arr.length?`<ul class="rq">${arr.map(c=>{const b=baseCode(c),yes=I.passed.has(b)||(inP&&I.inPer.has(b));return `<li><span class="${yes?'y':'n'}">${yes?'✓':'✗'}</span><span><b>${esc(c)}</b> ${esc(nm(c))}${yes?(I.passed.has(b)?' · aprobada':' · en este período'):' · pendiente'}</span></li>`}).join('')}</ul>`:'<p class="muted" style="margin:4px 0 12px">Ninguno.</p>';
  const unl=P.subjects.filter(x=>x.pre.map(baseCode).includes(s.code));
- $('pnB').innerHTML=`<p style="margin:0 0 8px"><b>${esc(s.code)}</b> · Período ${s.period} · ${s.cr} créditos · ${s.ht} h teóricas, ${s.hp} h prácticas</p><span class="tg2 ${g.state}">${PST[g.state]}</span>
- <h3 style="margin:14px 0 2px;font-size:14px">Prerrequisitos</h3>${rq(s.pre.filter(c=>baseCode(c)!==s.code),false)}
+ $('pnB').innerHTML=`<p style="margin:0 0 8px">${s.syn?'':'<b>'+esc(s.code)+'</b> · '}Período ${s.period}${P.subjects.some(x=>x.cr)?' · '+s.cr+' créditos':''}${s.ht||s.hp?' · '+s.ht+' h teóricas, '+s.hp+' h prácticas':''}</p><span class="tg2 ${g.state}${g.conv?' conv':''}">${PSTL(g)}</span>
+ <h3 style="margin:14px 0 2px;font-size:14px">Prerrequisitos</h3>${s.alt&&s.pre.length>1?'<p class="muted" style="margin:2px 0 4px;font-size:13px">Basta con aprobar una de estas.</p>':''}${rq(s.pre.filter(c=>baseCode(c)!==s.code),false)}
  <h3 style="font-size:14px">Correquisitos</h3>${rq(s.co.filter(c=>baseCode(c)!==s.code),true)}
  ${s.minCr?`<h3 style="font-size:14px">Créditos mínimos</h3><p style="margin:4px 0 12px">${s.minCr} créditos aprobados requeridos · tienes ${I.cred} <b class="${I.cred>=s.minCr?'':'muted'}">${I.cred>=s.minCr?'✓':'✗'}</b></p>`:''}
  ${unl.length?`<h3 style="font-size:14px">Es prerrequisito de</h3><p style="margin:4px 0 0" class="muted">${unl.map(x=>esc(x.name)).join(' · ')}</p>`:''}`;
- $('pnF').innerHTML=`<button type="button" class="btn" id="pnTog">${g.state==='passed'?'Quitar de aprobadas':'Marcar como aprobada'}</button>${S.periods.length&&g.state!=='passed'?'<button type="button" class="btn pri" id="pnAdd">Agregar al período</button>':''}`;
+ $('pnF').innerHTML=`<button type="button" class="btn" id="pnTog">${g.state==='passed'?'Quitar de aprobadas':'Marcar como aprobada'}</button>${g.state!=='passed'?'<button type="button" class="btn" id="pnCv">Marcar convalidada</button>':''}${g.state==='avail'||g.state==='plan'?`<button type="button" class="btn" id="pnPl">${g.state==='plan'?'Quitar de planificadas':'Planificar'}</button>`:''}${S.periods.length&&g.state!=='passed'?'<button type="button" class="btn pri" id="pnAdd">Agregar al período</button>':''}`;
+ if($('pnCv'))$('pnCv').onclick=()=>{penMark(s.code,'conv');$('dPen').close()};
+ if($('pnPl'))$('pnPl').onclick=()=>{penMark(s.code,'plan');$('dPen').close()};
  $('pnTog').onclick=()=>{penToggle(s.code);$('dPen').close()};
- if($('pnAdd'))$('pnAdd').onclick=()=>{$('dPen').close();openForm({name:s.name,code:s.code,section:'',prof:'',room:'',credits:s.cr,sessions:[{day:0,start:480,end:600}]});$('fTitle').textContent='Agregar materia';penFormSync()};
+ if($('pnAdd'))$('pnAdd').onclick=()=>{$('dPen').close();penAdd(s.code)};
  $('dPen').showModal();
 }
-function penToggle(code){const P=S.pensum,i=P.passed.indexOf(code);if(i>=0)P.passed.splice(i,1);else P.passed.push(code);S.updatedAt=Date.now();persist();render();push()}
+function penToggle(code){const P=S.pensum,i=P.passed.indexOf(code);if(i>=0){P.passed.splice(i,1);P.conv=(P.conv||[]).filter(c=>c!==code)}else{P.passed.push(code);P.plan=(P.plan||[]).filter(c=>c!==code)}S.updatedAt=Date.now();persist();render();push()}
+function penMark(code,kind){
+ const P=S.pensum;P.conv=P.conv||[];P.plan=P.plan||[];
+ if(kind==='conv'){if(!P.passed.includes(code))P.passed.push(code);if(!P.conv.includes(code))P.conv.push(code);P.plan=P.plan.filter(c=>c!==code)}
+ else{const i=P.plan.indexOf(code);if(i>=0)P.plan.splice(i,1);else P.plan.push(code)}
+ S.updatedAt=Date.now();persist();render();push();
+}
+function penAdd(code){
+ const s=penInfo().by.get(code);if(!s)return;
+ if(!S.periods.length){toast('Primero crea un período académico.');return}
+ openForm({name:s.name,code:s.syn?'':s.code,section:'',prof:'',room:'',credits:s.cr,sessions:[{day:0,start:480,end:600}]});$('fTitle').textContent='Agregar materia';penFormSync();
+}
 $('v-pensum').addEventListener('click',e=>{
- const b=e.target.closest('[data-pa],[data-pf],[data-pen]');if(!b)return;const D=b.dataset;
+ const b=e.target.closest('[data-pa],[data-pf],[data-pen],[data-pm],[data-psf],[data-pplan],[data-padd]');if(!b)return;const D=b.dataset;
+ if(D.pm){penMode=D.pm;render();return}
+ if(D.psf){penSF=D.psf;render();return}
+ if(D.pplan){penMark(D.pplan,'plan');return}
+ if(D.padd){penAdd(D.padd);return}
+ if(D.pa==='cmp'){$('penCmpFile').click();return}
  if(D.pa==='up')$('penFile').click();
  else if(D.pa==='del')msg('Quitar pensum','<p style="margin:0">Se eliminará el pensum y las materias marcadas como aprobadas. Tus períodos y materias del horario no se tocan.</p>',[{t:'Cancelar'},{t:'Quitar pensum',danger:true,fn:()=>{snapshot();S.pensum=null;commit();toast('Pensum eliminado.',true)}}]);
  else if(D.pf){penF=D.pf;render()}
  else if(D.pen)openPen(D.pen);
 });
-$('v-pensum').addEventListener('change',e=>{if(e.target.dataset.pass)penToggle(e.target.dataset.pass)});
+$('v-pensum').addEventListener('change',e=>{if(e.target.dataset.pass)penToggle(e.target.dataset.pass);else if(e.target.id==='penLoad'){S.settings.load=Math.max(0,Math.min(60,Math.round(+e.target.value||0)));S.updatedAt=Date.now();persist();render();push()}});
 $('v-pensum').addEventListener('input',e=>{if(e.target.id==='penQ'){penQ=e.target.value;penGrid()}});
 $('penFile').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  try{
   toast('Leyendo pensum…');
-  const r=await pdfPensum(await pdfDoc(f));
-  if(r.subjects.length<3)throw new Error('No encontré una tabla de materias con las columnas Código, Asignatura, CR y Pre-Req.');
+  const r=await pdfPensum(await pdfDoc(f),f.name.replace(/\.pdf$/i,'').replace(/[_-]+/g,' ').trim());
+  if(r.subjects.length<3)throw new Error('No encontré una tabla de materias en ese PDF. Debe ser el pensum de la carrera, con las materias por período.');
   const np=[...new Set(r.subjects.map(s=>s.period))].length,cr=r.subjects.reduce((t,s)=>t+s.cr,0);
-  msg('Pensum detectado',`<p style="margin:0 0 8px"><b>${esc(r.name)}</b></p><ul class="sl"><li><span>Materias</span><span>${r.subjects.length}</span></li><li><span>Períodos</span><span>${np}</span></li><li><span>Créditos totales</span><span>${cr}</span></li></ul>${S.pensum?'<p style="margin:10px 0 0;font-size:13px" class="muted">Reemplazará el pensum actual; se conservan como aprobadas las materias cuyo código exista en el nuevo.</p>':''}`,[{t:'Cancelar'},{t:'Usar este pensum',pri:true,fn:()=>{const old=S.pensum?S.pensum.passed:[];S.pensum={name:r.name,subjects:r.subjects,passed:old.filter(c=>r.subjects.some(s=>s.code===c))};penF='all';penQ='';commit();toast('Pensum cargado.')}}]);
+  msg('Pensum detectado',`<p style="margin:0 0 8px"><b>${esc(r.name)}</b></p><ul class="sl"><li><span>Materias</span><span>${r.subjects.length}</span></li><li><span>Períodos</span><span>${np}</span></li>${cr?`<li><span>Créditos totales</span><span>${cr}</span></li>`:''}</ul>${r.grid?'<p style="margin:10px 0 0;font-size:13px" class="muted">Este PDF es un gráfico: trae solo los nombres de las materias por semestre, sin créditos ni prerrequisitos. Podrás marcar lo aprobado y ver tu avance. Si la carrera tiene menciones u optativas, aparecen todas.</p>':''}${S.pensum?'<p style="margin:10px 0 0;font-size:13px" class="muted">Reemplazará el pensum actual; se conservan como aprobadas las materias cuyo código exista en el nuevo.</p>':''}`,[{t:'Cancelar'},{t:'Usar este pensum',pri:true,fn:()=>{const old=S.pensum?S.pensum.passed:[];S.pensum={name:r.name,subjects:r.subjects,passed:old.filter(c=>r.subjects.some(s=>s.code===c))};penF='all';penQ='';commit();toast('Pensum cargado.')}}]);
  }catch(er){msg('No se pudo leer el pensum','<p style="margin:0">'+esc(er.message||'Error desconocido')+'</p><p style="margin:8px 0 0;font-size:13px" class="muted">Debe ser un PDF con texto (no una foto o escaneo). Si el lector no carga en tu navegador, vuelve a intentarlo con conexión a internet.</p>')}
 };
 /* en el formulario de materia: sugerencias del pensum y aviso de prerrequisitos */
 function penFormSync(){
  const dl=$('penList'),w=$('fPen');
  if(!S.pensum){dl.innerHTML='';w.hidden=true;return}
- dl.innerHTML=S.pensum.subjects.map(s=>`<option value="${esc(s.code)}">${esc(s.name)}</option>`).join('');
- const code=$('fCode').value.trim().toUpperCase(),I=penInfo(fctx?fctx.periodId:undefined),s=I.by.get(code);
+ dl.innerHTML=S.pensum.subjects.filter(s=>!s.syn).map(s=>`<option value="${esc(s.code)}">${esc(s.name)}</option>`).join('');
+ const code=canonCode($('fCode').value),I=penInfo(fctx?fctx.periodId:undefined),s=I.by.get(code);
  if(!s){w.hidden=true;return}
  const g=I.get(s);let t,cls='note';
  if(g.state==='passed')t=`Ya marcaste <b>${esc(s.name)}</b> como aprobada en tu pensum.`;
@@ -1579,7 +2046,7 @@ function penFormSync(){
 }
 {const _of=openForm;openForm=function(...a){_of(...a);penFormSync()}}
 $('fCode').addEventListener('input',penFormSync);
-$('fCode').addEventListener('change',()=>{if(!S.pensum)return;const s=penInfo().by.get($('fCode').value.trim().toUpperCase());if(!s)return;if(!$('fName').value.trim())$('fName').value=s.name;if($('fCred').value==='')$('fCred').value=s.cr;penFormSync()});
+$('fCode').addEventListener('change',()=>{if(!S.pensum)return;const s=penInfo().by.get(canonCode($('fCode').value));if(!s)return;if(!$('fName').value.trim())$('fName').value=s.name;if($('fCred').value==='')$('fCred').value=s.cr;penFormSync()});
 
 /* ---------- Calculadora de índice y promedio ---------- */
 const LITS=[['A',4,90],['B',3,80],['C',2,70],['D',1,60],['F',0,0]];
@@ -1602,6 +2069,27 @@ function ntCalc(s){
  return r;
 }
 const ntIndex=(rows,useProj)=>{let c=0,p=0;rows.forEach(({s,r})=>{const l=useProj?r.projLit:r.lit,cr=+s.credits||0;if(l&&l!=='R'&&cr>0){c+=cr;p+=cr*litVal(l)}});return {cred:c,pts:p,idx:c?p/c:null}};
+const UNIS={unphu:{n:'UNPHU',h:{cum:3.5,magna:3.7,summa:3.9}},pucmm:{n:'PUCMM',h:{cum:3.2,magna:3.5,summa:3.8}},unibe:{n:'UNIBE',h:{cum:3.3,magna:3.6,summa:3.9}},otra:{n:'Otra universidad',h:{cum:3.5,magna:3.7,summa:3.9}}};
+function honorsCalc(){
+ const st=S.settings,all=sortedPeriods().flatMap(p=>subsOf(p.id)).map(s=>({s,r:ntCalc(s)})),a=ntIndex(all,false);
+ const idx=st.idx!==null?st.idx:a.idx,cr=st.idx!==null?st.idxCr:a.cred;
+ const tot=S.pensum&&S.pensum.subjects.some(x=>x.cr)?S.pensum.subjects.reduce((t,x)=>t+x.cr,0):st.totCr;
+ return {idx,cr,tot,auto:st.idx===null};
+}
+function honorsRes(){
+ const H=S.settings.honors;
+ if(!H)return '<p class="muted" style="margin:10px 0 0">Elige tu universidad en <a href="#configuracion">Configuración</a> para ver los honores y sus índices.</p>';
+ const c=honorsCalc();
+ if(c.idx===null||!c.cr)return '<p class="muted" style="margin:10px 0 0">Escribe tu índice y los créditos con nota (o llena tus notas en una materia) para calcular.</p>';
+ if(!c.tot)return '<p class="muted" style="margin:10px 0 0">Falta el total de créditos de tu carrera: sube tu pensum (con créditos) o escríbelo en Configuración.</p>';
+ if(c.cr>=c.tot)return '<p class="muted" style="margin:10px 0 0">Ya tienes todos los créditos con nota: tu índice final es '+rnd(c.idx,2).toFixed(2)+'.</p>';
+ const rest=c.tot-c.cr,pts=c.idx*c.cr,ltr=x=>{const lo=Math.max(0,Math.floor(x)),hi=Math.min(4,Math.ceil(x)),L=v=>LITS.find(a=>a[1]===v)[0];return lo===hi?L(lo):'entre '+L(lo)+' y '+L(hi)};
+ return `<div class="hon">${[['Cum Laude',H.cum],['Magna Cum Laude',H.magna],['Summa Cum Laude',H.summa]].map(([n,T])=>{
+  const need=(T*c.tot-pts)/rest;
+  const t=need<=0?'<span class="gd">Ya lo aseguraste</span>':need>4.0001?'<span class="bd">No alcanzable</span>':`promedio <b style="display:inline">${rnd(need,2).toFixed(2)}</b> (${ltr(need)}) en tus ${rest} créditos restantes`;
+  return `<div><b>${n}</b><span class="muted">índice ${T.toFixed(2)}</span><br>${t}</div>`}).join('')}</div>
+ <p class="hint" style="margin:8px 0 0">Con índice actual ${rnd(c.idx,2).toFixed(2)} en ${c.cr} de ${c.tot} créditos. Los índices de cada honor son de referencia: confírmalos con el reglamento de tu universidad.</p>`;
+}
 const ntStat=l=>l?(l==='R'?['mid','Retirada']:litVal(l)>=2?['ok','Aprobada']:['bad','Reprobada']):['','—'];
 function ntSubjects(){return nt.pid==='all'?sortedPeriods().flatMap(p=>subsOf(p.id)):subsOf(nt.pid)}
 function ntNeedText(r){
@@ -1627,6 +2115,7 @@ function ntUpdate(){
  $('ntSub').textContent=a.cred?`${a.pts} puntos ÷ ${a.cred} créditos`:'Aún no hay materias con nota final';
  const d=b.idx!==null&&a.idx!==null?b.idx-a.idx:0;
  $('ntDiff').textContent=Math.abs(d)<0.005?'':(d>0?'▲ ':'▼ ')+Math.abs(d).toFixed(2)+' con tu simulación';
+ if($('ntHonRes'))$('ntHonRes').innerHTML=honorsRes();
 }
 VIEWS.notas=()=>{
  const el=$('v-notas'),ps=sortedPeriods();
@@ -1640,6 +2129,9 @@ VIEWS.notas=()=>{
  <div class="nt-cards"><div class="card"><span class="muted">Índice actual</span><strong id="ntIdx" class="big">—</strong><small id="ntSub" class="muted"></small></div>
  <div class="card"><span class="muted">Índice proyectado</span><strong id="ntProj" class="big">—</strong><small class="muted" id="ntCred"></small><small id="ntDiff" class="muted"></small></div>
  <div class="card"><span class="muted">Escala</span><div class="nt-scale">${LITS.map(l=>`<span><b>${l[0]}</b> ${l[1]} · ${l[0]==='A'?'90–100':l[0]==='F'?'0–59':l[2]+'–'+(l[2]+9)}</span>`).join('')}</div><small class="muted">FI e I valen 0 · R no cuenta en el índice.</small></div></div>
+ <div class="card" style="margin-bottom:12px"><h2 style="font-size:16px;margin:0 0 4px">Meta de honores</h2><p class="hint" style="margin:0 0 8px">Qué promedio necesitas en lo que te falta. Usa el índice de tus períodos; si ya llevas materias de antes, escribe tu índice acumulado.</p>
+ <div class="hin"><label>Mi índice acumulado<input type="number" min="0" max="4" step="0.01" inputmode="decimal" data-hset="idx" value="${S.settings.idx===null?'':S.settings.idx}" placeholder="${honorsCalc().idx!==null?rnd(honorsCalc().idx,2).toFixed(2):'ej. 3.40'}"></label><label>Créditos con nota<input type="number" min="0" max="600" step="1" inputmode="numeric" data-hset="idxCr" value="${S.settings.idx===null?'':S.settings.idxCr||''}" placeholder="${honorsCalc().cr||'ej. 60'}"></label></div>
+ <div id="ntHonRes">${honorsRes()}</div></div>
  ${subs.length?`<div class="nt-wrap"><table class="nt"><thead><tr><th>Materia</th><th>Cr.</th><th title="TP o Acumulado 1">Acum. 1</th><th title="PP1 o Acumulado 2">Acum. 2</th><th title="PP2 o Acumulado 3">Acum. 3</th><th title="EF o Acumulado 4">Acum. 4</th><th>Nota final</th><th>Literal</th><th title="Puntos que supones sumar en los acumulados que faltan">¿Y si sumo…? <small>pts</small></th><th>Necesito para ${nt.target}</th></tr></thead><tbody>
  ${subs.map(s=>`<tr data-id="${esc(s.id)}"><td class="nName"><span class="dot" style="background:${s.color}"></span><b>${esc(s.name)}</b>${nt.pid==='all'?`<small class="muted">${esc((per(s.periodId)||{}).name||'')}</small>`:''}</td><td><input type="number" class="ng cr" min="0" max="30" step="1" data-cr value="${s.credits!=null?s.credits:''}" placeholder="—" aria-label="Créditos de ${esc(s.name)}"></td>${[0,1,2,3].map(i=>`<td>${gi(s,i)}</td>`).join('')}<td class="nAvg"></td><td class="nLitC"><span class="nLit"></span><select class="nl" data-lit aria-label="Literal manual de ${esc(s.name)}"><option value="">Auto</option>${LIT_ALL.map(l=>`<option value="${l}"${s.lit===l?' selected':''}>${l==='FI'?'FI (inasistencia)':l==='R'?'R (retirada)':l==='I'?'I (incompleta)':l}</option>`).join('')}</select></td><td><input type="number" class="ng" min="0" max="100" step="0.01" inputmode="decimal" data-sim value="${nt.sim[s.id]!==undefined?nt.sim[s.id]:''}" placeholder="—" aria-label="Puntos hipotéticos para ${esc(s.name)}"><small class="nProj muted"></small></td><td class="nNeed"></td></tr>`).join('')}
  </tbody></table></div>
@@ -1650,7 +2142,13 @@ VIEWS.notas=()=>{
 {const v=$('v-notas');
  const sub=e=>{const tr=e.target.closest('tr[data-id]');return tr?S.subjects.find(s=>s.id===tr.dataset.id):null};
  v.addEventListener('input',e=>{
-  const t=e.target,s=sub(e);if(!s)return;
+  const t=e.target;
+  if(t.dataset.hset){
+   if(t.dataset.hset==='idx')S.settings.idx=t.value===''?null:Math.max(0,Math.min(4,+t.value||0));
+   else S.settings.idxCr=Math.max(0,Math.min(600,Math.round(+t.value||0)));
+   if(S.settings.idx===null)S.settings.idxCr=0;
+   S.updatedAt=Date.now();persist();$('ntHonRes').innerHTML=honorsRes();return}
+  const s=sub(e);if(!s)return;
   if(t.dataset.g!==undefined){const g=(s.grades||[null,null,null,null]).slice();const n=t.value===''?null:gNum(t.value);g[+t.dataset.g]=n;s.grades=g}
   else if(t.dataset.sim!==undefined){if(t.value==='')delete nt.sim[s.id];else nt.sim[s.id]=gNum(t.value);ntUpdate();return}
   else if(t.dataset.cr!==undefined){s.credits=t.value===''?null:Math.max(0,Math.min(30,Math.round(+t.value)))}
@@ -1755,11 +2253,12 @@ const TOURS={
   {if:()=>!S.pensum,sel:'#v-pensum [data-pa=up]',t:'Sube el PDF',d:'El pensum de tu carrera, de la plataforma de tu universidad. Se lee en tu navegador.'},
   {if:()=>!S.pensum,t:'Y después…',d:'Tachas lo aprobado y ves qué materias puedes cursar y cuáles están bloqueadas, con su prerrequisito.'},
   {if:()=>!!S.pensum,sel:'#v-pensum .pen-h',t:'Tu avance',d:'Créditos aprobados y materias disponibles.'},
-  {if:()=>!!S.pensum,sel:'#v-pensum .pen-tools .chips',t:'Filtros',d:'Mira solo las aprobadas, disponibles o bloqueadas.'},
-  {if:()=>!!S.pensum,sel:'#v-pensum .pcard input[type=checkbox]',t:'Tacha las aprobadas',d:'Márcalas y se tachan. Eso desbloquea las siguientes.'},
-  {if:()=>!!S.pensum,sel:'#v-pensum .pcard .tg2',t:'Estados',d:'Aprobada, Disponible, Bloqueada o En el período.'},
-  {if:()=>!!S.pensum,sel:'#v-pensum .pcard [data-pen]',t:'Toca una materia',d:'Ves prerrequisitos y correquisitos, y la agregas a tu período.'},
-  {if:()=>!!S.pensum,sel:'#v-pensum [data-pa=up]',t:'Cambiar pensum',d:'Sube otro o quítalo desde aquí.'}
+  {if:()=>!!S.pensum,sel:'#v-pensum .pen-modes',t:'Tres vistas',d:'El mapa del pensum, «Qué cursar» (con las materias que desbloquean más) y «Graduación», que estima cuántos períodos te faltan.'},
+  {if:()=>!!S.pensum&&penMode==='mapa',sel:'#v-pensum .pen-tools .chips',t:'Filtros',d:'Mira solo las aprobadas, planificadas, disponibles o bloqueadas.'},
+  {if:()=>!!S.pensum&&penMode==='mapa',sel:'#v-pensum .pcard input[type=checkbox]',t:'Tacha las aprobadas',d:'Márcalas y se tachan. Eso desbloquea las siguientes.'},
+  {if:()=>!!S.pensum&&penMode==='mapa',sel:'#v-pensum .pcard .tg2',t:'Estados',d:'Aprobada, Convalidada, Planificada, Disponible, Bloqueada o Cursando.'},
+  {if:()=>!!S.pensum&&penMode==='mapa',sel:'#v-pensum .pcard [data-pen]',t:'Toca una materia',d:'Ves prerrequisitos y correquisitos, y la agregas a tu período.'},
+  {if:()=>!!S.pensum&&penMode==='mapa',sel:'#v-pensum [data-pa=up]',t:'Cambiar pensum',d:'Sube otro o quítalo desde aquí.'}
  ]},
  actividades:{route:'actividades',steps:[
   {sel:'#fq',t:'Buscar',d:'Encuentra una actividad por su nombre.'},
@@ -2490,6 +2989,10 @@ VIEWS.configuracion=()=>{
  <div class="card"><h2>Perfil</h2><p class="d">Opcional. La aplicación funciona aunque dejes estos campos vacíos.</p>
   <div class="row"><label style="grid-column:1/-1">Nombre del estudiante<input type="text" data-set="name" value="${esc(st.name)}" maxlength="60" autocomplete="off"></label></div>
   <div class="row"><label>Universidad<input type="text" data-set="university" value="${esc(st.university)}" maxlength="80" autocomplete="off"></label><label>Carrera<input type="text" data-set="career" value="${esc(st.career)}" maxlength="80" autocomplete="off"></label></div></div>
+ <div class="card"><h2>Universidad y honores</h2><p class="d">Sirve para la meta de honores en Notas y para estimar tu graduación. Los índices de honor son valores de referencia: confírmalos con el reglamento de tu universidad y cámbialos si hace falta.</p>
+  <div class="row"><label>Universidad<select data-uni><option value="">Sin elegir</option>${Object.entries(UNIS).map(([k,u])=>`<option value="${k}"${st.uni===k?' selected':''}>${u.n}</option>`).join('')}</select></label><label>Períodos por año<select data-num="ppy"><option value="2"${st.ppy===2?' selected':''}>2 (semestres)</option><option value="3"${st.ppy===3?' selected':''}>3 (cuatrimestres)</option><option value="4"${st.ppy===4?' selected':''}>4 (trimestres)</option></select></label></div>
+  <div class="row"><label>Índice Cum Laude<input type="number" min="0" max="4" step="0.01" data-hon="cum" value="${st.honors?st.honors.cum:''}" placeholder="3.50"></label><label>Magna Cum Laude<input type="number" min="0" max="4" step="0.01" data-hon="magna" value="${st.honors?st.honors.magna:''}" placeholder="3.70"></label><label>Summa Cum Laude<input type="number" min="0" max="4" step="0.01" data-hon="summa" value="${st.honors?st.honors.summa:''}" placeholder="3.90"></label></div>
+  <div class="row"><label>Créditos totales de la carrera <small class="muted">(solo si no subes pensum con créditos)</small><input type="number" min="0" max="600" step="1" data-num="totCr" value="${st.totCr||''}" placeholder="ej. 215"></label></div></div>
  <div class="card"><h2>Preferencias</h2><p class="d">Se aplican al calendario, al horario y a las exportaciones.</p>
   <div class="row"><label style="grid-column:1/-1">Período predeterminado al abrir<select data-set="defaultPeriodId"><option value="">Automático (el período activo de hoy)</option>${sortedPeriods().map(p=>`<option value="${esc(p.id)}"${p.id===st.defaultPeriodId?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label></div>
   <div class="row"><label>Primer día de la semana<select data-set="weekStart"><option value="1"${st.weekStart===1?' selected':''}>Lunes</option><option value="0"${st.weekStart===0?' selected':''}>Domingo</option><option value="6"${st.weekStart===6?' selected':''}>Sábado</option></select></label></div>
@@ -2506,6 +3009,12 @@ cfg.addEventListener('change',e=>{
  const k=e.target.dataset.set;
  if(k){let v=e.target.value;if(k==='weekStart')v=+v;S.settings[k]=typeof v==='string'?v.trim():v;S.updatedAt=Date.now();persist();push();$('navSub').textContent=[S.settings.career,S.settings.university].filter(Boolean).join(' · ')||'Toda tu carrera en un lugar';toast('Preferencia guardada.');return}
  if(e.target.name==='h12')setHour12(e.target.value==='1');
+});
+cfg.addEventListener('change',e=>{
+ const t=e.target,d=t.dataset;if(!d)return;
+ if(d.uni!==undefined){const u=UNIS[t.value];S.settings.uni=u?t.value:'';if(u){S.settings.honors={...u.h};S.settings.ppy=3;if(!S.settings.university)S.settings.university=u.n}else S.settings.honors=null;S.updatedAt=Date.now();persist();push();render();toast('Universidad guardada.');return}
+ if(d.hon){const H={...(S.settings.honors||UNIS.otra.h)};const v=Math.round(+t.value*100)/100;if(!(v>0&&v<=4)){toast('Escribe un índice entre 0 y 4.');render();return}H[d.hon]=v;S.settings.honors=H;S.updatedAt=Date.now();persist();push();toast('Índice de honor guardado.');return}
+ if(d.num){S.settings[d.num]=d.num==='ppy'?+t.value:Math.max(0,Math.min(600,Math.round(+t.value||0)));S.updatedAt=Date.now();persist();push();toast('Preferencia guardada.');return}
 });
 cfg.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
