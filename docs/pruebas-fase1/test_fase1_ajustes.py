@@ -155,6 +155,85 @@ async def main():
         src=open('/home/claude/planificador/v3.html',encoding='utf-8').read(); a=src.index('const INST={'); z=src.index('INST.loadCache();')
         ok('4 el código del proveedor no usa toast, msg, alert ni Notification',not any(x in src[a:z] for x in ['toast(','msg(','alert(','Notification','showNotification']))
         ok('4 sin errores',pg.errs==[],pg.errs); await ctx.close()
+        # ================= 5. generatedAt obligatorio: protección de la última copia válida =================
+        MISSING=object()
+        async def rf(pg):
+            await pg.goto(URL+"#calendario"); await pg.wait_for_timeout(100)
+            if await pg.locator('[data-iref]').count()==0: await pg.click('#v-calendario [data-mode=acad]')
+            await pg.click('[data-iref]'); await settled(pg); return await inst(pg)
+        srv=Srv(PA); ctx,pg=await mk(b,cfg=True,state=base(),srv=srv); await settled(pg)
+        ik0=await pg.evaluate("k=>localStorage.getItem(k)",IKEY); ac0=json.dumps((await S(pg))['acad'],sort_keys=True)
+        ok('5 B copia válida inicial guardada (7 eventos, versión 1)',(await inst(pg))['eventos']==7 and ik0 is not None)
+        def gen(g,**k):
+            dd=copy.deepcopy(PA); dd.update(k)
+            if g is None: dd.pop('generatedAt')
+            else: dd['generatedAt']=g
+            return dd
+        otro=copy.deepcopy(EA); otro[0]['title']='Feriado de prueba MODIFICADO'
+        rechazos=[('generatedAt ausente',gen(None,events=otro,version='9'),'invalid'),
+                  ('generatedAt null',gen(None,generatedAt=None,events=otro,version='9'),'invalid'),
+                  ('generatedAt inválido (solo fecha)',gen('2026-12-20',events=otro,version='9'),'invalid'),
+                  ('generatedAt imposible',gen('2026-02-30T10:00:00Z',events=otro,version='9'),'invalid'),
+                  ('hora inválida',gen('2026-12-20T25:00:00Z',events=otro,version='9'),'invalid'),
+                  ('sin zona horaria',gen('2026-12-20T10:00:00',events=otro,version='9'),'invalid'),
+                  ('fecha antigua (un día antes) con contenido nuevo',gen('2026-12-09T10:00:00Z',events=otro,version='9'),'stale'),
+                  ('fecha antigua por milisegundos (09:59:59.999)',gen('2026-12-10T09:59:59.999Z',events=otro,version='9'),'stale'),
+                  ('misma fecha pero contenido diferente (un evento cambia)',gen(G0:='2026-12-10T10:00:00Z',events=otro),'inconsistent'),
+                  ('misma fecha, mismos eventos pero otra versión',gen(G0,version='9'),'inconsistent'),
+                  ('misma fecha, un evento menos',gen(G0,events=EA[:-1]),'inconsistent')]
+        for name,pl_,kind in rechazos:
+            srv.payload=pl_; r=await rf(pg)
+            ok('5 B '+name+': se rechaza y se conserva la copia',r['estado']=='cached' and r['error'] and r['error']['kind']==kind and r['eventos']==7 and r['version']=='1' and await pg.evaluate("k=>localStorage.getItem(k)",IKEY)==ik0 and json.dumps((await S(pg))['acad'],sort_keys=True)==ac0,r)
+        ok('5 B tras los rechazos se siguen viendo los 7 eventos originales',await pg.locator('li[data-ie]').count()==7 and await pg.locator('li[data-ie="t-feriado"]').count()==1 and 'MODIFICADO' not in await pg.inner_text('#v-calendario'))
+        srv.payload=copy.deepcopy(PA); r=await rf(pg)
+        ok('5 B misma fecha y contenido idéntico: se acepta como la misma versión (sin cambios)',r['estado']=='ok' and r['error'] is None and r['diff']=={'nuevos':[],'modificados':[],'eliminados':[]} and r['version']=='1' and r['eventos']==7,r)
+        srv.payload=gen('2026-12-10T10:00:00.000Z'); r=await rf(pg)
+        ok('5 B mismo instante escrito con .000: idéntico, se acepta como la misma versión',r['estado']=='ok' and r['diff']=={'nuevos':[],'modificados':[],'eliminados':[]},r)
+        srv.payload=gen('2026-12-12T10:00:00Z',events=otro+[ev('t-nuevo-g','Fecha nueva de prueba','Pagos',d(12))],version='2'); r=await rf(pg)
+        ok('5 B fecha posterior y contenido actualizado: se acepta',r['estado']=='ok' and r['version']=='2' and r['eventos']==8 and r['diff']=={'nuevos':['t-nuevo-g'],'modificados':['t-feriado'],'eliminados':[]},r)
+        ik1=await pg.evaluate("k=>localStorage.getItem(k)",IKEY); ok('5 B la copia guardada se actualizó',ik1!=ik0 and 'MODIFICADO' in ik1 and '2026-12-12T10:00:00Z' in ik1)
+        srv.payload=gen('2026-12-10T10:00:00Z'); r=await rf(pg)
+        ok('5 B una respuesta antigua (la original) ya no puede reemplazar la copia reciente',r['estado']=='cached' and r['error']['kind']=='stale' and r['version']=='2' and r['eventos']==8 and await pg.evaluate("k=>localStorage.getItem(k)",IKEY)==ik1,r)
+        # comparación numérica, no de texto: '...:00.500Z' es MÁS NUEVA que '...:00Z' aunque como texto «.» < «Z»
+        srv.payload=gen('2026-12-12T10:00:00.500Z',events=EA[:3],version='3'); r=await rf(pg)
+        ok('5 B comparación numérica: 10:00:00.500Z es posterior a 10:00:00Z (se acepta)',r['estado']=='ok' and r['version']=='3' and r['eventos']==3,r)
+        ik2=await pg.evaluate("k=>localStorage.getItem(k)",IKEY)
+        srv.payload=gen('2026-12-12T10:00:00Z',events=EA,version='4'); r=await rf(pg)
+        ok('5 B comparación numérica: 10:00:00Z es anterior a 10:00:00.500Z (se rechaza aunque como texto «parezca» mayor)',r['estado']=='cached' and r['error']['kind']=='stale' and r['version']=='3' and await pg.evaluate("k=>localStorage.getItem(k)",IKEY)==ik2,r)
+        ok('5 D S.acad idéntico tras errores de validación, respuestas antiguas, inconsistentes y actualizaciones',json.dumps((await S(pg))['acad'],sort_keys=True)==ac0)
+        # los respaldos personales no incorporan datos institucionales
+        await pg.goto(URL+"#configuracion"); await pg.wait_for_timeout(200)
+        async with pg.expect_download() as dl: await pg.locator('[data-a=exp]').click()
+        await (await dl.value).save_as('/home/claude/p1/export-gen.json'); raw=open('/home/claude/p1/export-gen.json',encoding='utf-8').read()
+        bk=await pg.evaluate("k=>localStorage.getItem(k)",'planificador-universitario:respaldos') or ''
+        ok('5 D el respaldo personal no contiene datos institucionales ni generatedAt',not any(x in raw+bk for x in ['unphu-calendar','generatedAt','t-feriado','Fecha nueva de prueba','Feriado de prueba']) and len(json.loads(raw)['data']['acad'])==len(V48['acad']))
+        ok('5 D la caché institucional sigue en otra clave',IKEY!=KEY and (await pg.evaluate("k=>localStorage.getItem(k)",IKEY)) is not None and 'unphu-calendar' not in json.dumps(await S(pg)))
+        # C. sin conexión: la copia válida (con el nuevo contrato) se sigue mostrando
+        await ctx.set_offline(True); srv.mode='abort'; await pg.reload(); await settled(pg); await acad(pg); r=await inst(pg)
+        ok('5 C sin internet: la última copia válida (versión 3) se muestra al abrir',r['estado']=='cached' and r['eventos']==3 and r['version']=='3' and await pg.locator('li[data-ie]').count()==3,r)
+        ok('5 C la copia no se tocó al estar sin conexión',await pg.evaluate("k=>localStorage.getItem(k)",IKEY)==ik2 and pg.errs==[],pg.errs); await ctx.close()
+        # C. copias guardadas que NO cumplen el contrato: se tratan como inválidas (no se les inventa fecha) y no se muestran
+        def cache_con(g):
+            pl_=copy.deepcopy(PA)
+            if g is MISSING: pl_.pop('generatedAt')
+            else: pl_['generatedAt']=g
+            return json.dumps({'v':1,'url':CFG,'fetchedAt':'2026-12-10T11:00:00.000Z','payload':pl_})
+        for name,g in [('sin generatedAt (copia del formato anterior)',MISSING),('generatedAt null',None),('generatedAt vacío',''),('generatedAt inválido','ayer'),('fecha imposible','2026-02-30T10:00:00Z'),('sin zona horaria','2026-12-10T10:00:00'),('con espacios',' 2026-12-10T10:00:00Z')]:
+            s2=Srv(PA); s2.mode='abort'; ctx,pg=await mk(b,cfg=True,srv=s2,offline=True,state=base())
+            txt=cache_con(g); await pg.evaluate("a=>localStorage.setItem(a[0],a[1])",[IKEY,txt]); await pg.reload(); await settled(pg); await acad(pg); r=await inst(pg)
+            ok('5 C copia guardada '+name+': se trata como inválida (no se muestra ni se presenta como verificada)',r['estado']=='error' and r['eventos']==0 and await pg.locator('[data-ie]').count()==0 and 'No se pudo cargar' in await pg.inner_text('.instnote'),r)
+            ok('5 C ... y no se repara ni se le inventa fecha (la copia guardada queda tal cual)',await pg.evaluate("k=>localStorage.getItem(k)",IKEY)==txt and json.dumps((await S(pg))['acad'],sort_keys=True)==ac0)
+            await ctx.close()
+        # una copia inválida no impide recuperarse: llega una respuesta válida y se reemplaza
+        s3=Srv(PA); ctx,pg=await mk(b,cfg=True,srv=s3,state=base()); await pg.evaluate("a=>localStorage.setItem(a[0],a[1])",[IKEY,cache_con(MISSING)]); await pg.reload(); await settled(pg); r=await inst(pg)
+        ok('5 C con copia vieja inválida, una respuesta válida del servidor la reemplaza',r['estado']=='ok' and r['eventos']==7 and '2026-12-10T10:00:00Z' in await pg.evaluate("k=>localStorage.getItem(k)",IKEY) and json.dumps((await S(pg))['acad'],sort_keys=True)==ac0,r); await ctx.close()
+        # una copia válida guardada abre de inmediato sin internet (sesión nueva, desde cero)
+        s4=Srv(PA); s4.mode='abort'; ctx,pg=await mk(b,cfg=True,srv=s4,offline=True,state=base()); await pg.evaluate("a=>localStorage.setItem(a[0],a[1])",[IKEY,cache_con('2026-12-10T10:00:00Z')]); await pg.reload()
+        await pg.goto(URL+"#calendario"); await pg.wait_for_timeout(100)
+        if await pg.locator('#v-calendario [data-mode=acad][aria-pressed=true]').count()==0: await pg.click('#v-calendario [data-mode=acad]')
+        n_early=await pg.locator('li[data-ie]').count(); await settled(pg); r=await inst(pg)
+        ok('5 C copia válida con generatedAt: se ve de inmediato y tras el intento de red, sin internet',n_early==7 and await pg.locator('li[data-ie]').count()==7 and r['estado']=='cached',(n_early,r))
+        ok('5 C/D sin errores',pg.errs==[],pg.errs); await ctx.close()
         await b.close()
     print('\nPASS',len(OK),'FAIL',len(BAD)); [print(' -',x) for x in BAD]
 asyncio.run(main())

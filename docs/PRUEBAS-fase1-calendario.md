@@ -10,7 +10,7 @@ Los scripts están en `docs/pruebas-fase1/` (usan rutas del espacio de trabajo d
 - **Fuente institucional simulada.** `test_fase1.py` intercepta una dirección falsa (`https://calendario.test/unphu.json`) y responde JSON válido, roto, HTML, 404, 500, conexión abortada y respuesta lenta. Los eventos de prueba se llaman «… de prueba»; **no son fechas de la UNPHU** y no están en la app. No hay ninguna conexión real.
 - `test_fase1_sw.py` sirve la app por `http://localhost` con service worker real y un JSON local.
 
-## Los 25 escenarios (`test_fase1.py`: 151 comprobaciones, 0 fallos)
+## Los 26 escenarios (`test_fase1.py`: 212 comprobaciones, 0 fallos)
 
 | # | Escenario | Resultado |
 |---|---|---|
@@ -42,7 +42,7 @@ Los scripts están en `docs/pruebas-fase1/` (usan rutas del espacio de trabajo d
 
 Extras: control de versiones (nuevos / modificados / eliminados), resumen de cambios en pantalla, escape de HTML/`<script>` en títulos y categorías.
 
-## Ajustes de cierre (`test_fase1_ajustes.py`: 52 comprobaciones, 0 fallos)
+## Ajustes de cierre y `generatedAt` (`test_fase1_ajustes.py`: 94 comprobaciones, 0 fallos)
 
 1. **Sin conexión + filtro UNPHU:** con la copia guardada y el navegador sin internet (recargando, y abriendo la app desde cero sin red) los 7 eventos se ven antes y después del intento de red, con los tres filtros de fuente; el detalle abre; siguen suspendiendo clases; la copia guardada no cambia; no aparecen avisos. Un filtro «UNPHU» guardado sin datos institucionales (sin fuente o con la fuente caída) ya no esconde las fechas personales.
 2. **Coincidencias:** marca en ambos lados con mayúsculas/tildes/espacios distintos; sin marca si cambia la fecha o el título; ambos registros intactos (comparación byte a byte de `S.acad`); aviso en el detalle institucional y en el formulario personal; desaparece al editar el título; también con una fecha de la biblioteca importada con plan-v48.
@@ -50,6 +50,16 @@ Extras: control de versiones (nuevos / modificados / eliminados), resumen de cam
 4. **Silencio:** con un espía sobre toast, diálogos y `Notification`, la actualización automática con cambios (1 nuevo, 1 modificado, 1 eliminado), sin cambios, con fallo de red y la del arranque generan 0 avisos; sin cambios no se redibuja la vista; el resumen de cambios solo aparece tras pulsar «Actualizar».
 
 Esta prueba detectó y se corrigieron dos errores propios: el punto de color del filtro «Otras» salía sin color, y el filtro «UNPHU» guardado podía esconder lo personal cuando desaparecían los datos institucionales.
+
+## Corrección final: `generatedAt` obligatorio (escenario 26 de `test_fase1.py` y apartado 5 de `test_fase1_ajustes.py`)
+
+Se añadieron 61 + 42 comprobaciones; no se quitó ni se debilitó ninguna existente.
+
+- **A. Validación del campo** (25 valores inválidos y 3 válidos, probados con `__inst.validate`): se rechazan ausente, `null`, vacío, solo fecha, fecha y hora con espacio, sin zona, `dd/mm/aaaa`, 30 de febrero, 29 de febrero de año no bisiesto, hora 25, hora 24:00, minuto 60, segundo 60, mes 13, `+00:00`, `z` minúscula, milisegundos de 2 dígitos, espacios al inicio o al final, texto que `Date.parse` acepta (`Dec 16 2026 20:31:37 GMT`), texto libre, número, booleano, objeto y lista. Se aceptan UTC con y sin milisegundos y el 29 de febrero bisiesto. Además, 8 documentos completos con 7 eventos válidos y un `generatedAt` inválido se rechazan enteros (estado `error`, sin caché creada, `S.acad` idéntico).
+- **B. Protección de la copia guardada** (copia válida del 2026-12-10T10:00:00Z): con respuestas de `generatedAt` ausente / `null` / solo fecha / imposible / hora 25 / sin zona (`invalid`), fecha anterior por un día y por 1 ms (`stale`), misma fecha con un evento cambiado, con otra `version` y con un evento menos (`inconsistent`) la copia guardada queda byte a byte igual (11 casos). Misma fecha e igual contenido, incluso escrita con `.000`, se acepta como la misma versión (sin cambios, sin error). Una fecha posterior con contenido nuevo se acepta y actualiza la copia; después la respuesta antigua original ya no puede reemplazarla. Comparación numérica real: `10:00:00.500Z` es posterior a `10:00:00Z` (se acepta) y `10:00:00Z` es anterior a `10:00:00.500Z` (se rechaza), aunque como texto darían el resultado contrario.
+- **C. Sin conexión:** la copia válida se muestra al abrir sin internet (7 eventos desde el primer cuadro, y tras el intento de red fallido) y no se modifica. Copias guardadas **sin** `generatedAt` (formato anterior), con `null`, vacío, `ayer`, fecha imposible, sin zona o con espacios no se cargan (estado `error`, 0 eventos, aviso de que no se pudo cargar); tampoco se reparan ni se les inventa fecha: el texto guardado queda intacto. Una respuesta válida del servidor reemplaza una copia vieja inválida.
+- **D. Integridad personal:** `S.acad` idéntico (comparación exacta) tras errores de validación, respuestas antiguas, inconsistentes, actualizaciones válidas, fallos de red y copias inválidas; el respaldo personal exportado y el historial de respaldos no contienen `unphu-calendar`, `generatedAt` ni eventos institucionales; la caché institucional sigue en otra clave.
+- **E. Regresión:** `test_fase1` completo (separación de fuentes, eventos institucionales de solo lectura, coincidencias, categorías y colores, filtros, días sin clase, actualización silenciosa, caché y sin conexión, exportar/restaurar respaldos), `test_fase1_ajustes` y las 32 pruebas de la batería: mismos conteos, 0 fallos.
 
 ## Otras pruebas de esta fase
 
@@ -66,7 +76,7 @@ Esta prueba detectó y se corrigieron dos errores propios: el punto de color del
 
 test_wz 16 · test_wzt 16 · test_hist 7 · test_hist2 11 · test_hist3 6 · test_est 7 · test_idx 13 · test_p4 15 · test_lib 25 · test_lib2 7 · test_sync 7 · test_att 19 · test_v3 65 · test_v3b 40 · test_pen 28 · test_pen2 52 · test_acc 7 · test_feat 16 · test_r2 49 · test_cmp 22 · test_demo 18 · test_demo2 20 · test_theme 18 · test_mob2 12 · test_cr 17 · test_ac 12 · test_scroll 4 · test_scroll2 4 · test_pdf_local 29 · test_tour 39 · test_ui 34 · test_unphu 10. **0 fallos en todas.**
 
-Esta batería completa se volvió a correr sobre el código final (después de los ajustes de cierre), junto con `test_fase1` (151/0), `test_fase1_ajustes` (52/0), `test_fase1_sw` (6/6), `test_fase1_vis`, `test_resp`, `test_pwa` (8/8) y `chk.py` (`[]`).
+Esta batería completa se volvió a correr sobre el código final (después de los ajustes de cierre), junto con `test_fase1` (212/0), `test_fase1_ajustes` (94/0), `test_fase1_sw` (6/6), `test_fase1_vis` (4 anchos sin desborde), `test_resp`, `test_pwa` (8/8, 1 corrida tras la corrección final), `test_offline` (OK) y `chk.py` (`[]`). Tras la corrección final de `generatedAt` se volvió a correr toda la lista con los mismos conteos y 0 fallos.
 
 Cambio en un test existente: `test_pwa.py` buscaba el texto fijo `plan-v48` para simular un despliegue; ahora toma el número de versión de `sw.js` (la versión pasó a `plan-v49`). No se debilitó ninguna comprobación.
 

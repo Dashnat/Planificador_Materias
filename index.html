@@ -884,6 +884,16 @@ const onColor=c=>{const v=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255).map(x=
 const _instStr=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,n):'';
 const _instUrl=v=>{const s=_instStr(v,500);return /^https:\/\/[^\s]+$/i.test(s)?s:''};
 const _instDate=v=>typeof v==='string'&&pd(v)?v:'';
+/* generatedAt → milisegundos UTC (NaN si no cumple el formato estricto o si algún componente no existe). No usa Date.parse. */
+function instGenMs(s){
+ if(typeof s!=='string')return NaN;
+ const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{3}))?Z$/.exec(s);if(!m)return NaN;
+ const y=+m[1],mo=+m[2],da=+m[3],hh=+m[4],mi=+m[5],ss=+m[6],ms=m[7]?+m[7]:0;
+ const x=new Date(0);x.setUTCFullYear(y,mo-1,da);x.setUTCHours(hh,mi,ss,ms);
+ return x.getUTCFullYear()===y&&x.getUTCMonth()===mo-1&&x.getUTCDate()===da&&x.getUTCHours()===hh&&x.getUTCMinutes()===mi&&x.getUTCSeconds()===ss&&x.getUTCMilliseconds()===ms?x.getTime():NaN;
+}
+/* Huella del contenido (versión, origen y eventos ordenados por id) para saber si dos respuestas con la misma fecha son idénticas. */
+const instSig=v=>JSON.stringify([v.meta.version,v.meta.sourceName,v.meta.sourceUrl,v.meta.pdfUrl,v.events.slice().sort((a,b)=>a.id<b.id?-1:1)]);
 /* Valida el JSON recibido. Devuelve {ok,error,events,skipped,dups,meta}. No modifica nada. */
 function instValidate(raw){
  const bad=e=>({ok:false,error:e,events:[],skipped:[],dups:[],meta:null});
@@ -894,8 +904,11 @@ function instValidate(raw){
  if(!Array.isArray(raw.events))return bad('Falta la lista de eventos.');
  if(!raw.events.length)return bad('La lista de eventos está vacía.');
  if(raw.events.length>INST_MAX_EVENTS)return bad('Demasiados eventos.');
- const gen=_instStr(raw.generatedAt,40);
- if(gen&&isNaN(Date.parse(gen)))return bad('La fecha de generación no es válida.');
+ /* generatedAt es obligatorio: texto ISO 8601 en UTC (AAAA-MM-DDTHH:mm:ssZ o con .sss) con fecha y hora reales. Si falla, se rechaza TODO el documento. */
+ if(raw.generatedAt==null||raw.generatedAt==='')return bad('Falta generatedAt (fecha de generación).');
+ const genMs=instGenMs(raw.generatedAt);
+ if(isNaN(genMs))return bad('generatedAt no es una fecha y hora UTC válida (AAAA-MM-DDTHH:mm:ssZ).');
+ const gen=raw.generatedAt;
  const src=raw.source&&typeof raw.source==='object'?raw.source:{};
  const events=[],skipped=[],dups=[],ids=new Set(),keys=new Set();
  raw.events.forEach((e,i)=>{
@@ -919,7 +932,7 @@ function instValidate(raw){
    status:e.status==='validated'?'validated':'pending',affectsClasses:e.affectsClasses===true});
  });
  if(!events.length)return Object.assign(bad('Ningún evento del archivo es válido.'),{skipped,dups});
- return {ok:true,error:'',events,skipped,dups,meta:{version:ver,generatedAt:gen,sourceName:_instStr(src.name,120),sourceUrl:_instUrl(src.url),pdfUrl:_instUrl(src.pdfUrl)}};
+ return {ok:true,error:'',events,skipped,dups,meta:{version:ver,generatedAt:gen,generatedAtMs:genMs,sourceName:_instStr(src.name,120),sourceUrl:_instUrl(src.url),pdfUrl:_instUrl(src.pdfUrl)}};
 }
 /* Compara dos listas: nuevos, modificados y eliminados (por id). */
 function instDiff(a,b){
@@ -933,6 +946,7 @@ function instDiff(a,b){
 const INST={
  st:'not_configured',cur:null,meta:null,fetchedAt:'',err:null,diff:null,busy:false,tried:false,manual:false,skipped:0,dups:0,
  url(){try{const c=window.PLANIFICADOR_CONFIG,u=c&&typeof c.calendarioInstitucionalUrl==='string'?c.calendarioInstitucionalUrl:INST_URL_DEFAULT;return /^https:\/\/[^\s]+$/i.test(u)||/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(u)?u:''}catch(e){return ''}},
+ validate:instValidate,
  events(){return this.cur?this.cur.events:[]},
  /* Eventos que cubren el día s. */
  on(s){return this.events().filter(e=>e.start<=s&&s<=(e.end||e.start))},
@@ -969,7 +983,11 @@ const INST={
    if(txt.length>INST_MAX_BYTES)throw {kind:'invalid',msg:'El archivo es demasiado grande.'};
    let raw;try{raw=JSON.parse(txt)}catch(e){throw {kind:'invalid',msg:'El archivo no es un JSON válido.'}}
    const v=instValidate(raw);if(!v.ok)throw {kind:'invalid',msg:v.error};
-   if(this.cur&&this.meta&&this.meta.generatedAt&&v.meta.generatedAt&&v.meta.generatedAt<this.meta.generatedAt)throw {kind:'stale',msg:'La versión recibida es más antigua que la guardada.'};
+   /* Se compara el instante real (números), nunca el texto. Una respuesta rechazada no toca la copia guardada. */
+   if(this.cur&&this.meta){
+    if(v.meta.generatedAtMs<this.meta.generatedAtMs)throw {kind:'stale',msg:'La versión recibida es más antigua que la guardada.'};
+    if(v.meta.generatedAtMs===this.meta.generatedAtMs&&instSig(v)!==instSig(this.cur))throw {kind:'inconsistent',msg:'La respuesta tiene la misma fecha de generación pero un contenido distinto.'};
+   }
    this.diff=instDiff(this.cur?this.cur.events:[],v.events);
    this.cur=v;this.meta=v.meta;this.skipped=v.skipped.length;this.dups=v.dups.length;
    chg=!!(this.diff.nuevos.length||this.diff.modificados.length||this.diff.eliminados.length);

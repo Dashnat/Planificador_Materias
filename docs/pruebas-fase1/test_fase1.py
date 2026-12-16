@@ -356,6 +356,33 @@ async def main():
         await acad(pg); ok('25 esas fechas se muestran como Personal (no UNPHU)',await pg.locator('li[data-ae] .src.p').count()>0 and await pg.locator('li[data-ie]').count()==0)
         ok('25 sin errores',pg.errs==[],pg.errs); await ctx.close()
 
+        # ============ 26. generatedAt obligatorio y estricto (corrección final de la Fase 1) ============
+        MISSING=object()
+        INVALID=[('ausente',MISSING),('null',None),('vacío',''),('solo fecha','2026-12-16'),('fecha y hora con espacio','2026-12-16 20:31:37'),('sin zona horaria','2026-12-16T20:31:37'),
+                 ('formato dd/mm/aaaa','16/12/2026'),('fecha imposible (30 de febrero)','2026-02-30T20:31:37Z'),('29 de febrero de año no bisiesto','2027-02-29T00:00:00Z'),('hora inválida (25)','2026-12-16T25:30:00Z'),
+                 ('hora 24:00','2026-12-16T24:00:00Z'),('minuto 60','2026-12-16T20:60:00Z'),('segundo 60','2026-12-16T20:31:60Z'),('mes 13','2026-13-16T20:31:37Z'),
+                 ('zona +00:00 en vez de Z','2026-12-16T20:31:37+00:00'),('z minúscula','2026-12-16T20:31:37z'),('milisegundos de 2 dígitos','2026-12-16T20:31:37.25Z'),
+                 ('espacio al inicio',' 2026-12-16T20:31:37Z'),('espacio al final','2026-12-16T20:31:37Z '),('texto permisivo para Date.parse','Dec 16 2026 20:31:37 GMT'),('texto libre','ayer'),
+                 ('número',1797453097),('booleano',True),('objeto',{}),('lista',['2026-12-16T20:31:37Z'])]
+        ctx,pg=await mk(b,cfg=True,state=base(),srv=Srv(PA)); await settled(pg)
+        for name,val in INVALID:
+            dd=copy.deepcopy(PA)
+            if val is MISSING: dd.pop('generatedAt')
+            else: dd['generatedAt']=val
+            r=await pg.evaluate("d=>{const v=__inst.validate(d);return {ok:v.ok,n:v.events.length,e:v.error}}",dd)
+            ok('26 A rechaza generatedAt: '+name,r['ok'] is False and r['n']==0 and r['e']!='',r)
+        for name,val,ms in [('UTC sin milisegundos','2026-12-16T20:31:37Z',1797453097000),('UTC con milisegundos','2026-12-16T20:31:37.250Z',1797453097250),('29 de febrero bisiesto','2028-02-29T00:00:00Z',1835395200000)]:
+            dd=copy.deepcopy(PA); dd['generatedAt']=val
+            r=await pg.evaluate("d=>{const v=__inst.validate(d);return {ok:v.ok,n:v.events.length,ms:v.meta&&v.meta.generatedAtMs,g:v.meta&&v.meta.generatedAt}}",dd)
+            ok('26 A acepta generatedAt: '+name,r['ok'] is True and r['n']==7 and r['ms']==ms and r['g']==val,r)
+        ok('26 A sin errores',pg.errs==[],pg.errs); await ctx.close()
+        # Documento completo rechazado (no se aceptan parcialmente sus 7 eventos válidos) y datos personales intactos
+        for name,val in [('ausente',MISSING),('null',None),('vacío',''),('solo fecha','2026-12-16'),('sin zona horaria','2026-12-16T20:31:37'),('fecha imposible','2026-02-30T20:31:37Z'),('hora inválida','2026-12-16T25:30:00Z'),('número',12345)]:
+            dd=copy.deepcopy(PA)
+            if val is MISSING: dd.pop('generatedAt')
+            else: dd['generatedAt']=val
+            await mal('26 documento completo con generatedAt '+name,dd)
+
         # ============ extras: SW, privacidad, XSS ============
         sw=open('/home/claude/planificador/sw.js').read()
         ok("SW: no intercepta peticiones Accept: application/json (el JSON institucional no pasa por su caché)","req.headers.get('accept')" in sw and "'application/json') return;" in sw)

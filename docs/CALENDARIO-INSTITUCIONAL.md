@@ -36,10 +36,16 @@ Código: sección «Calendario institucional UNPHU» de `index.html` (justo ante
 - **Sin conexión.** La copia guardada se lee de forma síncrona al arrancar (antes de dibujar), así que los eventos se ven desde el primer cuadro, con cualquier filtro de fuente (incluido «UNPHU»), y no desaparecen cuando el intento de red falla. Si el filtro guardado era «UNPHU» o «Personal» pero ya no hay datos institucionales, el filtro se ignora para no esconder las fechas personales.
 - **Petición:** `fetch(url, {cache:'no-store', credentials:'omit', headers:{Accept:'application/json'}})`, tiempo máximo 10 s, tamaño máximo 2 MB, máximo 5000 eventos. El servicio debe permitir CORS (`Access-Control-Allow-Origin`).
 - **Service worker:** `sw.js` (plan-v49) deja pasar sin cachear toda petición con `Accept: application/json`, así el JSON nunca queda en la caché del SW y siempre llega fresco de la red. La copia offline es la de la app (clave aparte).
-- **Conservar la última versión válida.** Ante cualquier fallo (sin conexión, tiempo agotado, HTTP ≠ 200, JSON roto, esquema inválido, lista vacía, versión más antigua que la guardada) la copia actual no se toca.
-- **Control de versiones.** Cada JSON trae `version` y `generatedAt`. Si `generatedAt` es anterior al de la copia guardada se rechaza (`stale`). Al aceptar uno nuevo se calcula `diff` por `id`: `nuevos`, `modificados`, `eliminados`, y la pantalla los resume.
+- **Conservar la última versión válida.** Ante cualquier fallo (sin conexión, tiempo agotado, HTTP ≠ 200, JSON roto, esquema inválido, `generatedAt` ausente o inválido, lista vacía, versión más antigua que la guardada, misma fecha con contenido distinto) la copia actual no se toca.
+- **Control de versiones.** Cada JSON trae `version` y `generatedAt` (obligatorio, ver sección 3). La comparación con la copia guardada se hace con el instante real en milisegundos (número), nunca con texto, y la cadena original se conserva solo para mostrarla:
+  1. Fecha **anterior** a la guardada → se rechaza (`stale`).
+  2. Fecha **igual** y contenido **idéntico** (mismo `version`, origen y eventos, sin importar el orden) → se acepta como la misma versión: sin cambios, sin error.
+  3. Fecha **igual** y contenido **distinto** → se rechaza (`inconsistent`): una misma generación no puede tener dos contenidos.
+  4. Fecha **posterior** → se acepta si pasa el resto de validaciones.
+
+  Una respuesta rechazada nunca reemplaza ni borra la copia guardada. Al aceptar una nueva se calcula `diff` por `id`: `nuevos`, `modificados`, `eliminados`, y la pantalla los resume.
 - **Duplicados.** Se omiten los `id` repetidos y los eventos idénticos (mismo título, fechas y categoría) con otro id; se cuentan en `report().duplicados`.
-- **Caché separada y a prueba de daños.** Clave `planificador-universitario:inst-v1` = `{v, url, fetchedAt, payload}`. Al leerla se vuelve a validar; si está dañada o es de otra dirección se ignora.
+- **Caché separada y a prueba de daños.** Clave `planificador-universitario:inst-v1` = `{v, url, fetchedAt, payload}`. Al leerla se vuelve a validar con las mismas reglas estrictas (incluido `generatedAt`); si está dañada, es de otra dirección o no cumple el contrato se ignora: no se carga, no se le inventa una fecha ni se usa la fecha actual para «recuperarla», y no se presenta como versión institucional verificada. Tampoco se borra: la reemplaza la primera respuesta válida del servidor.
 - **Depuración:** `window.__inst.report()` → `{estado, url, version, eventos, diff, error, omitidos, duplicados, actualizado, intentado}`; `window.__noClass(fecha)`.
 
 ## 3. Esquema del JSON (`unphu-calendar/1`)
@@ -71,7 +77,11 @@ Código: sección «Calendario institucional UNPHU» de `index.html` (justo ante
 }
 ```
 
-Obligatorios: `schema`, `version`, `events` (no vacía) y en cada evento `id` (`[A-Za-z0-9_.:-]`, ≤ 80), `title` (≤ 200), `start` (`AAAA-MM-DD` real). Todo lo demás es opcional.
+Obligatorios: `schema`, `version`, `generatedAt`, `events` (no vacía) y en cada evento `id` (`[A-Za-z0-9_.:-]`, ≤ 80), `title` (≤ 200), `start` (`AAAA-MM-DD` real). Todo lo demás es opcional.
+
+**`generatedAt` (obligatorio, estricto).** Debe existir, ser texto no vacío y tener exactamente la forma ISO 8601 en UTC `AAAA-MM-DDTHH:mm:ssZ`, con milisegundos opcionales de 3 dígitos `AAAA-MM-DDTHH:mm:ss.sssZ`. Ejemplos válidos: `2026-12-16T20:31:37Z`, `2026-12-16T20:31:37.250Z`. Además de la forma se comprueba que fecha y hora existan de verdad (día real del calendario incluido el 29 de febrero bisiesto; hora 00–23, minuto y segundo 00–59); no se usa `Date.parse()`, que acepta textos ambiguos. Se rechazan, entre otros: campo ausente, `null`, texto vacío, `2026-12-16`, `2026-12-16 20:31:37`, `2026-12-16T20:31:37` (sin zona), `+00:00` en lugar de `Z`, `16/12/2026`, `2026-02-30T20:31:37Z`, `2026-12-16T25:30:00Z`, `24:00:00`, espacios sobrantes y valores que no son texto.
+
+*Por qué es obligatorio:* es lo único que permite saber si una respuesta es más antigua que la copia guardada. Si fuera opcional, un servidor o caché intermedio con una respuesta vieja **sin** esa fecha saltaría la comprobación y pisaría una copia reciente. Un `generatedAt` inválido rechaza **todo** el documento (no se aceptan eventos sueltos). No hay migración de esquema: sigue siendo `unphu-calendar/1`.
 
 Reglas de validación por evento (si falla, se omite **ese** evento y se cuenta; si todos fallan se rechaza el archivo):
 - `end` ≥ `start` (si es igual se ignora).
