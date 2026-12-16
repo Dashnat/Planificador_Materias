@@ -1,0 +1,70 @@
+# Pruebas de la Fase 1: calendario institucional y personal
+
+Resultados **reales** de las ejecuciones hechas sobre esta rama (Chromium con Playwright, sobre `index.html` = `v3.html`, `sw.js` = `plan-v49`). Lo que no se pudo comprobar está al final.
+
+Los scripts están en `docs/pruebas-fase1/` (usan rutas del espacio de trabajo donde se corrieron: hay que ajustarlas para repetirlos).
+
+## Cómo se hicieron
+
+- **Datos plan-v48 reales.** `gen_v48.py` abre la copia de la app **anterior a estos cambios** (plan-v48), crea los datos con su propia interfaz (período, materias, actividades, copia del calendario de la biblioteca, importación de texto) y exporta el respaldo con su botón. Resultado: 123 fechas personales, 1 período, 2 materias, 4 actividades, más 3 registros heredados «difíciles» (feriado con nota con comillas y HTML, receso tipo «otro» con rango, evaluación del mes actual). Esos datos y ese respaldo son los que se cargan en la versión nueva.
+- **Fuente institucional simulada.** `test_fase1.py` intercepta una dirección falsa (`https://calendario.test/unphu.json`) y responde JSON válido, roto, HTML, 404, 500, conexión abortada y respuesta lenta. Los eventos de prueba se llaman «… de prueba»; **no son fechas de la UNPHU** y no están en la app. No hay ninguna conexión real.
+- `test_fase1_sw.py` sirve la app por `http://localhost` con service worker real y un JSON local.
+
+## Los 25 escenarios (`test_fase1.py`: 151 comprobaciones, 0 fallos)
+
+| # | Escenario | Resultado |
+|---|---|---|
+| 1 | Instalación nueva sin datos | OK: sin errores, estado vacío igual que antes, sin filtros nuevos |
+| 2 | Abrir con datos plan-v48 | OK: períodos, materias, actividades y `v: 2` idénticos |
+| 3 | Migración de todos los eventos de `S.acad` | OK: 123 de 123, mismos ids/orden/fechas/títulos/tipos/notas; sin campos nuevos |
+| 4 | Crear fecha personal | OK |
+| 5 | Editar fecha personal (y un registro heredado) | OK, conserva el id |
+| 6 | Eliminar fecha personal | OK, las demás intactas |
+| 7 | Importar PDF manual | OK: +32 fechas y 1 período; reimportar fechas que ya existen da «Guardar 0 fechas» |
+| 8 | Importar texto manual | OK: +2 |
+| 9 | Ver evento institucional | OK: detalle de solo lectura con categoría, sección, período, fechas, validación, enlaces (solo los que existen) |
+| 10 | Intentar editar uno institucional | OK: no se abre el formulario, ni desde la lista ni desde la cuadrícula |
+| 11 | Intentar eliminar uno institucional | OK: sin botón; `S.acad` idéntico; nada institucional en los datos personales |
+| 12 | Ambos calendarios juntos | OK: etiquetas U/P en cuadrícula y UNPHU/Personal en lista |
+| 13 | Filtro por fuente y por categoría | OK; el filtro por tipo personal sigue funcionando |
+| 14 | Categorías desconocidas | OK: grupo «Otras» con nombre original; también las 13 categorías oficiales y «sin categoría» |
+| 15 | Evento institucional que suspende clases | OK: `noClass`, rango, Inicio (Hoy), nota del día en el calendario personal |
+| 16 | Pago institucional que no suspende | OK (también categoría desconocida, graduación, admisión y evento sin validar) |
+| 17 | Feriados y vacaciones personales | OK: feriado heredado, «otro» con «Receso/Vacaciones», actividades personales; el horario semanal sigue siendo plantilla |
+| 18 | Asistencia en días sin clases | OK: el feriado institucional y los personales no cuentan; un pago institucional sí es día de clases |
+| 19 | Exportar datos personales | OK: incluye las 123 fechas, no incluye nada institucional, mismas claves que el respaldo plan-v48 |
+| 20 | Restaurar respaldos antiguos | OK: respaldo plan-v48 (reemplazar y combinar sin duplicar) y un respaldo más viejo; la caché institucional no cambia |
+| 21 | Sin dirección configurada | OK: `not_configured`, cero peticiones, sin caché, aviso con enlace oficial |
+| 22 | Fuente inválida | OK: esquema desconocido, sin lista, lista vacía, sin versión, todos inválidos, no-JSON, HTML; eventos parcialmente inválidos (se aceptan los válidos y se cuentan omitidos/duplicados); URL `javascript:`/`http:` descartadas |
+| 23 | Fuente no disponible | OK: conexión abortada, 500, 404 y tiempo agotado (10 s); la app sigue con sus fechas personales |
+| 24 | Última copia sin conexión | OK: con servidor caído y con el navegador sin internet; la copia no se modifica; ante datos inválidos/vacíos/más antiguos/HTML/500 conserva la versión válida; caché dañada se ignora |
+| 25 | Biblioteca institucional | OK: sigue ahí, dice «copia personal», agrega 117 fechas, no duplica, se ven como Personal |
+
+Extras: control de versiones (nuevos / modificados / eliminados), resumen de cambios en pantalla, escape de HTML/`<script>` en títulos y categorías.
+
+## Otras pruebas de esta fase
+
+| Prueba | Resultado |
+|---|---|
+| `test_fase1_sw.py` (SW real, 6 comprobaciones) | OK: el JSON no entra en la caché del SW, un cambio llega en la siguiente carga, con el servidor caído se usa la copia de la app |
+| `test_fase1_vis.py`: 390/768/1024/1440 px con eventos UNPHU | Sin desborde horizontal ni elementos desbordados, sin errores de JS |
+| `test_resp` 390/768/1024/1440 | OK |
+| `test_pwa` (3 corridas) | 8/8 cada una |
+| `test_offline` | OK |
+| `chk.py` | `[]` sin errores de página |
+
+## Regresión (misma batería que plan-v48; mismos conteos)
+
+test_wz 16 · test_wzt 16 · test_hist 7 · test_hist2 11 · test_hist3 6 · test_est 7 · test_idx 13 · test_p4 15 · test_lib 25 · test_lib2 7 · test_sync 7 · test_att 19 · test_v3 65 · test_v3b 40 · test_pen 28 · test_pen2 52 · test_acc 7 · test_feat 16 · test_r2 49 · test_cmp 22 · test_demo 18 · test_demo2 20 · test_theme 18 · test_mob2 12 · test_cr 17 · test_ac 12 · test_scroll 4 · test_scroll2 4 · test_pdf_local 29 · test_tour 39 · test_ui 34 · test_unphu 10. **0 fallos en todas.**
+
+La batería completa se corrió antes del último ajuste (una regla CSS para que los botones «Todas / UNPHU / Personal» no se vean tachados). Después de ese ajuste se repitieron `test_fase1` (151/0), `test_fase1_sw`, `test_fase1_vis`, `chk` y 8 scripts de regresión (`test_ac`, `test_tour`, `test_theme`, `test_demo`, `test_demo2`, `test_v3b`, `test_att`, `test_lib`), todos sin fallos.
+
+Cambio en un test existente: `test_pwa.py` buscaba el texto fijo `plan-v48` para simular un despliegue; ahora toma el número de versión de `sw.js` (la versión pasó a `plan-v49`). No se debilitó ninguna comprobación.
+
+## Qué NO se verificó
+
+- No hay endpoint real: todo el flujo de red se probó con un servidor simulado. No se comprobó CORS de un servicio real.
+- No se probó dentro del sandbox de Claude (artefacto publicado): no se publicó nada.
+- No se probó la app instalada en un teléfono ni el aviso visual «Hay una versión nueva» tras desplegar.
+- No se probó el modo oscuro de las nuevas etiquetas con captura (solo usan colores ya existentes).
+- Una caída real de la nube al escribir (cuota/almacenamiento) no se reprodujo en esta fase.

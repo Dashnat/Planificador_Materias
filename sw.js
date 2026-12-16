@@ -1,6 +1,6 @@
 /* Service worker del Planificador universitario.
    Guarda la app para que abra sin internet. Cambia VERSION al publicar una actualización. */
-const VERSION = 'plan-v48';
+const VERSION = 'plan-v49';
 // 'reload' ignora la caché HTTP del servidor: así una versión nueva nunca guarda archivos viejos.
 // Archivos sin los que la app no abre: si falta alguno, la instalación falla (y se reintenta).
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
@@ -27,6 +27,8 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const mismo = url.origin === self.location.origin;
+  // Datos del calendario institucional (JSON): siempre de la red; la app guarda su propia copia aparte. Nunca se cachean aquí.
+  if ((req.headers.get('accept') || '') === 'application/json') return;
   // Páginas: primero la red (para ver actualizaciones), y si no hay internet, la copia guardada.
   if (req.mode === 'navigate') {
     e.respondWith(
