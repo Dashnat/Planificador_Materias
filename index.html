@@ -434,6 +434,7 @@ legend{font-size:13px;font-weight:600;padding:0 6px}
   <label>Nombre *<input type="text" id="aeName" maxlength="120" autocomplete="off"></label>
   <div class="row"><label>Tipo<select id="aeType"></select></label><label>Fecha *<span class="pickw" data-pick="range" data-title="Fecha" data-ph="Elegir fecha"><input type="hidden" id="aeDate"><input type="hidden" id="aeEnd"><button type="button" class="pick" aria-label="Fecha"></button></span></label></div>
   <label>Nota (opcional)<textarea id="aeNote" maxlength="500"></textarea></label>
+  <p class="hint" id="aeDup" hidden></p>
   <p class="err" id="aeErr" hidden></p>
  </div>
  <div class="dlg-f"><button type="button" class="btn danger sp" id="aeDel" hidden>Eliminar</button><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">Guardar</button></div>
@@ -580,7 +581,7 @@ dialog.nar{width:min(360px,calc(100vw - 24px))}
 .src{display:inline-block;font-weight:600;font-size:10px;line-height:1.4;padding:0 5px;border-radius:5px;margin-right:3px;vertical-align:1px;background:var(--line);color:var(--ink);white-space:nowrap}
 .src.u{background:#1d3f8f;color:#fff}.src.p{background:var(--line);color:var(--ink)}.src.nc{background:#0e8ca8;color:#fff}.src.pend{background:#b45309;color:#fff}
 [data-asrc].chip[aria-pressed=false]{text-decoration:none;opacity:.8}[data-asrc].chip[aria-pressed=true]{font-weight:700;border-color:#1d5fd6;box-shadow:inset 0 0 0 1px #1d5fd6}
-.ae.inst{border-left-style:dashed}.srcrow{margin-bottom:10px}.srcleg{font-size:12.5px;margin:0 0 10px}
+.ae.inst{border-left-style:dashed}.ae[data-dup]{box-shadow:inset 0 -2px 0 -1px var(--muted)}.src.dup{background:transparent;border:1px dashed var(--muted);color:var(--muted);font-weight:500}.dupnote{font-size:13px}.srcrow{margin-bottom:10px}.srcleg{font-size:12.5px;margin:0 0 10px}
 .instnote{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:0 0 12px;padding:8px 12px;border:1px dashed var(--line);border-radius:10px}.instnote a{color:inherit;text-decoration:underline}
 .alist{margin-top:14px}.alist li{display:grid;grid-template-columns:110px 1fr auto;gap:10px;align-items:center;padding:8px 4px;border-top:1px solid var(--line);cursor:pointer;font-size:14px}
 .alist ul{list-style:none;margin:0;padding:0}
@@ -859,24 +860,27 @@ const INST_CACHE_KEY='planificador-universitario:inst-v1';
 const INST_SCHEMA='unphu-calendar/1';
 const INST_MAX_BYTES=2e6,INST_MAX_EVENTS=5000,INST_TIMEOUT=10000;
 const _inA=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
-/* Categorías conocidas: [clave, nombre, patrón, tipo de color de la app]. Cualquier otra va al grupo «Otras» con su nombre original. */
+/* Categorías conocidas: [clave, nombre, patrón, color propio]. Cada categoría oficial tiene su color (separación mínima ΔE≈28 entre todas, incluida «Otras»).
+   Cualquier otra categoría va al grupo «Otras» y conserva su nombre original en cada evento. */
 const INST_CATS=[
- ['validacion','Validación de carga horaria',/validacion|carga horaria/,'inscripcion'],
- ['reingreso','Reingreso y cambio de carrera',/reingreso|cambio de carrera/,'inscripcion'],
- ['virtual','UNPHU Virtual',/virtual/,'clases'],
- ['retiro','Retiro de asignaturas',/retiro/,'retiro'],
- ['actas','Actas de notas',/acta/,'fin'],
- ['graduaciones','Graduaciones',/graduacion/,'graduacion'],
- ['matriculacion','Matriculación',/matricul/,'inscripcion'],
- ['admisiones','Admisiones',/admision/,'inscripcion'],
- ['acogida','Acogida',/acogida/,'inscripcion'],
- ['docencia','Docencia',/docencia/,'clases'],
- ['evaluaciones','Evaluaciones',/evaluacion/,'evaluacion'],
- ['pagos','Pagos',/\bpagos?\b/,'pago'],
- ['vacaciones','Vacaciones',/vacacion|receso|asueto|feriado/,'feriado']
+ ['validacion','Validación de carga horaria',/validacion|carga horaria/,'#a12855'],
+ ['reingreso','Reingreso y cambio de carrera',/reingreso|cambio de carrera/,'#1ec962'],
+ ['virtual','UNPHU Virtual',/virtual/,'#a26836'],
+ ['retiro','Retiro de asignaturas',/retiro/,'#a61e1e'],
+ ['actas','Actas de notas',/acta/,'#78bf23'],
+ ['graduaciones','Graduaciones',/graduacion/,'#9c36b5'],
+ ['matriculacion','Matriculación',/matricul/,'#779227'],
+ ['admisiones','Admisiones',/admision/,'#1d5fd6'],
+ ['acogida','Acogida',/acogida/,'#5f27ce'],
+ ['docencia','Docencia',/docencia/,'#2199cb'],
+ ['evaluaciones','Evaluaciones',/evaluacion/,'#f06418'],
+ ['pagos','Pagos',/\bpagos?\b/,'#d9a400'],
+ ['vacaciones','Vacaciones',/vacacion|receso|asueto|feriado/,'#0ca678']
 ];
-const INST_OTRAS=['otras','Otras','otro'];
-function instCat(cat){const t=_inA(cat);const c=INST_CATS.find(x=>x[2].test(t));return c?{key:c[0],label:c[1],type:c[3]}:{key:INST_OTRAS[0],label:INST_OTRAS[1],type:INST_OTRAS[2]}}
+const INST_OTRAS=['otras','Otras','#868e96'];
+function instCat(cat){const t=_inA(cat);const c=INST_CATS.find(x=>x[2].test(t));return c?{key:c[0],label:c[1],color:c[3]}:{key:INST_OTRAS[0],label:INST_OTRAS[1],color:INST_OTRAS[2]}}
+/* texto legible sobre un color de fondo (blanco u oscuro según contraste) */
+const onColor=c=>{const v=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4));const L=.2126*v[0]+.7152*v[1]+.0722*v[2];return 1.05/(L+.05)>=4.5?'#fff':'#14181f'};
 const _instStr=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,n):'';
 const _instUrl=v=>{const s=_instStr(v,500);return /^https:\/\/[^\s]+$/i.test(s)?s:''};
 const _instDate=v=>typeof v==='string'&&pd(v)?v:'';
@@ -910,7 +914,7 @@ function instValidate(raw){
   if(keys.has(k)){dups.push({id,reason:'mismo evento con otro id'});return}
   ids.add(id);keys.add(k);
   const c=instCat(category),yr=Number.isInteger(e.year)&&e.year>=1990&&e.year<=2100?e.year:+start.slice(0,4);
-  events.push({id,title,category,catKey:c.key,catLabel:c.label,type:c.type,section:_instStr(e.section,160),period:_instStr(e.period,120),start,end,year:yr,
+  events.push({id,title,category,catKey:c.key,catLabel:c.label,color:c.color,section:_instStr(e.section,160),period:_instStr(e.period,120),start,end,year:yr,
    sourceUrl:_instUrl(e.sourceUrl),pdfUrl:_instUrl(e.pdfUrl),extractedAt:_instDate(e.extractedAt),publishedAt:_instDate(e.publishedAt),
    status:e.status==='validated'?'validated':'pending',affectsClasses:e.affectsClasses===true});
  });
@@ -927,7 +931,7 @@ function instDiff(a,b){
  return d;
 }
 const INST={
- st:'not_configured',cur:null,meta:null,fetchedAt:'',err:null,diff:null,busy:false,tried:false,skipped:0,dups:0,
+ st:'not_configured',cur:null,meta:null,fetchedAt:'',err:null,diff:null,busy:false,tried:false,manual:false,skipped:0,dups:0,
  url(){try{const c=window.PLANIFICADOR_CONFIG,u=c&&typeof c.calendarioInstitucionalUrl==='string'?c.calendarioInstitucionalUrl:INST_URL_DEFAULT;return /^https:\/\/[^\s]+$/i.test(u)||/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(u)?u:''}catch(e){return ''}},
  events(){return this.cur?this.cur.events:[]},
  /* Eventos que cubren el día s. */
@@ -948,11 +952,12 @@ const INST={
  },
  saveCache(payload){try{localStorage.setItem(INST_CACHE_KEY,JSON.stringify({v:1,url:this.url(),fetchedAt:this.fetchedAt,payload}));return true}catch(e){return false}},
  /* Descarga, valida y, solo si todo está bien, reemplaza la copia. Ante cualquier fallo se conserva la última versión válida. */
- async refresh(){
+ async refresh(manual){
   const u=this.url();
   if(!u){this.st='not_configured';this.cur=null;return this.st}
   if(this.busy)return this.st;
-  this.busy=true;const before=this.st;this.st='loading';this.err=null;instPaint();
+  this.busy=true;const before=this.st,n0=this.events().length;this.st='loading';this.err=null;this.manual=!!manual;if(manual)instPaint(true);
+  let chg=false;
   try{
    if(typeof navigator!=='undefined'&&navigator.onLine===false)throw {kind:'offline',msg:'Sin conexión a internet.'};
    const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),INST_TIMEOUT);let r;
@@ -967,16 +972,20 @@ const INST={
    if(this.cur&&this.meta&&this.meta.generatedAt&&v.meta.generatedAt&&v.meta.generatedAt<this.meta.generatedAt)throw {kind:'stale',msg:'La versión recibida es más antigua que la guardada.'};
    this.diff=instDiff(this.cur?this.cur.events:[],v.events);
    this.cur=v;this.meta=v.meta;this.skipped=v.skipped.length;this.dups=v.dups.length;
+   chg=!!(this.diff.nuevos.length||this.diff.modificados.length||this.diff.eliminados.length);
    this.fetchedAt=new Date().toISOString();this.saveCache(raw);this.st='ok';
   }catch(e){
    this.err={kind:e&&e.kind||'network',msg:e&&e.msg||'No se pudo actualizar.'};
    this.st=this.cur?'cached':'error';
   }
-  this.busy=false;this.tried=true;instPaint();return this.st;
+  this.busy=false;this.tried=true;
+  /* Silencioso: nunca hay avisos ni cuadros. Se vuelve a dibujar solo si cambió algo visible (o lo pidió la persona). */
+  instPaint(!!manual||chg||this.events().length!==n0);return this.st;
  },
  report(){return {estado:this.st,url:this.url()||null,version:this.meta?this.meta.version:null,eventos:this.events().length,diff:this.diff,error:this.err,omitidos:this.skipped,duplicados:this.dups,actualizado:this.fetchedAt||null,intentado:this.tried}}
 };
-function instPaint(){try{if(typeof render==='function'&&typeof S==='object'&&S)render()}catch(e){}}
+function instPaint(full){try{if(typeof S!=='object'||!S)return;if(full&&typeof render==='function'){render();return}
+ const n=document.querySelector('#v-calendario .instnote');if(n&&typeof instNote==='function')n.outerHTML=instNote()}catch(e){}}
 INST.loadCache();
 window.__inst=INST;
 const acadOff=a=>a.type==='feriado'||a.type==='vacaciones'||(a.type==='otro'&&/vacacion|receso|asueto/.test(noAcc(String(a.title||'').toLowerCase())));
@@ -1877,17 +1886,27 @@ const ACT={inicio:['Inicio de clases','#0f9d6b'],fin:['Fin de clases','#4f5d75']
 $('aeType').innerHTML=Object.entries(ACT).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 cal.mode='personal';
 const acHidden=()=>new Set(S.settings.acHide||[]);
-const acSrc=()=>{const v=S.settings.acSrc;return v==='unphu'||v==='personal'?v:'all'};
-const instAd=e=>({id:e.id,title:e.title,type:e.type,date:e.start,endDate:e.end,note:'',inst:true,e});
+const acSrc=()=>{const v=S.settings.acSrc;/* sin eventos UNPHU no hay selector de fuente: se ignora un filtro guardado para no esconder las fechas personales */return INST.events().length&&(v==='unphu'||v==='personal')?v:'all'};
+const instAd=e=>({id:e.id,title:e.title,type:'otro',color:e.color,date:e.start,endDate:e.end,note:'',inst:true,e});
 const instVis=()=>{if(acSrc()==='personal')return [];const hh=new Set(S.settings.acHideInst||[]);return INST.events().filter(e=>!hh.has(e.catKey)).map(instAd)};
 const acOn=s=>{const h=acHidden();const p=acSrc()==='unphu'?[]:S.acad.filter(a=>!h.has(a.type)&&a.date<=s&&s<=(a.endDate||a.date));return p.concat(instVis().filter(a=>a.date<=s&&s<=(a.endDate||a.date)))};
-const acBtn=(a,s,mix)=>{const c=ACT[a.type][1],pre=a.endDate&&diff(a.date,a.endDate)>14?(s===a.date?'▶ ':'■ '):'';
+/* Posible coincidencia: mismo título (sin tildes ni mayúsculas) y misma fecha de inicio. Solo se señala; no se fusiona ni se cambia nada. */
+const _dk=t=>_inA(t).replace(/[^a-z0-9]+/g,' ').trim();
+let DUP={p:new Map(),i:new Map()};
+function dupBuild(){
+ const m=new Map();INST.events().forEach(e=>{const k=_dk(e.title)+'|'+e.start;(m.get(k)||m.set(k,[]).get(k)).push(e)});
+ DUP={p:new Map(),i:new Map()};
+ if(!m.size)return;
+ S.acad.forEach(a=>{const es=m.get(_dk(a.title)+'|'+a.date);if(!es)return;DUP.p.set(a.id,es.map(e=>e.title));es.forEach(e=>(DUP.i.get(e.id)||DUP.i.set(e.id,[]).get(e.id)).push(a.title))});
+}
+const dupTag=(a,txt)=>{const l=(a.inst?DUP.i:DUP.p).get(a.id);return l?` <span class="src dup" title="${esc(txt+' «'+l[0]+'»'+(l.length>1?' y '+(l.length-1)+' más':''))}">Posible coincidencia</span>`:''};
+const acBtn=(a,s,mix)=>{const c=a.color||ACT[a.type][1],pre=a.endDate&&diff(a.date,a.endDate)>14?(s===a.date?'▶ ':'■ '):'';
  const lab=a.inst?'<b class="src u" title="UNPHU">U</b>':(mix?'<b class="src p" title="Personal">P</b>':'');
- return `<button type="button" class="ae${a.inst?' inst':''}" ${a.inst?'data-ie':'data-ae'}="${esc(a.id)}"${a.inst?` aria-label="UNPHU: ${esc(a.title)}"`:''} style="border-color:${c};background:${tint(c,.14)}">${lab}${pre}${esc(a.title)}</button>`};
-const acItem=a=>{const c=ACT[a.type][1];
+ return `<button type="button" class="ae${a.inst?' inst':''}" ${a.inst?'data-ie':'data-ae'}="${esc(a.id)}"${a.inst?` aria-label="UNPHU: ${esc(a.title)}${a.e.category?' ('+esc(a.e.category)+')':''}" title="${esc(a.e.category||'Sin categoría')}"`:''}${(a.inst?DUP.i:DUP.p).has(a.id)?' data-dup="1"':''} style="border-color:${c};background:${tint(c,.14)}">${lab}${pre}${esc(a.title)}</button>`};
+const acItem=a=>{const c=a.color||ACT[a.type][1];
  if(a.inst){const e=a.e,sub=[e.section,e.period].filter(Boolean).join(' · ');
-  return `<li data-ie="${esc(a.id)}"><span class="muted">${esc(acRange(a))}</span><span><b>${esc(a.title)}</b> <span class="src u">UNPHU</span>${e.affectsClasses&&e.status==='validated'?' <span class="src nc">Sin clases</span>':''}${e.status!=='validated'?' <span class="src pend">Sin validar</span>':''}${sub?'<br><span class="muted" style="font-size:13px">'+esc(sub)+'</span>':''}</span><span class="tg" style="background:${c}">${esc(e.category||'Sin categoría')}</span></li>`}
- return `<li data-ae="${esc(a.id)}"><span class="muted">${esc(acRange(a))}</span><span><b>${esc(a.title)}</b> <span class="src p">Personal</span>${a.note?'<br><span class="muted" style="font-size:13px">'+esc(a.note)+'</span>':''}</span><span class="tg" style="background:${c}">${ACT[a.type][0]}</span></li>`};
+  return `<li data-ie="${esc(a.id)}"><span class="muted">${esc(acRange(a))}</span><span><b>${esc(a.title)}</b> <span class="src u">UNPHU</span>${dupTag(a,'Posible coincidencia con tu fecha personal')}${e.affectsClasses&&e.status==='validated'?' <span class="src nc">Sin clases</span>':''}${e.status!=='validated'?' <span class="src pend">Sin validar</span>':''}${sub?'<br><span class="muted" style="font-size:13px">'+esc(sub)+'</span>':''}</span><span class="tg" style="background:${c};color:${onColor(c)}">${esc(e.category||'Sin categoría')}</span></li>`}
+ return `<li data-ae="${esc(a.id)}"><span class="muted">${esc(acRange(a))}</span><span><b>${esc(a.title)}</b> <span class="src p">Personal</span>${dupTag(a,'Posible coincidencia con la fecha de UNPHU')}${a.note?'<br><span class="muted" style="font-size:13px">'+esc(a.note)+'</span>':''}</span><span class="tg" style="background:${c}">${ACT[a.type][0]}</span></li>`};
 /* Aviso del estado del calendario institucional */
 function instNote(){
  const lk=`<a href="${INST_OFICIAL}" target="_blank" rel="noopener noreferrer">calendario oficial de la UNPHU</a>`,s=INST.st,m=INST.meta,fd=INST.fetchedAt?medDate(INST.fetchedAt.slice(0,10)):'';
@@ -1896,7 +1915,7 @@ function instNote(){
  if(s==='not_configured')t=`El calendario institucional todavía no está conectado a esta app. Consulta el ${lk} y agrega tus fechas con «Importar calendario» o una por una.`;
  else if(s==='loading')t='Actualizando el calendario de la UNPHU…';
  else if(s==='idle'){t=`Calendario de la UNPHU sin cargar todavía. Verifica siempre en el ${lk}.`;b=btn('Cargar')}
- else if(s==='ok'){const d=INST.diff,ch=d&&(d.nuevos.length||d.modificados.length||d.eliminados.length)?` Cambios: ${d.nuevos.length} nuevas, ${d.modificados.length} modificadas, ${d.eliminados.length} eliminadas.`:'';t=`Calendario UNPHU versión ${esc(m.version)}: ${pl(INST.events().length,'fecha','fechas')}, actualizado el ${fd}.${ch} Verifica siempre en el ${lk}.`;b=btn('Actualizar')}
+ else if(s==='ok'){const d=INST.manual&&INST.diff,ch=d&&(d.nuevos.length||d.modificados.length||d.eliminados.length)?` Cambios: ${d.nuevos.length} nuevas, ${d.modificados.length} modificadas, ${d.eliminados.length} eliminadas.`:'';t=`Calendario UNPHU versión ${esc(m.version)}: ${pl(INST.events().length,'fecha','fechas')}, actualizado el ${fd}.${ch} Verifica siempre en el ${lk}.`;b=btn('Actualizar')}
  else if(s==='cached'){t=`Mostrando la última copia guardada del calendario UNPHU (versión ${esc(m.version)}${fd?', '+fd:''}).${INST.err?' No se pudo actualizar: '+esc(INST.err.msg):''} Verifica en el ${lk}.`;b=btn('Reintentar')}
  else{t=`No se pudo cargar el calendario de la UNPHU${INST.err?': '+esc(INST.err.msg):'.'} Tus fechas personales no se ven afectadas. Consulta el ${lk}.`;b=btn('Reintentar')}
  return `<div class="instnote" role="status"><span>${t}</span>${b}</div>`;
@@ -1904,7 +1923,7 @@ function instNote(){
 function openIe(id){
  const e=INST.events().find(x=>x.id===id);if(!e)return;
  const L=(k,v)=>v===''||v==null?'':`<li><b>${k}:</b> ${esc(v)}</li>`,a=(u,t)=>u?`<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t}</a></li>`:'';
- msg(e.title,`<p class="muted" style="margin-top:0">Fecha institucional de la UNPHU. Es solo de lectura: se actualiza desde la fuente y no se edita ni se elimina aquí.</p><ul class="hl">${L('Categoría',e.category||'Sin categoría')}${e.catKey==='otras'?L('Grupo','Otras'):''}${L('Sección del documento',e.section)}${L('Período académico',e.period)}${L('Fecha',acRange({date:e.start,endDate:e.end}))}${L('Año',e.year)}${L('Suspende clases',e.affectsClasses?'Sí':'No')}${L('Validación',e.status==='validated'?'Validado':'Sin validar')}${L('Extraído el',e.extractedAt?medDate(e.extractedAt):'')}${L('Publicado el',e.publishedAt?medDate(e.publishedAt):'')}</ul><ul class="hl">${a(e.sourceUrl,'Abrir la fuente oficial')}${a(e.pdfUrl,'Abrir el PDF original')}${a(INST_OFICIAL,'Calendario oficial de la UNPHU')}</ul>`,[{t:'Cerrar',pri:true}]);
+ msg(e.title,`<p class="muted" style="margin-top:0">Fecha institucional de la UNPHU. Es solo de lectura: se actualiza desde la fuente y no se edita ni se elimina aquí.</p>${(()=>{dupBuild();const l=DUP.i.get(e.id);return l?`<p class="muted dupnote">Posible coincidencia con tu fecha personal «${esc(l[0])}»${l.length>1?' y '+(l.length-1)+' más':''}. Se conservan ambas; no se fusionan.</p>`:''})()}<ul class="hl">${L('Categoría',e.category||'Sin categoría')}${e.catKey==='otras'?L('Grupo','Otras'):''}${L('Sección del documento',e.section)}${L('Período académico',e.period)}${L('Fecha',acRange({date:e.start,endDate:e.end}))}${L('Año',e.year)}${L('Suspende clases',e.affectsClasses?'Sí':'No')}${L('Validación',e.status==='validated'?'Validado':'Sin validar')}${L('Extraído el',e.extractedAt?medDate(e.extractedAt):'')}${L('Publicado el',e.publishedAt?medDate(e.publishedAt):'')}</ul><ul class="hl">${a(e.sourceUrl,'Abrir la fuente oficial')}${a(e.pdfUrl,'Abrir el PDF original')}${a(INST_OFICIAL,'Calendario oficial de la UNPHU')}</ul>`,[{t:'Cerrar',pri:true}]);
 }
 const acRange=a=>a.endDate&&a.endDate!==a.date?medDate(a.date)+' – '+medDate(a.endDate):medDate(a.date);
 const modeBar=()=>`<div class="modebar"><div class="seg" role="group" aria-label="Tipo de calendario"><button data-mode="personal" aria-pressed="${cal.mode==='personal'}">Calendario personal</button><button data-mode="acad" aria-pressed="${cal.mode==='acad'}">Calendario académico</button></div></div>`;
@@ -1912,12 +1931,13 @@ const _calP=VIEWS.calendario;
 VIEWS.calendario=()=>{
  if(cal.mode!=='acad'){_calP();$('v-calendario').insertAdjacentHTML('afterbegin',modeBar());return}
  if(!cal.date)cal.date=todayS();
+ dupBuild();
  const d=pd(cal.date),y=d.getFullYear(),m=d.getMonth(),t=todayS(),hid=acHidden(),mix=INST.events().length>0;
  let h=modeBar()+`<div class="calbar"><button class="btn ib" data-an="-1" aria-label="Mes anterior">‹</button><button class="btn" data-an="0">Hoy</button><button class="btn ib" data-an="1" aria-label="Mes siguiente">›</button><span class="caltitle">${cap(MONTHS[m])} ${y}</span><div class="jump"><button class="btn" data-aimp>Importar calendario</button><button class="btn pri" data-aadd>Agregar fecha</button></div></div>`;
  h+=`<div class="chips" style="margin-bottom:12px">${Object.entries(ACT).map(([k,v])=>`<button type="button" class="chip" data-af="${k}" aria-pressed="${!hid.has(k)}"><i style="background:${v[1]}"></i>${v[0]}</button>`).join('')}</div>`;
  if(mix){const sr=acSrc(),ih=new Set(S.settings.acHideInst||[]),ks=[];INST_CATS.map(c=>[c[0],c[1]]).concat([[INST_OTRAS[0],INST_OTRAS[1]]]).forEach(([k,n])=>{if(INST.events().some(e=>e.catKey===k))ks.push([k,n])});
   h+=`<div class="chips srcrow" role="group" aria-label="Fuente de las fechas">${[['all','Todas'],['unphu','UNPHU'],['personal','Personal']].map(([k,n])=>`<button type="button" class="chip" data-asrc="${k}" aria-pressed="${sr===k}">${n}</button>`).join('')}</div>`;
-  if(sr!=='personal')h+=`<div class="chips srcrow" role="group" aria-label="Categorías de la UNPHU"><span class="muted" style="font-size:12.5px;align-self:center">Categorías UNPHU:</span>${ks.map(([k,n])=>`<button type="button" class="chip" data-aic="${k}" aria-pressed="${!ih.has(k)}">${esc(n)}</button>`).join('')}</div>`;
+  if(sr!=='personal')h+=`<div class="chips srcrow" role="group" aria-label="Categorías de la UNPHU"><span class="muted" style="font-size:12.5px;align-self:center">Categorías UNPHU:</span>${ks.map(([k,n])=>`<button type="button" class="chip" data-aic="${k}" aria-pressed="${!ih.has(k)}"><i style="background:${(INST_CATS.find(c=>c[0]===k)||[0,0,0,INST_OTRAS[2]])[3]}"></i>${esc(n)}</button>`).join('')}</div>`;
   h+=`<p class="muted srcleg"><b class="src u">U</b> UNPHU (solo lectura) · <b class="src p">P</b> Personal (puedes editarla)</p>`}
  h+=instNote();
  if(!S.acad.length&&!INST.events().length)h+=`<div class="card empty" data-ui="1" style="margin-bottom:12px">${ill('cal')}<b>Aún no hay fechas académicas.</b><p class="muted" style="margin:4px 0 0">Importa el calendario académico de la UNPHU (PDF o texto copiado de su página) o agrégalas una por una: inicio y fin de cada período, acumulados, evaluaciones y pagos.</p></div>`;
@@ -1940,7 +1960,7 @@ $('v-calendario').addEventListener('click',e=>{
  if(D.af){const h=acHidden();h.has(D.af)?h.delete(D.af):h.add(D.af);S.settings.acHide=[...h];persist();render();return}
  if(D.asrc){S.settings.acSrc=D.asrc==='all'?'':D.asrc;persist();render();return}
  if(D.aic){const hh=new Set(S.settings.acHideInst||[]);hh.has(D.aic)?hh.delete(D.aic):hh.add(D.aic);S.settings.acHideInst=[...hh];persist();render();return}
- if(D.iref!=null){e.stopPropagation();INST.refresh();return}
+ if(D.iref!=null){e.stopPropagation();INST.refresh(true);return}
  if(D.ie){e.stopPropagation();openIe(D.ie);return}
  if(D.ae){e.stopPropagation();const a=S.acad.find(a=>a.id===D.ae);if(a)openAe(a);return}
  if(D.aimp!=null){openAi();return}
@@ -1953,6 +1973,7 @@ function openAe(a,pre){
  $('aeTitle').textContent=a?'Editar fecha académica':'Nueva fecha académica';
  $('aeName').value=a?a.title:'';$('aeType').value=a?a.type:'evaluacion';$('aeNote').value=a?a.note||'':'';
  setP('aeDate',a?a.date:(pre&&pre.date)||todayS());setP('aeEnd',a?a.endDate||'':'');
+ dupBuild();const dl=a&&DUP.p.get(a.id);$('aeDup').hidden=!dl;if(dl)$('aeDup').textContent='Posible coincidencia con la fecha de UNPHU «'+dl[0]+'»'+(dl.length>1?' y '+(dl.length-1)+' más':'')+'. Se conservan ambas; no se fusionan.';
  $('aeDel').hidden=!a;$('aeErr').hidden=true;$('dAe').showModal();$('aeName').focus();
 }
 $('aeForm').onsubmit=e=>{

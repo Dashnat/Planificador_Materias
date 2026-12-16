@@ -32,6 +32,8 @@ Código: sección «Calendario institucional UNPHU» de `index.html` (justo ante
 - **Sin dirección → `not_configured`.** No hay petición de red, no se crea caché y no se muestra ninguna fecha oficial. La pantalla lo dice y enlaza el calendario oficial. No se simula ninguna conexión.
 - **Estados:** `not_configured`, `idle` (configurado, aún sin cargar), `loading`, `ok` (recién descargado), `cached` (usa la última copia válida; hubo un fallo o aún no se reintenta), `error` (sin copia válida y sin poder cargar).
 - **Cuándo consulta:** una vez al abrir la app (~0,7 s), al volver la conexión (`online`) y con el botón «Actualizar / Reintentar».
+- **Actualización silenciosa.** La consulta automática nunca muestra avisos: ni toast, ni cuadro de diálogo, ni `Notification` (la app no usa la API de notificaciones ni pide permiso). Si no cambió nada, no se redibuja nada; si hubo cambios, la vista se actualiza sola; si falla, se conserva la copia y no se avisa. El resumen «Cambios: N nuevas, N modificadas, N eliminadas» solo aparece, dentro de la nota del calendario, cuando la persona pulsa «Actualizar». El código del proveedor no llama a `toast`, `msg` ni `alert`.
+- **Sin conexión.** La copia guardada se lee de forma síncrona al arrancar (antes de dibujar), así que los eventos se ven desde el primer cuadro, con cualquier filtro de fuente (incluido «UNPHU»), y no desaparecen cuando el intento de red falla. Si el filtro guardado era «UNPHU» o «Personal» pero ya no hay datos institucionales, el filtro se ignora para no esconder las fechas personales.
 - **Petición:** `fetch(url, {cache:'no-store', credentials:'omit', headers:{Accept:'application/json'}})`, tiempo máximo 10 s, tamaño máximo 2 MB, máximo 5000 eventos. El servicio debe permitir CORS (`Access-Control-Allow-Origin`).
 - **Service worker:** `sw.js` (plan-v49) deja pasar sin cachear toda petición con `Accept: application/json`, así el JSON nunca queda en la caché del SW y siempre llega fresco de la red. La copia offline es la de la app (clave aparte).
 - **Conservar la última versión válida.** Ante cualquier fallo (sin conexión, tiempo agotado, HTTP ≠ 200, JSON roto, esquema inválido, lista vacía, versión más antigua que la guardada) la copia actual no se toca.
@@ -84,6 +86,18 @@ Reglas de validación por evento (si falla, se omite **ese** evento y se cuenta;
 
 Se conserva siempre el título y la categoría **originales**. Además, cada evento se agrupa en una clave normalizada para filtrar:
 
+Cada categoría oficial tiene **su propio color** (filtro, etiqueta, cuadrícula), con distancia de color mínima ≈ 28 (ΔE) entre las 14, y ≈ 39 entre admisiones, graduaciones, pagos y vacaciones. El texto de la etiqueta cambia a blanco u oscuro para mantener contraste ≥ 4.5. Los colores de los tipos personales no cambian.
+
+| Categoría | Color | Categoría | Color |
+|---|---|---|---|
+| Admisiones | `#1d5fd6` | Retiro de asignaturas | `#a61e1e` |
+| Acogida | `#5f27ce` | Actas de notas | `#78bf23` |
+| Reingreso y cambio de carrera | `#1ec962` | Evaluaciones | `#f06418` |
+| Validación de carga horaria | `#a12855` | Pagos | `#d9a400` |
+| Matriculación | `#779227` | Vacaciones | `#0ca678` |
+| Docencia | `#2199cb` | Graduaciones | `#9c36b5` |
+| UNPHU Virtual | `#a26836` | Otras (cualquier categoría desconocida) | `#868e96` |
+
 Admisiones · Acogida · Reingreso y cambio de carrera · Validación de carga horaria · Matriculación · Docencia · UNPHU Virtual · Retiro de asignaturas · Actas de notas · Evaluaciones · Pagos · Vacaciones · Graduaciones (incluye «Graduaciones Extraordinarias» u otras variantes, que mantienen su nombre original).
 
 Cualquier otra categoría —o un evento sin categoría— va al grupo **«Otras»**, que nunca se oculta por defecto y muestra el nombre original en cada evento. **Para agregar una categoría nueva no hay que cambiar el esquema:** basta enviarla como texto en `category`. Si se quiere un filtro propio, se agrega una línea a `INST_CATS` (clave, nombre, patrón, color) en `index.html`.
@@ -96,6 +110,10 @@ El proveedor solo necesita **una URL estable que devuelva el JSON de arriba**. S
 3. Un proceso aparte que extraiga el PDF oficial, lo revise y publique el JSON (esa extracción automática **no** está implementada aquí).
 
 Pasos: publicar el JSON → poner la URL en `INST_URL_DEFAULT` → publicar la app. Sin cuentas, sin backend en la app y sin cambiar el calendario personal.
+
+## 5b. Posibles coincidencias (sin fusionar)
+
+Si un evento institucional tiene el **mismo título** (sin distinguir mayúsculas, tildes ni puntuación) y la **misma fecha de inicio** que una fecha personal, ambos muestran una marca discreta «Posible coincidencia» (texto pequeño, borde punteado, con una explicación al pasar el cursor); en la cuadrícula la fecha lleva un subrayado fino. El detalle institucional y el formulario de la fecha personal lo explican. **No se elimina, modifica ni fusiona nada**; ambos registros se conservan. Si la persona cambia el título o la fecha de su evento, la marca desaparece. Sin datos institucionales no hay marcas.
 
 ## 6. `LIB_DATA.calendars`
 

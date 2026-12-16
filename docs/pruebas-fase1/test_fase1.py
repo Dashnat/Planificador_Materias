@@ -34,9 +34,11 @@ class Srv:
             body='<html>hola</html>' if m=='html' else '{oops' if m=='badjson' else json.dumps(s.payload)
             await route.fulfill(status=200,body=body,content_type='application/json',headers=CORS)
         except Exception: pass
-async def mk(b,cfg=False,state=None,srv=None,w=1200):
+async def mk(b,cfg=False,state=None,srv=None,w=1200,init=None,offline=False):
     ctx=await b.new_context(viewport={'width':w,'height':900},accept_downloads=True)
     if cfg: await ctx.add_init_script("window.PLANIFICADOR_CONFIG={calendarioInstitucionalUrl:'%s'}"%CFG)
+    if init: await ctx.add_init_script(init)
+    if offline: await ctx.set_offline(True)
     pg=await ctx.new_page(); pg.errs=[]; pg.reqs=[]
     pg.on('pageerror',lambda e:pg.errs.append(str(e))); pg.on('console',lambda m:m.type=='error' and 'Failed to load resource' not in m.text and pg.errs.append(m.text))
     pg.on('request',lambda r:'calendario.test' in r.url and pg.reqs.append(r.url))

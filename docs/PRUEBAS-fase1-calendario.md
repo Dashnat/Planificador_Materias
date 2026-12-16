@@ -42,6 +42,15 @@ Los scripts están en `docs/pruebas-fase1/` (usan rutas del espacio de trabajo d
 
 Extras: control de versiones (nuevos / modificados / eliminados), resumen de cambios en pantalla, escape de HTML/`<script>` en títulos y categorías.
 
+## Ajustes de cierre (`test_fase1_ajustes.py`: 52 comprobaciones, 0 fallos)
+
+1. **Sin conexión + filtro UNPHU:** con la copia guardada y el navegador sin internet (recargando, y abriendo la app desde cero sin red) los 7 eventos se ven antes y después del intento de red, con los tres filtros de fuente; el detalle abre; siguen suspendiendo clases; la copia guardada no cambia; no aparecen avisos. Un filtro «UNPHU» guardado sin datos institucionales (sin fuente o con la fuente caída) ya no esconde las fechas personales.
+2. **Coincidencias:** marca en ambos lados con mayúsculas/tildes/espacios distintos; sin marca si cambia la fecha o el título; ambos registros intactos (comparación byte a byte de `S.acad`); aviso en el detalle institucional y en el formulario personal; desaparece al editar el título; también con una fecha de la biblioteca importada con plan-v48.
+3. **Colores:** 14 filtros con color distinto (mínimo ΔE 28,3); admisiones/graduaciones/pagos/vacaciones ≥ 39,5; la etiqueta coincide con el filtro y con la cuadrícula; contraste de texto ≥ 4,5; nombre original conservado («Graduaciones Extraordinarias» usa el color de Graduaciones); «Otras» en gris; colores personales sin cambio.
+4. **Silencio:** con un espía sobre toast, diálogos y `Notification`, la actualización automática con cambios (1 nuevo, 1 modificado, 1 eliminado), sin cambios, con fallo de red y la del arranque generan 0 avisos; sin cambios no se redibuja la vista; el resumen de cambios solo aparece tras pulsar «Actualizar».
+
+Esta prueba detectó y se corrigieron dos errores propios: el punto de color del filtro «Otras» salía sin color, y el filtro «UNPHU» guardado podía esconder lo personal cuando desaparecían los datos institucionales.
+
 ## Otras pruebas de esta fase
 
 | Prueba | Resultado |
@@ -57,7 +66,7 @@ Extras: control de versiones (nuevos / modificados / eliminados), resumen de cam
 
 test_wz 16 · test_wzt 16 · test_hist 7 · test_hist2 11 · test_hist3 6 · test_est 7 · test_idx 13 · test_p4 15 · test_lib 25 · test_lib2 7 · test_sync 7 · test_att 19 · test_v3 65 · test_v3b 40 · test_pen 28 · test_pen2 52 · test_acc 7 · test_feat 16 · test_r2 49 · test_cmp 22 · test_demo 18 · test_demo2 20 · test_theme 18 · test_mob2 12 · test_cr 17 · test_ac 12 · test_scroll 4 · test_scroll2 4 · test_pdf_local 29 · test_tour 39 · test_ui 34 · test_unphu 10. **0 fallos en todas.**
 
-La batería completa se corrió antes del último ajuste (una regla CSS para que los botones «Todas / UNPHU / Personal» no se vean tachados). Después de ese ajuste se repitieron `test_fase1` (151/0), `test_fase1_sw`, `test_fase1_vis`, `chk` y 8 scripts de regresión (`test_ac`, `test_tour`, `test_theme`, `test_demo`, `test_demo2`, `test_v3b`, `test_att`, `test_lib`), todos sin fallos.
+Esta batería completa se volvió a correr sobre el código final (después de los ajustes de cierre), junto con `test_fase1` (151/0), `test_fase1_ajustes` (52/0), `test_fase1_sw` (6/6), `test_fase1_vis`, `test_resp`, `test_pwa` (8/8) y `chk.py` (`[]`).
 
 Cambio en un test existente: `test_pwa.py` buscaba el texto fijo `plan-v48` para simular un despliegue; ahora toma el número de versión de `sw.js` (la versión pasó a `plan-v49`). No se debilitó ninguna comprobación.
 
