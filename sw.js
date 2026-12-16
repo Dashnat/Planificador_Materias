@@ -1,7 +1,7 @@
 /* Service worker del Planificador universitario.
    Guarda la app para que abra sin internet. Cambia VERSION al publicar una actualización. */
-const VERSION = 'plan-v36';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const VERSION = 'plan-v46';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './pdf.min.js', './pdf.worker.min.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
