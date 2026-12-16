@@ -779,7 +779,7 @@ function normalize(d){
   t.idx=t.idx===null||t.idx===undefined||t.idx===''||isNaN(+t.idx)?null:Math.max(0,Math.min(4,+t.idx));t.idxCr=Math.max(0,Math.min(600,+t.idxCr||0))}
  ['periods','subjects','activities','acad','trash'].forEach(k=>n[k]=Array.isArray(d[k])?d[k]:[]);
  n.currentPeriodId=d.currentPeriodId||'';n.updatedAt=+d.updatedAt||0;
- n.pensumHist=(Array.isArray(d.pensumHist)?d.pensumHist:[]).filter(x=>x&&typeof x==='object'&&x.snap&&Array.isArray(x.snap.subjects)).slice(-20).map(x=>({id:String(x.id||uid()).slice(0,64),at:+x.at||0,reason:String(x.reason||'').slice(0,80),name:String(x.name||x.snap.name||'Pensum').slice(0,120),career:String(x.career||'').slice(0,120),cr:+x.cr||0,passed:+x.passed||0,total:+x.total||0,snap:x.snap}));
+ n.pensumHist=(Array.isArray(d.pensumHist)?d.pensumHist:[]).filter(x=>x&&typeof x==='object'&&x.snap&&Array.isArray(x.snap.subjects)).slice(-500).map(x=>({id:String(x.id||uid()).slice(0,64),at:+x.at||0,reason:String(x.reason||'').slice(0,80),name:String(x.name||x.snap.name||'Pensum').slice(0,120),career:String(x.career||'').slice(0,120),cr:+x.cr||0,passed:+x.passed||0,total:+x.total||0,snap:x.snap}));
  n.periods.forEach((p,i)=>{if(!okColor(p.color))p.color=PCOLORS[i%PCOLORS.length];if(!TYPES[p.type])p.type='personalizado';p.desc=p.desc||'';p.year=p.year||yearLabel(p.start,p.end)});
  n.subjects.forEach(s=>{s.mode=['presencial','virtual','hibrida'].includes(s.mode)?s.mode:'';if(!Array.isArray(s.sessions))s.sessions=[];{const o={};if(s.att&&typeof s.att==='object'&&!Array.isArray(s.att))Object.keys(s.att).forEach(k=>{if(pd(k)&&typeof s.att[k]==='string'&&'patjc'.includes(s.att[k])&&s.att[k].length===1)o[k]=s.att[k]});{const h={};if(s.attH&&typeof s.attH==='object')Object.keys(o).forEach(k=>{const v=+s.attH[k];if(isFinite(v)&&v>=0&&v<=24)h[k]=Math.round(v*100)/100});s.attH=h}s.att=o;s.attLim=Math.max(0,Math.min(200,Math.round((+s.attLim||0)*2)/2))}s.sessions.forEach(x=>{if(!x.id)x.id=uid();if(typeof x.room==='string'&&x.room.trim())x.room=x.room.trim().slice(0,60);else delete x.room});if(!okColor(s.color))s.color=COLORS[0];s.grades=Array.isArray(s.grades)?s.grades.slice(0,4).concat([null,null,null,null]).slice(0,4).map(x=>x===null||x===''||isNaN(+x)?null:Math.max(0,Math.min(100,+x))):[null,null,null,null];if(!['A','B','C','D','F','FI','I','R'].includes(s.lit))s.lit=''});
  n.activities.forEach(a=>{if(!CATS[a.cat])a.cat='personal';if(a.start===undefined)a.start=null;if(a.end===undefined)a.end=null;a.endDate=a.endDate||'';a.periodId=a.periodId||'';a.subjectId=a.subjectId||'';if(a.reminder===undefined)a.reminder=null});
@@ -824,10 +824,12 @@ function makeBackup(label,auto,data){
 function exportObj(){return {app:'planificador-universitario',version:2,exportedAt:new Date().toISOString(),data:{settings:S.settings,study:S.study,comp:S.comp,periods:S.periods,subjects:S.subjects,activities:S.activities,acad:S.acad,pensum:S.pensum,pensumHist:S.pensumHist,trash:S.trash,currentPeriodId:S.currentPeriodId,updatedAt:S.updatedAt}}}
 
 /* Historial de pensums: antes de reemplazar o quitar el pensum, se guarda una copia con su progreso */
+/* une dos historiales sin perder ninguna versión (por id) */
+function histMerge(a,b){const ids=new Set(),out=[];(a||[]).concat(b||[]).forEach(x=>{if(x&&x.id&&!ids.has(x.id)){ids.add(x.id);out.push(x)}});return out.sort((u,v)=>(u.at||0)-(v.at||0))}
 function penArchive(reason){
  const P=S.pensum;if(!P||!P.subjects||!P.subjects.length)return;
  const ps=new Set(P.passed||[]);let cr=0;P.subjects.forEach(s=>{if(ps.has(s.code))cr+=+s.cr||0});
- S.pensumHist=(S.pensumHist||[]).concat([{id:uid(),at:Date.now(),reason,name:P.name,career:S.settings.career||'',cr,passed:ps.size,total:P.subjects.length,snap:JSON.parse(JSON.stringify(P))}]).slice(-20);
+ S.pensumHist=(S.pensumHist||[]).concat([{id:uid(),at:Date.now(),reason,name:P.name,career:S.settings.career||'',cr,passed:ps.size,total:P.subjects.length,snap:JSON.parse(JSON.stringify(P))}]);
 }
 
 /* =========================================================
@@ -843,7 +845,8 @@ const pool=pid=>{const p=per(pid);if(!p)return [];return subsOf(pid).concat(...o
 const periodsOn=s=>S.periods.filter(p=>p.start<=s&&s<=p.end);
 const actsOn=s=>S.activities.filter(a=>a.date<=s&&s<=(a.endDate||a.date));
 /* día sin clases: actividad personal de feriado o vacaciones, o fecha académica importada de tipo feriado */
-const noClass=s=>actsOn(s).some(a=>a.cat==='feriado'||a.cat==='vacaciones')||S.acad.some(a=>a.type==='feriado'&&a.date<=s&&s<=(a.endDate||a.date));
+const acadOff=a=>a.type==='feriado'||a.type==='vacaciones'||(a.type==='otro'&&/vacacion|receso|asueto/.test(noAcc(String(a.title||'').toLowerCase())));
+const noClass=s=>actsOn(s).some(a=>a.cat==='feriado'||a.cat==='vacaciones')||S.acad.some(a=>acadOff(a)&&a.date<=s&&s<=(a.endDate||a.date));
 const classesOn=s=>noClass(s)?[]:periodsOn(s).flatMap(p=>subsOf(p.id).flatMap(sub=>sub.sessions.filter(x=>x.day===wd(s)).map(x=>({sub,x,p})))).sort((a,b)=>a.x.start-b.x.start);
 const weekOrder=()=>{const m=(S.settings.weekStart+6)%7;return Array.from({length:7},(_,i)=>(m+i)%7)};
 const weekStartOf=s=>addDays(s,-((wd(s)-weekOrder()[0]+7)%7));
@@ -1332,6 +1335,7 @@ const LIB_DATA={"v":1,"university":{"id":"unphu","name":"Universidad Nacional Pe
 /* ===== Biblioteca institucional UNPHU (solo lectura) y capa de acceso =====
    Los datos viven en LIB_DATA (compartidos por todos). Lo personal vive en S.
    Todo acceso pasa por LIB.*: así, más adelante, se puede cambiar por una base de datos central. */
+const LIB_OK=new Set(['verificado','oficial','publicado']);
 const LIB_ST={extraido:['Extraído del PDF · pendiente de revisión','enr'],verificado:['Verificado','passed'],oficial:['Documento oficial','passed'],publicado:['Publicado','passed'],borrador:['Borrador','plan'],historico:['Histórico','plan'],archivado:['Archivado','plan']};
 const libSub=a=>({code:a[0],name:a[1],cr:a[2],ht:a[3],hp:a[4],pre:a[5],co:a[6],minCr:a[7],period:a[8]});
 const LIB={
@@ -1350,6 +1354,23 @@ const LIB={
  toPersonal(pid){const p=LIB.pensum(pid),c=p&&LIB.career(p.careerId);if(!p)return null;
   return {name:c.name,subjects:LIB.subjects(pid),passed:[],plan:[],conv:[],fail:[],off:{},lib:{c:c.id,p:p.id}}}
 };
+/* Validación estructural de LIB_DATA. No elimina nada: solo informa; los pensums pendientes de revisión se conservan. */
+LIB.validate=function(){
+ const out={errors:[],dangling:0,pending:0,pensums:0,subjects:0},ids=new Set();
+ (LIB_DATA.pensums||[]).forEach(p=>{
+  out.pensums++;if(!LIB_ST[p.status])out.errors.push(p.id+': estado desconocido «'+p.status+'»');else if(!LIB_OK.has(p.status))out.pending++;
+  if(ids.has(p.id))out.errors.push(p.id+': id repetido');ids.add(p.id);
+  if(!LIB.career(p.careerId))out.errors.push(p.id+': carrera inexistente '+p.careerId);
+  if(!Array.isArray(p.s)||!p.s.length){out.errors.push(p.id+': sin materias');return}
+  const codes=new Set();
+  p.s.concat(p.e||[]).forEach((a,i)=>{out.subjects++;
+   if(!Array.isArray(a)||typeof a[0]!=='string'||!a[0]||typeof a[1]!=='string'||!a[1]||!(+a[2]>=0)||!Array.isArray(a[5])||!Array.isArray(a[6])){out.errors.push(p.id+' #'+i+': materia mal formada');return}
+   if(codes.has(a[0]))out.errors.push(p.id+': código repetido '+a[0]);codes.add(a[0])});
+  p.s.concat(p.e||[]).forEach(a=>{if(!Array.isArray(a))return;a[5].concat(a[6]).forEach(c=>{if(!codes.has(String(c).split(/[ *]/)[0])&&!codes.has(c))out.dangling++})})});
+ return out};
+LIB.report=LIB.validate();
+try{window.__libReport=LIB.report}catch(e){}
+if(LIB.report.errors.length)try{console.warn('LIB_DATA: '+LIB.report.errors.length+' problemas',LIB.report.errors.slice(0,10))}catch(e){}
 const libFmt=d=>d?medDate(d):'';
 const libBadge=st=>{const x=LIB_ST[st]||LIB_ST.borrador;return `<span class="tg2 ${x[1]}">${x[0]}</span>`};
 function libApply(pid){
@@ -1367,7 +1388,7 @@ function libPickHTML(){
  return `<div class="libpick"><label>Mi carrera (biblioteca UNPHU)<select id="lpC"><option value="">Elegir…</option>${cs.map(c=>`<option value="${c.id}"${c.id===cur?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
  <label>Versión del pensum<select id="lpP">${cp.map(p=>`<option value="${p.id}"${p.id===pid?' selected':''}>${esc(p.label)}</option>`).join('')}</select></label>
  <button type="button" class="btn pri" id="lpGo">Usar este pensum</button></div>
- <p class="hint" style="margin:6px 0 0">Si tu carrera no aparece todavía, sube tu pensum en PDF desde la sección Pensum.</p>`;
+ <p class="hint" style="margin:6px 0 0">${LIB.pensums().every(p=>LIB_OK.has(p.status))?'':'Los pensums de la biblioteca fueron extraídos de PDF y están pendientes de revisión; no son documentos oficiales verificados. Compáralos con UNPHUSIST. '}Si tu carrera no aparece todavía, sube tu pensum en PDF desde la sección Pensum.</p>`;
 }
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='lpC'){const p=$('lpP');if(p)p.innerHTML=LIB.pensums(e.target.value).map(x=>`<option value="${x.id}">${esc(x.label)}</option>`).join('')}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#lpGo,[data-lu]');if(!b)return;const id=b.dataset.lu||($('lpP')&&$('lpP').value);if(!id){toast('Elige primero tu carrera.');return}libApply(id)});
@@ -1389,11 +1410,11 @@ function libCareerHTML(c){
  return `<p style="margin:0 0 4px">${fa?esc(fa.name):''}</p>${link}`+LIB.pensums(c.id).map(p=>{
   const S0=p.s.map(libSub),cr=S0.reduce((t,x)=>t+x.cr,0),np=new Set(S0.map(x=>x.period)).size,by={};S0.forEach(x=>(by[x.period]=by[x.period]||[]).push(x));
   const mine=S.settings.lib&&S.settings.lib.p===p.id;
-  return `<div class="libv"><p style="margin:6px 0"><b>Pensum ${esc(p.label)}</b>${mine?' <span class="tg2 passed">Es el tuyo</span>':''}</p>
+  return `<div class="libv"><p style="margin:6px 0"><b>Pensum ${esc(p.label)}</b> ${libBadge(p.status)}${mine?' <span class="tg2 passed">Es el tuyo</span>':''}</p>
   <p class="muted" style="margin:0 0 6px">${pl(S0.length,'asignatura','asignaturas')} · ${np} períodos · ${cr} créditos</p>
   ${mine?'':`<button type="button" class="btn sm pri" data-lu="${p.id}">Usar como mi pensum</button>`}
   <div class="libpl">${Object.keys(by).sort((a,b)=>a-b).map(k=>`<details class="libd libper"><summary><b>Período ${k}</b><span class="libcr">${by[k].reduce((t,x)=>t+x.cr,0)} créditos</span></summary><ul class="hl libs">${by[k].map(x=>`<li><b>${esc(x.code)}</b> ${esc(x.name)} <span class="libc">${x.cr} cr.</span>${x.pre.length||x.co.length||x.minCr?`<br><span class="muted">${x.pre.length?'pre: '+esc(x.pre.join(', ')):''}${x.pre.length&&x.co.length?' · ':''}${x.co.length?'co: '+esc(x.co.join(', ')):''}${x.minCr?((x.pre.length||x.co.length)?' · ':'')+'mín. '+x.minCr+' cr. aprobados':''}</span>`:''}</li>`).join('')}</ul></details>`).join('')}</div>
-  <p class="hint" style="margin:8px 0 0">Confirma siempre con tu escuela, por si el pensum cambió.</p></div>`}).join('');
+  <p class="hint" style="margin:8px 0 0">${LIB_OK.has(p.status)?'':'Este pensum fue extraído de un PDF y está pendiente de revisión: no es un documento oficial verificado. '}Confirma siempre en UNPHUSIST o con tu escuela, por si el pensum cambió.</p></div>`}).join('');
 }
 function libCalHTML(c){
  const ty={};c.items.forEach(a=>{(ty[a[1]]=ty[a[1]]||[]).push(a)});
@@ -4167,14 +4188,14 @@ VIEWS.configuracion=()=>{
  <div class="card"><h2>Perfil</h2><p class="d">Opcional. La aplicación funciona aunque dejes estos campos vacíos.</p>
   <div class="row"><label style="grid-column:1/-1">Nombre del estudiante<input type="text" data-set="name" value="${esc(st.name)}" maxlength="60" autocomplete="off"></label></div>
   <div class="row"><label style="grid-column:1/-1">Correo <small class="muted">(opcional, solo se guarda en este dispositivo)</small><input type="email" data-acct="email" value="${esc(st.account?st.account.email:'')}" maxlength="120" autocomplete="email" placeholder="tucorreo@ejemplo.com"></label></div>
-  <p class="hint" style="margin:0 0 8px">${st.account?'Perfil creado el '+esc(medDate(ds(new Date(st.account.createdAt))))+'. Es un perfil personal guardado en este dispositivo: no hay cuenta en la nube ni sincronización todavía.':'Perfil guardado solo en este dispositivo. '}<button type="button" class="btn sm" data-a="welcome" style="margin-left:6px">${st.account?'Repetir la bienvenida':'Crear mi perfil'}</button></p>
+  <p class="hint" style="margin:0 0 8px">${st.account?'Perfil creado el '+esc(medDate(ds(new Date(st.account.createdAt))))+'. Es un perfil personal guardado en este dispositivo. El planificador no tiene cuentas ni sincronización propias.':'Perfil guardado solo en este dispositivo. '}<button type="button" class="btn sm" data-a="welcome" style="margin-left:6px">${st.account?'Repetir la bienvenida':'Crear mi perfil'}</button></p>
   <div class="row"><label>Universidad<input type="text" value="UNPHU" readonly aria-readonly="true"></label><label>Carrera<select data-set="career">${careerOpts(st.career)}</select></label></div>${libPickHTML()}
   <div class="row"><label>Créditos totales de la carrera <small class="muted">(solo si no cargas un pensum con créditos)</small><input type="number" min="0" max="600" step="1" data-num="totCr" value="${st.totCr||''}" placeholder="ej. 215"></label></div></div>
  <div class="card"><h2>Preferencias</h2><p class="d">Se aplican al calendario, al horario y a las exportaciones.</p>
   <div class="row"><label style="grid-column:1/-1">Período predeterminado al abrir<select data-set="defaultPeriodId"><option value="">Automático (el período activo de hoy)</option>${sortedPeriods().map(p=>`<option value="${esc(p.id)}"${p.id===st.defaultPeriodId?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label></div>
   <div class="row"><label>Primer día de la semana<select data-set="weekStart"><option value="1"${st.weekStart===1?' selected':''}>Lunes</option><option value="0"${st.weekStart===0?' selected':''}>Domingo</option><option value="6"${st.weekStart===6?' selected':''}>Sábado</option></select></label></div>
   <div style="font-size:13px;font-weight:500;color:var(--ink2);margin-bottom:6px">Formato de hora</div><div class="radios"><label><input type="radio" name="h12" value="1"${st.hour12?' checked':''}> 12 horas (2:30 PM)</label><label><input type="radio" name="h12" value="0"${!st.hour12?' checked':''}> 24 horas (14:30)</label></div></div>
- <div class="card"><h2>Respaldos</h2><p class="d">Todo se guarda automáticamente en este navegador${dbReady?' y en tu cuenta':''}. Exporta un archivo JSON para guardarlo donde quieras o pasarlo a otro equipo.</p>
+ <div class="card"><h2>Respaldos</h2><p class="d">Todo se guarda automáticamente en este navegador${dbReady?' y, dentro de Claude, en una copia de tu espacio de Claude':''}. Exporta un archivo JSON para guardarlo donde quieras o pasarlo a otro equipo.</p>
   <div class="bar" style="margin:0"><button class="btn pri" data-a="exp">Exportar JSON</button><button class="btn" data-a="imp">Importar JSON</button><button class="btn" data-a="bk">Crear copia de seguridad</button></div>
   <h3 style="font-size:14px;margin:16px 0 0">Copias de seguridad en este navegador</h3>
   ${bk.length?`<ul class="bk">${bk.map(b=>{const d=new Date(b.at);return `<li><div><b>${esc(b.label)}</b><br><span class="muted">${d.getDate()} ${MONTHS[d.getMonth()].slice(0,3)} ${d.getFullYear()}, ${fmt(d.getHours()*60+d.getMinutes())} · ${pl(b.counts?.p||0,'período','períodos')}, ${pl(b.counts?.s||0,'materia','materias')}, ${pl(b.counts?.a||0,'actividad','actividades')}</span></div><div><button class="btn sm" data-restore="${esc(b.id)}">Restaurar</button><button class="btn sm" data-dl="${esc(b.id)}">Descargar</button><button class="btn sm danger" data-rmb="${esc(b.id)}" aria-label="Eliminar copia">×</button></div></li>`}).join('')}</ul>`:ill('docs')+'<p class="muted" style="font-size:14px;margin:6px 0 0;text-align:center">Aún no hay copias. Se crea una automáticamente cada día que usas la aplicación.</p>'}</div>
@@ -4201,7 +4222,7 @@ cfg.addEventListener('click',e=>{
  if(d.a==='exp')saveFile(`Planificador universitario ${todayS()}.json`,JSON.stringify(exportObj(),null,1),'application/json');
  else if(d.a==='imp')$('impFile').click();
  else if(d.a==='bk'){toast(makeBackup('Copia manual')?'Copia de seguridad creada.':'No hay espacio para otra copia en este navegador.');render()}
- else if(d.a==='wipe')msg('Borrar todos los datos','<p style="margin:0">Se borrarán todos los períodos, materias y actividades. Se guardará una copia de seguridad que podrás restaurar desde esta sección.</p>',[{t:'Cancelar'},{t:'Borrar todo',danger:true,fn:()=>{makeBackup('Antes de borrar todo');const st=S.settings;S=blank();S.settings={...st,defaultPeriodId:''};commit();toast('Datos borrados. La copia de seguridad está disponible.')}}]);
+ else if(d.a==='wipe')msg('Borrar todos los datos','<p style="margin:0">Se borrarán todos los períodos, materias y actividades. El historial de pensums se conserva. Se guardará una copia de seguridad que podrás restaurar desde esta sección.</p>',[{t:'Cancelar'},{t:'Borrar todo',danger:true,fn:()=>{makeBackup('Antes de borrar todo');penArchive('Antes de borrar todos los datos');const st=S.settings,hh=S.pensumHist;S=blank();S.pensumHist=hh;S.settings={...st,defaultPeriodId:''};commit();toast('Datos borrados. La copia de seguridad está disponible.')}}]);
  else if(d.restore){const bk=getBackups().find(x=>x.id===d.restore);let data=null;try{data=migrate(JSON.parse(bk.data))}catch(er){}
   if(!data){msg('No se pudo restaurar','<p style="margin:0">La copia está dañada.</p>');return}
   msg('Restaurar copia',`<p style="margin:0">Se reemplazarán los datos actuales por la copia «${esc(bk.label)}». Antes se guardará una copia del estado actual.</p>`,[{t:'Cancelar'},{t:'Restaurar',pri:true,fn:()=>{makeBackup('Antes de restaurar');S=data;pickPeriod(true);commit();toast('Copia restaurada.')}}])}
@@ -4261,10 +4282,10 @@ $('impFile').onchange=async e=>{
   const sids=new Set(S.subjects.map(s=>s.id));d.subjects.forEach(s=>{if(!sids.has(s.id)&&pids.has(s.periodId)){S.subjects.push(s);sids.add(s.id)}});
   const aids=new Set(S.activities.map(a=>a.id));d.activities.forEach(a=>{if(!aids.has(a.id)){if(a.periodId&&!pids.has(a.periodId))a.periodId='';if(a.subjectId&&!sids.has(a.subjectId))a.subjectId='';S.activities.push(a)}});
   if(!S.pensum&&d.pensum)S.pensum=d.pensum;
-  if(Array.isArray(d.pensumHist)&&d.pensumHist.length){const ids=new Set((S.pensumHist||[]).map(x=>x.id));S.pensumHist=(S.pensumHist||[]).concat(d.pensumHist.filter(x=>!ids.has(x.id))).slice(-20)}
+  if(Array.isArray(d.pensumHist)&&d.pensumHist.length){const ids=new Set((S.pensumHist||[]).map(x=>x.id));S.pensumHist=(S.pensumHist||[]).concat(d.pensumHist.filter(x=>!ids.has(x.id)))}
   {const ids=new Set(S.acad.map(a=>a.id));d.acad.forEach(a=>{if(!ids.has(a.id)){S.acad.push(a);ids.add(a.id)}})}
   pickPeriod();commit();toast(`Importado: ${newP} períodos, ${newS} materias y ${newA} actividades nuevas.`);
- }},{t:'Reemplazar todo',pri:true,fn:()=>{makeBackup('Antes de importar (reemplazar)');S=d;pickPeriod(true);commit();toast('Datos importados.')}}]);
+ }},{t:'Reemplazar todo',pri:true,fn:()=>{makeBackup('Antes de importar (reemplazar)');penArchive('Antes de importar (reemplazar)');const hh=S.pensumHist;S=d;S.pensumHist=histMerge(hh,S.pensumHist);pickPeriod(true);commit();toast('Datos importados.')}}]);
 };
 
 /* =========================================================
@@ -4412,7 +4433,7 @@ $('bSampleClear').onclick=()=>{
 };
 
 /* =========================================================
-   Sincronización opcional con la cuenta (si está disponible)
+   Copia opcional en el espacio de Claude (solo existe cuando la app se abre dentro de Claude; fuera de Claude no hay sincronización)
    ========================================================= */
 let docRef=null,pushT=null,dbReady=false;
 function push(){if(!dbReady)return;clearTimeout(pushT);pushT=setTimeout(()=>{docRef.set({state:JSON.stringify(S),updatedAt:S.updatedAt}).then(()=>{$('syncNote').textContent='Guardado en este dispositivo y en tu espacio de Claude.'}).catch(()=>{$('syncNote').textContent='No se pudo guardar la copia en la nube. Tus datos siguen guardados en este dispositivo.'})},700)}
@@ -4425,9 +4446,9 @@ function push(){if(!dbReady)return;clearTimeout(pushT);pushT=setTimeout(()=>{doc
   const snap=await docRef.get();let remoteAt=0;
   if(snap.exists&&!(snap.metadata&&snap.metadata.fromCache)){
    const r=snap.data();remoteAt=+r.updatedAt||0;let remote=null;try{remote=migrate(JSON.parse(r.state))}catch(e){}
-   if(remote&&remoteAt>(S.updatedAt||0)){makeBackup('Antes de sincronizar con la cuenta',true);S=remote;pickPeriod(true);persist();render()}
+   if(remote&&remoteAt>(S.updatedAt||0)){makeBackup('Antes de sincronizar con la copia en la nube',true);penArchive('Antes de sincronizar');{const hh=S.pensumHist;S=remote;S.pensumHist=histMerge(hh,S.pensumHist)}pickPeriod(true);persist();render()}
   }
-  dbReady=true;$('syncNote').textContent='Guardado en este dispositivo y en tu espacio de Claude.';
+  dbReady=true;$('syncNote').textContent='Copia opcional en tu espacio de Claude conectada. Tus datos también están en este dispositivo.';
   if((S.updatedAt||0)>remoteAt)push();
  }catch(e){try{$('syncNote').textContent='No se pudo conectar la copia en la nube. Tus datos siguen guardados en este dispositivo.'}catch(_){}}
 })();
@@ -4621,7 +4642,7 @@ function wzBody(){
  if(i===1)return `<h1 id="wzT">Tu perfil</h1><p class="wzl">Tu nombre sirve para personalizar la app. El correo es opcional y por ahora solo se guarda aquí; quedará listo para una futura cuenta propia del planificador.</p>
   <label class="wzfld">Tu nombre<input type="text" id="wzName" maxlength="60" autocomplete="name" value="${esc(wz.name)}" placeholder="Ej. María Pérez"></label>
   <label class="wzfld">Correo <small class="muted">(opcional)</small><input type="email" id="wzMail" maxlength="120" autocomplete="email" value="${esc(wz.email)}" placeholder="tucorreo@ejemplo.com"></label>
-  <p class="hint">Es un perfil personal guardado en este dispositivo. No es una cuenta en la nube, no hay sincronización y no se pide ninguna contraseña. No uses aquí tus claves de UNPHUSIST ni de UNPHU Virtual.</p>`;
+  <p class="hint">Es un perfil personal guardado en este dispositivo. El planificador no tiene cuentas ni sincronización propias y no se pide ninguna contraseña. No uses aquí tus claves de UNPHUSIST ni de UNPHU Virtual.</p>`;
  if(i===2){const q=noAcc(wz.q.toLowerCase());
   const fs=LIB.faculties().map(f=>({f,cs:LIB.careers().filter(c=>c.facultyId===f.id&&(!q||noAcc(c.name.toLowerCase()).includes(q)))})).filter(x=>x.cs.length);
   return `<h1 id="wzT">¿Qué carrera estudias?</h1><p class="wzl">Con tu carrera cargo tu pensum completo.</p>
@@ -4708,7 +4729,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&$('wz')&&e.target.ma
 /* Modo app: guarda la página para abrirla sin internet (solo cuando está en un sitio web propio). */
 try{
  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!/(^|\.)claude\.(ai|com)$/.test(location.hostname)){
-  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+  window.addEventListener('load',function(){
+   var had=!!navigator.serviceWorker.controller,shown=false;
+   navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!shown){shown=true;try{toast('Hay una versión nueva de la app. Recarga la página para usarla.')}catch(e){}}had=true});
+   navigator.serviceWorker.register('sw.js').then(function(reg){
+    document.addEventListener('visibilitychange',function(){if(!document.hidden)reg.update().catch(function(){})});
+   }).catch(function(){})});
  }
 }catch(e){}
 </script>
