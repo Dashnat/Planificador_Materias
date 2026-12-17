@@ -1,0 +1,24 @@
+{
+  "fixture": "calendario-academico-unphu-2027-oficial-publicado.pdf",
+  "requestedUrl": "https://innovacion.unphu.edu.do/documents/calendario/calendario-academico-2027.pdf",
+  "finalUrl": "https://innovacion.unphu.edu.do/documents/calendario/calendario-academico-2027.pdf",
+  "httpStatus": 200,
+  "downloadedAtUtc": "2026-12-16T21:47:00Z",
+  "bytes": 315610,
+  "sha256": "a9c2e62c70cc26ec29daad3b14b0cbc2e6b5cceceff956496442497b025daa86",
+  "responseHeaders": {
+    "Last-Modified": "Mon, 07 Dec 2026 18:49:32 GMT",
+    "ETag": "W/\"4d0da-1a251d6f660\"",
+    "Content-Type": "application/pdf",
+    "Content-Length": "315610",
+    "Date": "Wed, 16 Dec 2026 21:47:01 GMT",
+    "Cache-Control": "public, max-age=31536000",
+    "Age": null
+  },
+  "reference": {
+    "file": "calendario-academico-unphu-2027.pdf",
+    "bytes": 315610,
+    "sha256": "a9c2e62c70cc26ec29daad3b14b0cbc2e6b5cceceff956496442497b025daa86"
+  },
+  "byteIdenticalToReference": true
+}

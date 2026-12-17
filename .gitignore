@@ -1,0 +1,5 @@
+# Cach?s de Python y trabajo local del extractor
+__pycache__/
+*.pyc
+/publicacion/
+/work/

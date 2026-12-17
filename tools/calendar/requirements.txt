@@ -1,0 +1,2 @@
+# Dependencias del extractor en vivo (solo la captura con navegador necesita Playwright; las pruebas y la publicación no).
+playwright==1.66.0

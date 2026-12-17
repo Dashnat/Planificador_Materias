@@ -1,0 +1,20 @@
+{
+  "synthetic": true,
+  "note": "Instantánea SINTÉTICA generada por tests/calendar/make_fixtures.py; no es una captura real.",
+  "sourceUrl": "https://unphu.edu.do/admisiones/calendario",
+  "capturedAtUtc": "2026-12-16T21:00:00Z",
+  "views": {
+    "santo-domingo": {
+      "url": "https://unphu.edu.do/admisiones/calendario",
+      "httpStatus": 200,
+      "rawSha256": "b40c5644483ab82081fbeb3ac5e913ee833828d4898e814d2cbd5ac32876713e",
+      "domSha256": "6f157278617b2a4017b1d36976f9ede711202ea425f43ef9d3c288052f08e182"
+    },
+    "la-vega": {
+      "url": "https://unphu.edu.do/admisiones/calendario?campus=la-vega",
+      "httpStatus": 200,
+      "rawSha256": "b40c5644483ab82081fbeb3ac5e913ee833828d4898e814d2cbd5ac32876713e",
+      "domSha256": "14c2126fe4f770893e0e00577ee00769a1551603bbf6ad23e38da754ebac2519"
+    }
+  }
+}

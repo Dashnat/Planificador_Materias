@@ -1,0 +1,19 @@
+{
+  "sourceUrl": "https://unphu.edu.do/admisiones/calendario",
+  "scope": "santo-domingo",
+  "capturedAtUtc": "2026-12-16T22:46:07Z",
+  "tool": "tools/calendar/snapshot.py",
+  "browserChannel": "msedge",
+  "views": {
+    "santo-domingo": {
+      "url": "https://unphu.edu.do/admisiones/calendario",
+      "finalUrl": "https://unphu.edu.do/admisiones/calendario",
+      "httpStatus": 200,
+      "rawSha256": "94e82025aac5995bf80c36594a2fd62455410b05b29b2f3d5ac5d250fda9285a",
+      "domSha256": "afefc5054384a8a733cc6068b4682b5229ed5f00b77fc37b57ecf2c412706a56",
+      "rawBytes": 79783,
+      "domBytes": 148469
+    }
+  },
+  "browserVersion": "159.0.4402.55"
+}
