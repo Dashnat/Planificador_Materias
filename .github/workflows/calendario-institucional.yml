@@ -119,9 +119,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
+          # GitHub ejecuta «shell: bash» con -e: un código de salida distinto de 0 cortaría el paso aquí mismo. «stage» devuelve 10 cuando
+          # no hay cambios (caso normal), así que su código se recoge con «|| estado=$?» y se interpreta abajo.
           # stage: verificación completa + solo archivos de la publicación y generaciones NUEVAS (nada modificado, borrado, suelto ni enlaces).
-          python -m tools.calendar.gitpub stage publicacion
-          estado=$?
+          estado=0
+          python -m tools.calendar.gitpub stage publicacion || estado=$?
           if [ "$estado" = "10" ]; then
             echo "Sin cambios reales: no se publicó una generación nueva."
             echo "Sin cambios reales: no se publicó una generación nueva." >> "$GITHUB_STEP_SUMMARY"

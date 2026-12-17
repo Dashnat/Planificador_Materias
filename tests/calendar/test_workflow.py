@@ -105,6 +105,11 @@ class FlujoDeActions(unittest.TestCase):
         self.assertEqual(len(re.findall(r'tools\.calendar\.gitpub (prepare|stage|push)', self.c)), 3)
         self.assertRegex(self.c, r'RAMA_PUBLICACION:\s*calendario-publicado')
 
+    def test_el_paso_de_subida_usa_el_bash_de_github_con_modo_e(self):
+        # Las pruebas de PasoDeSubidaEnBash ejecutan el paso con la MISMA orden que usa GitHub para «shell: bash»: bash --noprofile --norc -eo pipefail {0}
+        self.assertRegex(self.c, r'(?m)^\s+shell: bash\s*$')
+        self.assertIsNotNone(script_del_paso('Preparar y subir los cambios a la rama de publicación'))
+
     def test_gitpub_nunca_fuerza_ni_toca_otra_rama_que_la_de_publicacion(self):
         with open(os.path.join(ROOT, 'tools', 'calendar', 'gitpub.py'), encoding='utf-8') as f:
             codigo = f.read()
@@ -163,6 +168,123 @@ class FlujoDeActions(unittest.TestCase):
         self.assertIn('playwright install --with-deps chrome', self.c)
         self.assertRegex(self.c, r"runs-on:\s*ubuntu-24\.04")
         self.assertRegex(self.c, r"python-version:\s*'3\.11'")
+
+
+def script_del_paso(nombre):
+    """El texto Bash (run: |) de un paso del flujo REAL, sin la sangría del YAML."""
+    m = re.search(r'- name: %s\n(?:(?!      - name:).*\n)*?        run: \|\n((?:          .*\n|\n)+)' % re.escape(nombre), texto() + '\n')
+    if not m:
+        return None
+    return '\n'.join(l[10:] for l in m.group(1).splitlines()) + '\n'
+
+
+def buscar_bash():
+    """bash del PATH (Linux/macOS, como en GitHub) o el que trae Git para Windows junto a git (sh.exe es bash). None si no hay."""
+    candidatos = [shutil.which('bash')]
+    if GIT:
+        base = os.path.dirname(os.path.dirname(GIT))
+        candidatos += [os.path.join(base, 'usr', 'bin', 'bash.exe'), os.path.join(base, 'usr', 'bin', 'sh.exe'), os.path.join(base, 'bin', 'bash.exe')]
+    for c in candidatos:
+        if c and os.path.isfile(c):
+            r = subprocess.run([c, '-c', 'echo "$BASH_VERSION"'], capture_output=True, text=True)
+            if r.returncode == 0 and r.stdout.strip():
+                return c
+    return None
+
+
+BASH = buscar_bash()
+
+PYTHON_FALSO = """#!/bin/sh
+# Sustituye a «python» solo dentro de la prueba: anota cada llamada y devuelve el código que la prueba pide.
+echo "$*" >> "$CALLS"
+case "$*" in
+  *"gitpub stage"*) exit "${STAGE_RC:-0}" ;;
+  *"gitpub push"*) exit "${PUSH_RC:-0}" ;;
+  *"import json"*) echo "20261217T091700Z-abcd1234" ;;
+esac
+"""
+
+
+@unittest.skipUnless(BASH, 'no hay bash (ni en el PATH ni junto a git)')
+class PasoDeSubidaEnBash(unittest.TestCase):
+    """El paso «Preparar y subir…» del flujo REAL, ejecutado con bash -eo pipefail (cómo lo lanza GitHub) y un «python» de mentira que registra qué
+    se llamó. Comprueba el comportamiento de cada código de «gitpub stage»: 0 publica, 10 (sin cambios) termina bien sin commit ni push, y
+    cualquier otro código termina con error y no sube nada."""
+    PASO = 'Preparar y subir los cambios a la rama de publicación'
+
+    def ejecutar(self, stage_rc, push_rc=0, script=None):
+        d = tempfile.mkdtemp(prefix='cal-bash-')
+        self.addCleanup(rmtree, d)
+        bin_ = os.path.join(d, 'bin')
+        os.makedirs(bin_)
+        falso = os.path.join(bin_, 'python')
+        with open(falso, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(PYTHON_FALSO)
+        os.chmod(falso, 0o755)
+        guion = os.path.join(d, 'paso.sh')
+        with open(guion, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(script if script is not None else script_del_paso(self.PASO))
+        env = dict(os.environ, PATH=bin_ + os.pathsep + os.environ.get('PATH', ''), CALLS=os.path.join(d, 'llamadas.log').replace('\\', '/'),
+                   STAGE_RC=str(stage_rc), PUSH_RC=str(push_rc), GITHUB_STEP_SUMMARY=os.path.join(d, 'resumen.md').replace('\\', '/'),
+                   RAMA_PUBLICACION='calendario-publicado', GH_TOKEN='token-de-prueba')
+        r = subprocess.run([BASH, '--noprofile', '--norc', '-eo', 'pipefail', guion.replace('\\', '/')], cwd=d, env=env, capture_output=True, text=True,
+                           encoding='utf-8', errors='replace')
+        def leer(n):
+            p = os.path.join(d, n)
+            if not os.path.exists(p):
+                return ''
+            with open(p, encoding='utf-8') as f:
+                return f.read()
+        return r, leer('llamadas.log').splitlines(), leer('resumen.md')
+
+    def test_el_paso_se_extrae_del_flujo_real(self):
+        s = script_del_paso(self.PASO)
+        self.assertIn('gitpub stage publicacion', s)
+        self.assertIn('gitpub push publicacion', s)
+
+    def test_codigo_10_sin_cambios_termina_bien_sin_commit_ni_push(self):
+        r, llamadas, resumen = self.ejecutar(10)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(len(llamadas), 1, llamadas)
+        self.assertIn('gitpub stage publicacion', llamadas[0])
+        self.assertFalse([l for l in llamadas if 'push' in l or 'commit' in l])
+        self.assertIn('Sin cambios reales', r.stdout)
+        self.assertIn('Sin cambios reales', resumen)
+        self.assertNotIn('::error', r.stdout)
+
+    def test_codigo_0_continua_y_publica(self):
+        r, llamadas, resumen = self.ejecutar(0)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(len(llamadas), 3, llamadas)  # stage, lectura de la generación, push
+        self.assertIn('gitpub push publicacion calendario-publicado --message', llamadas[2])
+        self.assertIn('20261217T091700Z-abcd1234', llamadas[2])
+        self.assertIn('Publicada la generación 20261217T091700Z-abcd1234', resumen)
+        self.assertNotIn('Sin cambios reales', r.stdout + resumen)
+
+    def test_cualquier_otro_codigo_es_un_error_y_no_sube_nada(self):
+        for rc in (1, 2, 3, 4, 5, 9, 11, 64, 127, 255):
+            with self.subTest(codigo=rc):
+                r, llamadas, resumen = self.ejecutar(rc)
+                self.assertNotEqual(r.returncode, 0, 'el código %d debe terminar con error' % rc)
+                self.assertEqual(len(llamadas), 1, llamadas)
+                self.assertFalse([l for l in llamadas if 'gitpub push' in l], 'no se sube nada')
+                self.assertIn('::error', r.stdout)
+                self.assertNotIn('Publicada', resumen)
+                self.assertNotIn('Sin cambios reales', r.stdout + resumen)
+
+    def test_si_el_push_falla_el_paso_falla(self):
+        r, llamadas, resumen = self.ejecutar(0, push_rc=5)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertNotIn('Publicada', resumen)
+
+    def test_el_defecto_original_se_detecta_con_estas_pruebas(self):
+        # La versión anterior del paso: la orden sin proteger y el código leído en la línea siguiente. Con bash -e, el código 10 cortaba el paso.
+        actual = script_del_paso(self.PASO)
+        original = actual.replace('estado=0\npython -m tools.calendar.gitpub stage publicacion || estado=$?\n', 'python -m tools.calendar.gitpub stage publicacion\nestado=$?\n')
+        self.assertNotEqual(actual, original, 'la sustitución debe aplicarse (si no, esta prueba no demuestra nada)')
+        r, llamadas, resumen = self.ejecutar(10, script=original)
+        self.assertEqual(r.returncode, 10, 'con la versión original el paso terminaba con el código 10 (rojo) en vez de «sin cambios»')
+        self.assertNotIn('Sin cambios reales', r.stdout + resumen)
 
 
 def git(cwd, *args, check=True):
