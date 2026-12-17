@@ -28,10 +28,10 @@ No hace falta. No se cambió el esquema (`v: 2`) ni se reescribe ningún registr
 
 Código: sección «Calendario institucional UNPHU» de `index.html` (justo antes de `noClass`).
 
-- **Dirección configurable.** Constante `INST_URL_DEFAULT` (hoy vacía) o `window.PLANIFICADOR_CONFIG.calendarioInstitucionalUrl`. Solo se acepta `https://` (y `http://localhost` para desarrollo).
-- **Sin dirección → `not_configured`.** No hay petición de red, no se crea caché y no se muestra ninguna fecha oficial. La pantalla lo dice y enlaza el calendario oficial. No se simula ninguna conexión.
+- **Dirección configurable.** Constante `INST_URL_DEFAULT` (la publicación de `calendario-publicado`, ver `CALENDARIO-FUENTE-CENTRAL.md` §9) o `window.PLANIFICADOR_CONFIG.calendarioInstitucionalUrl` (cadena vacía = desconectado). Solo se acepta `https://` (y `http://localhost` para desarrollo).
+- **Sin dirección (configuración vacía) → `not_configured`.** No hay petición de red, no se crea caché y no se muestra ninguna fecha oficial. La pantalla lo dice y enlaza el calendario oficial. No se simula ninguna conexión.
 - **Estados:** `not_configured`, `idle` (configurado, aún sin cargar), `loading`, `ok` (recién descargado), `cached` (usa la última copia válida; hubo un fallo o aún no se reintenta), `error` (sin copia válida y sin poder cargar).
-- **Cuándo consulta:** una vez al abrir la app (~0,7 s), al volver la conexión (`online`) y con el botón «Actualizar / Reintentar».
+- **Cuándo consulta:** al abrir la app (~0,7 s), al volver la conexión (`online`) o a la pestaña, **solo si no hay copia o ya tiene más de 6 h** y nunca dos intentos automáticos en menos de 10 min; el botón «Actualizar / Reintentar» siempre consulta. Un único reintento a los 2 s ante tiempo agotado o HTTP 5xx; un 404 se muestra como «Todavía no se ha publicado el calendario institucional».
 - **Actualización silenciosa.** La consulta automática nunca muestra avisos: ni toast, ni cuadro de diálogo, ni `Notification` (la app no usa la API de notificaciones ni pide permiso). Si no cambió nada, no se redibuja nada; si hubo cambios, la vista se actualiza sola; si falla, se conserva la copia y no se avisa. El resumen «Cambios: N nuevas, N modificadas, N eliminadas» solo aparece, dentro de la nota del calendario, cuando la persona pulsa «Actualizar». El código del proveedor no llama a `toast`, `msg` ni `alert`.
 - **Sin conexión.** La copia guardada se lee de forma síncrona al arrancar (antes de dibujar), así que los eventos se ven desde el primer cuadro, con cualquier filtro de fuente (incluido «UNPHU»), y no desaparecen cuando el intento de red falla. Si el filtro guardado era «UNPHU» o «Personal» pero ya no hay datos institucionales, el filtro se ignora para no esconder las fechas personales.
 - **Petición:** `fetch(url, {cache:'no-store', credentials:'omit', headers:{Accept:'application/json'}})`, tiempo máximo 10 s, tamaño máximo 2 MB, máximo 5000 eventos. El servicio debe permitir CORS (`Access-Control-Allow-Origin`).
@@ -94,23 +94,21 @@ Reglas de validación por evento (si falla, se omite **ese** evento y se cuenta;
 
 ## 4. Categorías
 
-Se conserva siempre el título y la categoría **originales**. Además, cada evento se agrupa en una clave normalizada para filtrar:
+Se conserva siempre el título y la categoría **originales**. Además, cada evento se agrupa en una clave normalizada para filtrar. Cada apartado oficial tiene **su propio color** (filtro, etiqueta, cuadrícula), con distancia de color mínima ≈ 39 (ΔE) entre los siete grupos. El texto de la etiqueta cambia a blanco u oscuro para mantener contraste ≥ 4.5. Los colores de los tipos personales no cambian.
 
-Cada categoría oficial tiene **su propio color** (filtro, etiqueta, cuadrícula), con distancia de color mínima ≈ 28 (ΔE) entre las 14, y ≈ 39 entre admisiones, graduaciones, pagos y vacaciones. El texto de la etiqueta cambia a blanco u oscuro para mantener contraste ≥ 4.5. Los colores de los tipos personales no cambian.
+| Apartado | Clave | Color |
+|---|---|---|
+| Admisiones | `admisiones` | `#1d5fd6` |
+| Matriculación | `matriculacion` | `#779227` |
+| Académico | `academico` | `#0ca678` |
+| Pruebas | `pruebas` | `#f06418` |
+| Graduaciones | `graduaciones` | `#9c36b5` |
+| Pagos | `pagos` | `#d9a400` |
+| Otras (cualquier apartado desconocido) | `otras` | `#868e96` |
 
-| Categoría | Color | Categoría | Color |
-|---|---|---|---|
-| Admisiones | `#1d5fd6` | Retiro de asignaturas | `#a61e1e` |
-| Acogida | `#5f27ce` | Actas de notas | `#78bf23` |
-| Reingreso y cambio de carrera | `#1ec962` | Evaluaciones | `#f06418` |
-| Validación de carga horaria | `#a12855` | Pagos | `#d9a400` |
-| Matriculación | `#779227` | Vacaciones | `#0ca678` |
-| Docencia | `#2199cb` | Graduaciones | `#9c36b5` |
-| UNPHU Virtual | `#a26836` | Otras (cualquier categoría desconocida) | `#868e96` |
+Los subgrupos de `section` («Docencia», «Acogida», «POMA/PACE»…) se muestran como detalle de cada evento, pero **no** son filtros. Los filtros son preferencias de vista (`acHideInst`): «Quitar todas» y luego elegir una o varias categorías muestra solo esas; «Marcar todas» vuelve a mostrarlas todas. Los seis apartados aparecen siempre (con su conteo, también en 0); «Otras» aparece solo si hay eventos de apartados desconocidos.
 
-Admisiones · Acogida · Reingreso y cambio de carrera · Validación de carga horaria · Matriculación · Docencia · UNPHU Virtual · Retiro de asignaturas · Actas de notas · Evaluaciones · Pagos · Vacaciones · Graduaciones (incluye «Graduaciones Extraordinarias» u otras variantes, que mantienen su nombre original).
-
-Cualquier otra categoría —o un evento sin categoría— va al grupo **«Otras»**, que nunca se oculta por defecto y muestra el nombre original en cada evento. **Para agregar una categoría nueva no hay que cambiar el esquema:** basta enviarla como texto en `category`. Si se quiere un filtro propio, se agrega una línea a `INST_CATS` (clave, nombre, patrón, color) en `index.html`.
+Los apartados oficiales son seis: Admisiones, Matriculación, Académico, Pruebas, Graduaciones y Pagos; se reconocen por el nombre completo de `category` (sin distinguir mayúsculas, tildes ni espacios; también «Matrícula»). Si `category` viene vacía se usa `section`; si trae un texto que no es un apartado oficial, no se reclasifica por `section`. Cualquier otra categoría —o un evento sin categoría ni sección— va al grupo **«Otras»**, que nunca se oculta por defecto y muestra el nombre original en cada evento. **Para agregar una categoría nueva no hay que cambiar el esquema:** basta enviarla como texto en `category`. Si se quiere un filtro propio, se agrega una línea a `INST_CATS` (clave, nombre, patrón, color) en `index.html`.
 
 ## 5. Cómo conectar una fuente central más adelante
 
@@ -119,7 +117,7 @@ El proveedor solo necesita **una URL estable que devuelva el JSON de arriba**. S
 2. Una Firebase Function HTTP que lea Firestore y devuelva el mismo JSON (con CORS).
 3. Un proceso aparte que extraiga el PDF oficial, lo revise y publique el JSON (esa extracción automática **no** está implementada aquí).
 
-Pasos: publicar el JSON → poner la URL en `INST_URL_DEFAULT` → publicar la app. Sin cuentas, sin backend en la app y sin cambiar el calendario personal.
+Esto ya está resuelto con la opción 3: un flujo de GitHub Actions extrae la página oficial una vez al día y publica el JSON en una dirección estable (`CALENDARIO-FUENTE-CENTRAL.md` §9). Sin cuentas, sin backend en la app y sin cambiar el calendario personal.
 
 ## 5b. Posibles coincidencias (sin fusionar)
 
@@ -131,7 +129,7 @@ Se conserva intacto (1 calendario: «Calendario académico 2027», 117 fechas, e
 
 ## 7. Qué quedó pendiente
 
-- No existe todavía una fuente central ni el proceso que extrae/valida el PDF oficial. La página https://unphu.edu.do/admisiones/calendario no ofrece un PDF enlazado que se pueda usar como `pdfUrl`, así que no se puso ninguno.
+- La fuente central se construye en la Fase 2 (`docs/CALENDARIO-FUENTE-CENTRAL.md`): extrae solo de la página oficial, sin PDFs. Nota: la página https://unphu.edu.do/admisiones/calendario ya enlaza dos PDF («Calendario 2026» y «Calendario 2027»); no se usan como fuente ni como `pdfUrl`.
 - Si alguien ya importó el calendario oficial a su calendario personal y más tarde se conecta la fuente central, verá la fecha dos veces (una «Personal», una «UNPHU»). No se deduplica a propósito para no tocar datos personales; se puede ofrecer como mejora.
 - El tutorial del calendario no menciona los filtros de fuente (solo aparecen cuando hay datos UNPHU).
 - Hallazgo previo (no se tocó): el importador de texto lee «del 29 de marzo al 4 de abril de 2027» como 2026-03-29 → 2027-04-04 (un año sin clases). Con el año escrito en ambas fechas funciona. Conviene corregirlo en una fase aparte.

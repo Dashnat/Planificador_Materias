@@ -37,6 +37,7 @@ class Srv:
 async def mk(b,cfg=False,state=None,srv=None,w=1200,init=None,offline=False):
     ctx=await b.new_context(viewport={'width':w,'height':900},accept_downloads=True)
     if cfg: await ctx.add_init_script("window.PLANIFICADOR_CONFIG={calendarioInstitucionalUrl:'%s'}"%CFG)
+    else: await ctx.add_init_script("window.PLANIFICADOR_CONFIG={calendarioInstitucionalUrl:''}")  # la app ya trae una dirección por defecto: «sin dirección» se pide explícitamente
     if init: await ctx.add_init_script(init)
     if offline: await ctx.set_offline(True)
     pg=await ctx.new_page(); pg.errs=[]; pg.reqs=[]

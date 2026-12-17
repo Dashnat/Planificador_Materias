@@ -581,7 +581,7 @@ dialog.nar{width:min(360px,calc(100vw - 24px))}
 .src{display:inline-block;font-weight:600;font-size:10px;line-height:1.4;padding:0 5px;border-radius:5px;margin-right:3px;vertical-align:1px;background:var(--line);color:var(--ink);white-space:nowrap}
 .src.u{background:#1d3f8f;color:#fff}.src.p{background:var(--line);color:var(--ink)}.src.nc{background:#0e8ca8;color:#fff}.src.pend{background:#b45309;color:#fff}
 [data-asrc].chip[aria-pressed=false]{text-decoration:none;opacity:.8}[data-asrc].chip[aria-pressed=true]{font-weight:700;border-color:#1d5fd6;box-shadow:inset 0 0 0 1px #1d5fd6}
-.ae.inst{border-left-style:dashed}.ae[data-dup]{box-shadow:inset 0 -2px 0 -1px var(--muted)}.src.dup{background:transparent;border:1px dashed var(--muted);color:var(--muted);font-weight:500}.dupnote{font-size:13px}.srcrow{margin-bottom:10px}.srcleg{font-size:12.5px;margin:0 0 10px}
+.ae.inst{border-left-style:dashed}.ae[data-dup]{box-shadow:inset 0 -2px 0 -1px var(--muted)}.src.dup{background:transparent;border:1px dashed var(--muted);color:var(--muted);font-weight:500}.dupnote{font-size:13px}.srcrow{margin-bottom:10px}.chip .cnt{font-size:11px;font-weight:600;opacity:.75}.chip.zero{opacity:.7}[data-aicall].chip{border-style:dashed}@media(max-width:700px){.srcrow .chip{min-height:36px}}.srcleg{font-size:12.5px;margin:0 0 10px}
 .instnote{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:0 0 12px;padding:8px 12px;border:1px dashed var(--line);border-radius:10px}.instnote a{color:inherit;text-decoration:underline}
 .alist{margin-top:14px}.alist li{display:grid;grid-template-columns:110px 1fr auto;gap:10px;align-items:center;padding:8px 4px;border-top:1px solid var(--line);cursor:pointer;font-size:14px}
 .alist ul{list-style:none;margin:0;padding:0}
@@ -855,30 +855,34 @@ const actsOn=s=>S.activities.filter(a=>a.date<=s&&s<=(a.endDate||a.date));
    Nunca se guarda en S.acad ni en los respaldos personales. Su copia local vive en otra clave de localStorage.
    Sin dirección configurada el estado es «not_configured» y no se muestra ninguna fecha oficial. */
 const INST_OFICIAL='https://unphu.edu.do/admisiones/calendario';
-const INST_URL_DEFAULT='';/* Aquí irá la dirección estable del JSON (archivo público, Firebase Hosting, Functions…). Vacía = no conectado. */
+/* Dirección estable del calendario publicado por el flujo de GitHub Actions (rama «calendario-publicado», archivo latest.json = la generación vigente).
+   Se puede sustituir con window.PLANIFICADOR_CONFIG.calendarioInstitucionalUrl (cadena vacía = no conectado). Si el repositorio cambia de nombre, se actualiza aquí. */
+const INST_URL_DEFAULT='https://raw.githubusercontent.com/Dashnat/Planificador_Universitario/calendario-publicado/latest.json';
+const INST_AUTO_MS=6*36e5,INST_THROTTLE_MS=6e5;/* actualización automática: como mucho cada 6 h (el servidor cambia una vez al día) y nunca más de una vez cada 10 min */
 const INST_CACHE_KEY='planificador-universitario:inst-v1';
 const INST_SCHEMA='unphu-calendar/1';
 const INST_MAX_BYTES=2e6,INST_MAX_EVENTS=5000,INST_TIMEOUT=10000;
 const _inA=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
-/* Categorías conocidas: [clave, nombre, patrón, color propio]. Cada categoría oficial tiene su color (separación mínima ΔE≈28 entre todas, incluida «Otras»).
-   Cualquier otra categoría va al grupo «Otras» y conserva su nombre original en cada evento. */
+/* Los seis apartados oficiales de la página del calendario: [clave, nombre, patrón del nombre completo, color propio]. El extractor guarda el apartado en
+   «category» («Académico», «Pruebas»…) y un subgrupo informativo en «section» («Docencia», «POMA/PACE»…), así que el apartado se reconoce SOLO por el nombre
+   completo (sin tildes, mayúsculas ni signos): un subgrupo no cambia el apartado (p. ej. «Académico» → «Admisiones» sigue siendo Académico).
+   Separación mínima ΔE≈28 entre los siete colores, incluida «Otras». Cualquier otro apartado va a «Otras» y conserva su nombre original en cada evento. */
 const INST_CATS=[
- ['validacion','Validación de carga horaria',/validacion|carga horaria/,'#a12855'],
- ['reingreso','Reingreso y cambio de carrera',/reingreso|cambio de carrera/,'#1ec962'],
- ['virtual','UNPHU Virtual',/virtual/,'#a26836'],
- ['retiro','Retiro de asignaturas',/retiro/,'#a61e1e'],
- ['actas','Actas de notas',/acta/,'#78bf23'],
- ['graduaciones','Graduaciones',/graduacion/,'#9c36b5'],
- ['matriculacion','Matriculación',/matricul/,'#779227'],
- ['admisiones','Admisiones',/admision/,'#1d5fd6'],
- ['acogida','Acogida',/acogida/,'#5f27ce'],
- ['docencia','Docencia',/docencia/,'#2199cb'],
- ['evaluaciones','Evaluaciones',/evaluacion/,'#f06418'],
- ['pagos','Pagos',/\bpagos?\b/,'#d9a400'],
- ['vacaciones','Vacaciones',/vacacion|receso|asueto|feriado/,'#0ca678']
+ ['admisiones','Admisiones',/^admision(es)?$/,'#1d5fd6'],
+ ['matriculacion','Matriculación',/^matricula(cion(es)?)?$/,'#779227'],
+ ['academico','Académico',/^academic[oa]s?$/,'#0ca678'],
+ ['pruebas','Pruebas',/^pruebas?$/,'#f06418'],
+ ['graduaciones','Graduaciones',/^graduacion(es)?$/,'#9c36b5'],
+ ['pagos','Pagos',/^pagos?$/,'#d9a400']
 ];
 const INST_OTRAS=['otras','Otras','#868e96'];
-function instCat(cat){const t=_inA(cat);const c=INST_CATS.find(x=>x[2].test(t));return c?{key:c[0],label:c[1],color:c[3]}:{key:INST_OTRAS[0],label:INST_OTRAS[1],color:INST_OTRAS[2]}}
+const _instNorm=s=>_inA(s).replace(/[^a-z0-9]+/g,' ').trim();
+/* Apartado de un evento. Manda «category»; solo si viene vacía se usa «section» (por si un extractor pone ahí el nombre del apartado).
+   Una categoría con texto que no es un apartado oficial es un apartado nuevo: va a «Otras», aunque su subgrupo se llame como uno oficial. */
+function instCat(cat,sec){
+ const f=v=>{const t=_instNorm(v);return t?INST_CATS.find(x=>x[2].test(t)):null};
+ const c=_instNorm(cat)?f(cat):f(sec);
+ return c?{key:c[0],label:c[1],color:c[3]}:{key:INST_OTRAS[0],label:INST_OTRAS[1],color:INST_OTRAS[2]}}
 /* texto legible sobre un color de fondo (blanco u oscuro según contraste) */
 const onColor=c=>{const v=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4));const L=.2126*v[0]+.7152*v[1]+.0722*v[2];return 1.05/(L+.05)>=4.5?'#fff':'#14181f'};
 const _instStr=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,n):'';
@@ -926,7 +930,7 @@ function instValidate(raw){
   const category=_instStr(e.category,120),k=_inA(title)+'|'+start+'|'+end+'|'+_inA(category);
   if(keys.has(k)){dups.push({id,reason:'mismo evento con otro id'});return}
   ids.add(id);keys.add(k);
-  const c=instCat(category),yr=Number.isInteger(e.year)&&e.year>=1990&&e.year<=2100?e.year:+start.slice(0,4);
+  const c=instCat(category,_instStr(e.section,160)),yr=Number.isInteger(e.year)&&e.year>=1990&&e.year<=2100?e.year:+start.slice(0,4);
   events.push({id,title,category,catKey:c.key,catLabel:c.label,color:c.color,section:_instStr(e.section,160),period:_instStr(e.period,120),start,end,year:yr,
    sourceUrl:_instUrl(e.sourceUrl),pdfUrl:_instUrl(e.pdfUrl),extractedAt:_instDate(e.extractedAt),publishedAt:_instDate(e.publishedAt),
    status:e.status==='validated'?'validated':'pending',affectsClasses:e.affectsClasses===true});
@@ -944,7 +948,23 @@ function instDiff(a,b){
  return d;
 }
 const INST={
- st:'not_configured',cur:null,meta:null,fetchedAt:'',err:null,diff:null,busy:false,tried:false,manual:false,skipped:0,dups:0,
+ st:'not_configured',cur:null,meta:null,fetchedAt:'',err:null,diff:null,busy:false,tried:false,manual:false,skipped:0,dups:0,lastAuto:0,retryMs:2000,
+ /* ¿Toca actualizar sola? Sin copia guardada, o con una de más de 6 h; y nunca dos intentos automáticos seguidos en menos de 10 min. */
+ due(){if(!this.url())return false;const t=Date.parse(this.fetchedAt||'');return(!this.cur||isNaN(t)||t>Date.now()||Date.now()-t>INST_AUTO_MS)&&Date.now()-this.lastAuto>INST_THROTTLE_MS},
+ /* Una petición: devuelve el texto o lanza {kind,msg,code}. Solo HTTPS (o localhost en desarrollo); sin credenciales ni caché del navegador. */
+ async get(u){
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),INST_TIMEOUT);let r;
+  try{r=await fetch(u,{cache:'no-store',credentials:'omit',headers:{Accept:'application/json'},signal:ctl.signal})}
+  catch(e){throw {kind:e&&e.name==='AbortError'?'timeout':'network',msg:e&&e.name==='AbortError'?'El servidor tardó demasiado.':'No se pudo conectar con el servidor.'}}
+  finally{clearTimeout(to)}
+  if(r.redirected&&r.url&&!/^https:\/\//i.test(r.url)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(r.url))throw {kind:'invalid',msg:'La respuesta llegó por una dirección no segura.'};
+  if(r.status===404)throw {kind:'unpublished',code:404,msg:'Todavía no se ha publicado el calendario institucional.'};
+  if(!r.ok)throw {kind:'http',code:r.status,msg:'El servidor respondió con el código '+r.status+'.'};
+  const txt=await r.text();
+  if(txt.length>INST_MAX_BYTES)throw {kind:'invalid',msg:'El archivo es demasiado grande.'};
+  if(!txt.trim())throw {kind:'invalid',msg:'La respuesta está vacía.'};
+  return txt;
+ },
  url(){try{const c=window.PLANIFICADOR_CONFIG,u=c&&typeof c.calendarioInstitucionalUrl==='string'?c.calendarioInstitucionalUrl:INST_URL_DEFAULT;return /^https:\/\/[^\s]+$/i.test(u)||/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(u)?u:''}catch(e){return ''}},
  validate:instValidate,
  events(){return this.cur?this.cur.events:[]},
@@ -970,17 +990,15 @@ const INST={
   const u=this.url();
   if(!u){this.st='not_configured';this.cur=null;return this.st}
   if(this.busy)return this.st;
+  if(!manual){if(!this.due())return this.st;this.lastAuto=Date.now()}/* automática: solo si toca; la pedida por la persona siempre se hace */
   this.busy=true;const before=this.st,n0=this.events().length;this.st='loading';this.err=null;this.manual=!!manual;if(manual)instPaint(true);
   let chg=false;
   try{
    if(typeof navigator!=='undefined'&&navigator.onLine===false)throw {kind:'offline',msg:'Sin conexión a internet.'};
-   const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),INST_TIMEOUT);let r;
-   try{r=await fetch(u,{cache:'no-store',credentials:'omit',headers:{Accept:'application/json'},signal:ctl.signal})}
-   catch(e){throw {kind:e&&e.name==='AbortError'?'timeout':'network',msg:e&&e.name==='AbortError'?'El servidor tardó demasiado.':'No se pudo conectar con el servidor.'}}
-   finally{clearTimeout(to)}
-   if(!r.ok)throw {kind:'http',msg:'El servidor respondió con el código '+r.status+'.'};
-   const txt=await r.text();
-   if(txt.length>INST_MAX_BYTES)throw {kind:'invalid',msg:'El archivo es demasiado grande.'};
+   let txt;
+   try{txt=await this.get(u)}
+   catch(e){/* un reintento, solo si el servidor tardó o falló por su lado (5xx); un 404, un JSON malo o la falta de red no se reintentan */
+    if(e&&(e.kind==='timeout'||(e.kind==='http'&&e.code>=500))){await new Promise(z=>setTimeout(z,this.retryMs));txt=await this.get(u)}else throw e}
    let raw;try{raw=JSON.parse(txt)}catch(e){throw {kind:'invalid',msg:'El archivo no es un JSON válido.'}}
    const v=instValidate(raw);if(!v.ok)throw {kind:'invalid',msg:v.error};
    /* Se compara el instante real (números), nunca el texto. Una respuesta rechazada no toca la copia guardada. */
@@ -1907,6 +1925,11 @@ const acHidden=()=>new Set(S.settings.acHide||[]);
 const acSrc=()=>{const v=S.settings.acSrc;/* sin eventos UNPHU no hay selector de fuente: se ignora un filtro guardado para no esconder las fechas personales */return INST.events().length&&(v==='unphu'||v==='personal')?v:'all'};
 const instAd=e=>({id:e.id,title:e.title,type:'otro',color:e.color,date:e.start,endDate:e.end,note:'',inst:true,e});
 const instVis=()=>{if(acSrc()==='personal')return [];const hh=new Set(S.settings.acHideInst||[]);return INST.events().filter(e=>!hh.has(e.catKey)).map(instAd)};
+/* Texto de la categoría que se muestra: el apartado oficial con su nombre de la página; para «Otras», el nombre original que trae el evento. */
+const instCatTxt=e=>e.catKey===INST_OTRAS[0]?(e.category||'Sin categoría'):e.catLabel;
+/* Los seis apartados oficiales (siempre, aunque no tengan fechas en esta versión) y «Otras» solo si hay eventos de apartados desconocidos. */
+const instCatList=()=>{const n={};INST.events().forEach(e=>{n[e.catKey]=(n[e.catKey]||0)+1});
+ return INST_CATS.map(c=>({k:c[0],n:c[1],c:c[3],t:n[c[0]]||0})).concat(n[INST_OTRAS[0]]?[{k:INST_OTRAS[0],n:INST_OTRAS[1],c:INST_OTRAS[2],t:n[INST_OTRAS[0]]}]:[])};
 const acOn=s=>{const h=acHidden();const p=acSrc()==='unphu'?[]:S.acad.filter(a=>!h.has(a.type)&&a.date<=s&&s<=(a.endDate||a.date));return p.concat(instVis().filter(a=>a.date<=s&&s<=(a.endDate||a.date)))};
 /* Posible coincidencia: mismo título (sin tildes ni mayúsculas) y misma fecha de inicio. Solo se señala; no se fusiona ni se cambia nada. */
 const _dk=t=>_inA(t).replace(/[^a-z0-9]+/g,' ').trim();
@@ -1920,10 +1943,10 @@ function dupBuild(){
 const dupTag=(a,txt)=>{const l=(a.inst?DUP.i:DUP.p).get(a.id);return l?` <span class="src dup" title="${esc(txt+' «'+l[0]+'»'+(l.length>1?' y '+(l.length-1)+' más':''))}">Posible coincidencia</span>`:''};
 const acBtn=(a,s,mix)=>{const c=a.color||ACT[a.type][1],pre=a.endDate&&diff(a.date,a.endDate)>14?(s===a.date?'▶ ':'■ '):'';
  const lab=a.inst?'<b class="src u" title="UNPHU">U</b>':(mix?'<b class="src p" title="Personal">P</b>':'');
- return `<button type="button" class="ae${a.inst?' inst':''}" ${a.inst?'data-ie':'data-ae'}="${esc(a.id)}"${a.inst?` aria-label="UNPHU: ${esc(a.title)}${a.e.category?' ('+esc(a.e.category)+')':''}" title="${esc(a.e.category||'Sin categoría')}"`:''}${(a.inst?DUP.i:DUP.p).has(a.id)?' data-dup="1"':''} style="border-color:${c};background:${tint(c,.14)}">${lab}${pre}${esc(a.title)}</button>`};
+ return `<button type="button" class="ae${a.inst?' inst':''}" ${a.inst?'data-ie':'data-ae'}="${esc(a.id)}"${a.inst?` aria-label="UNPHU: ${esc(a.title)} (${esc(instCatTxt(a.e))})" title="${esc(instCatTxt(a.e))}"`:''}${(a.inst?DUP.i:DUP.p).has(a.id)?' data-dup="1"':''} style="border-color:${c};background:${tint(c,.14)}">${lab}${pre}${esc(a.title)}</button>`};
 const acItem=a=>{const c=a.color||ACT[a.type][1];
  if(a.inst){const e=a.e,sub=[e.section,e.period].filter(Boolean).join(' · ');
-  return `<li data-ie="${esc(a.id)}"><span class="muted">${esc(acRange(a))}</span><span><b>${esc(a.title)}</b> <span class="src u">UNPHU</span>${dupTag(a,'Posible coincidencia con tu fecha personal')}${e.affectsClasses&&e.status==='validated'?' <span class="src nc">Sin clases</span>':''}${e.status!=='validated'?' <span class="src pend">Sin validar</span>':''}${sub?'<br><span class="muted" style="font-size:13px">'+esc(sub)+'</span>':''}</span><span class="tg" style="background:${c};color:${onColor(c)}">${esc(e.category||'Sin categoría')}</span></li>`}
+  return `<li data-ie="${esc(a.id)}"><span class="muted">${esc(acRange(a))}</span><span><b>${esc(a.title)}</b> <span class="src u">UNPHU</span>${dupTag(a,'Posible coincidencia con tu fecha personal')}${e.affectsClasses&&e.status==='validated'?' <span class="src nc">Sin clases</span>':''}${e.status!=='validated'?' <span class="src pend">Sin validar</span>':''}${sub?'<br><span class="muted" style="font-size:13px">'+esc(sub)+'</span>':''}</span><span class="tg" style="background:${c};color:${onColor(c)}">${esc(instCatTxt(e))}</span></li>`}
  return `<li data-ae="${esc(a.id)}"><span class="muted">${esc(acRange(a))}</span><span><b>${esc(a.title)}</b> <span class="src p">Personal</span>${dupTag(a,'Posible coincidencia con la fecha de UNPHU')}${a.note?'<br><span class="muted" style="font-size:13px">'+esc(a.note)+'</span>':''}</span><span class="tg" style="background:${c}">${ACT[a.type][0]}</span></li>`};
 /* Aviso del estado del calendario institucional */
 function instNote(){
@@ -1941,7 +1964,7 @@ function instNote(){
 function openIe(id){
  const e=INST.events().find(x=>x.id===id);if(!e)return;
  const L=(k,v)=>v===''||v==null?'':`<li><b>${k}:</b> ${esc(v)}</li>`,a=(u,t)=>u?`<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t}</a></li>`:'';
- msg(e.title,`<p class="muted" style="margin-top:0">Fecha institucional de la UNPHU. Es solo de lectura: se actualiza desde la fuente y no se edita ni se elimina aquí.</p>${(()=>{dupBuild();const l=DUP.i.get(e.id);return l?`<p class="muted dupnote">Posible coincidencia con tu fecha personal «${esc(l[0])}»${l.length>1?' y '+(l.length-1)+' más':''}. Se conservan ambas; no se fusionan.</p>`:''})()}<ul class="hl">${L('Categoría',e.category||'Sin categoría')}${e.catKey==='otras'?L('Grupo','Otras'):''}${L('Sección del documento',e.section)}${L('Período académico',e.period)}${L('Fecha',acRange({date:e.start,endDate:e.end}))}${L('Año',e.year)}${L('Suspende clases',e.affectsClasses?'Sí':'No')}${L('Validación',e.status==='validated'?'Validado':'Sin validar')}${L('Extraído el',e.extractedAt?medDate(e.extractedAt):'')}${L('Publicado el',e.publishedAt?medDate(e.publishedAt):'')}</ul><ul class="hl">${a(e.sourceUrl,'Abrir la fuente oficial')}${a(e.pdfUrl,'Abrir el PDF original')}${a(INST_OFICIAL,'Calendario oficial de la UNPHU')}</ul>`,[{t:'Cerrar',pri:true}]);
+ msg(e.title,`<p class="muted" style="margin-top:0">Fecha institucional de la UNPHU. Es solo de lectura: se actualiza desde la fuente y no se edita ni se elimina aquí.</p>${(()=>{dupBuild();const l=DUP.i.get(e.id);return l?`<p class="muted dupnote">Posible coincidencia con tu fecha personal «${esc(l[0])}»${l.length>1?' y '+(l.length-1)+' más':''}. Se conservan ambas; no se fusionan.</p>`:''})()}<ul class="hl">${L('Categoría',instCatTxt(e))}${e.catKey==='otras'?L('Grupo','Otras'):L('Categoría original',e.category&&e.category!==e.catLabel?e.category:'')}${L('Sección del documento',e.section)}${L('Período académico',e.period)}${L('Fecha',acRange({date:e.start,endDate:e.end}))}${L('Año',e.year)}${L('Suspende clases',e.affectsClasses?'Sí':'No')}${L('Validación',e.status==='validated'?'Validado':'Sin validar')}${L('Extraído el',e.extractedAt?medDate(e.extractedAt):'')}${L('Publicado el',e.publishedAt?medDate(e.publishedAt):'')}</ul><ul class="hl">${a(e.sourceUrl,'Abrir la fuente oficial')}${a(e.pdfUrl,'Abrir el PDF original')}${a(INST_OFICIAL,'Calendario oficial de la UNPHU')}</ul>`,[{t:'Cerrar',pri:true}]);
 }
 const acRange=a=>a.endDate&&a.endDate!==a.date?medDate(a.date)+' – '+medDate(a.endDate):medDate(a.date);
 const modeBar=()=>`<div class="modebar"><div class="seg" role="group" aria-label="Tipo de calendario"><button data-mode="personal" aria-pressed="${cal.mode==='personal'}">Calendario personal</button><button data-mode="acad" aria-pressed="${cal.mode==='acad'}">Calendario académico</button></div></div>`;
@@ -1953,9 +1976,9 @@ VIEWS.calendario=()=>{
  const d=pd(cal.date),y=d.getFullYear(),m=d.getMonth(),t=todayS(),hid=acHidden(),mix=INST.events().length>0;
  let h=modeBar()+`<div class="calbar"><button class="btn ib" data-an="-1" aria-label="Mes anterior">‹</button><button class="btn" data-an="0">Hoy</button><button class="btn ib" data-an="1" aria-label="Mes siguiente">›</button><span class="caltitle">${cap(MONTHS[m])} ${y}</span><div class="jump"><button class="btn" data-aimp>Importar calendario</button><button class="btn pri" data-aadd>Agregar fecha</button></div></div>`;
  h+=`<div class="chips" style="margin-bottom:12px">${Object.entries(ACT).map(([k,v])=>`<button type="button" class="chip" data-af="${k}" aria-pressed="${!hid.has(k)}"><i style="background:${v[1]}"></i>${v[0]}</button>`).join('')}</div>`;
- if(mix){const sr=acSrc(),ih=new Set(S.settings.acHideInst||[]),ks=[];INST_CATS.map(c=>[c[0],c[1]]).concat([[INST_OTRAS[0],INST_OTRAS[1]]]).forEach(([k,n])=>{if(INST.events().some(e=>e.catKey===k))ks.push([k,n])});
+ if(mix){const sr=acSrc(),ih=new Set(S.settings.acHideInst||[]),ks=instCatList();
   h+=`<div class="chips srcrow" role="group" aria-label="Fuente de las fechas">${[['all','Todas'],['unphu','UNPHU'],['personal','Personal']].map(([k,n])=>`<button type="button" class="chip" data-asrc="${k}" aria-pressed="${sr===k}">${n}</button>`).join('')}</div>`;
-  if(sr!=='personal')h+=`<div class="chips srcrow" role="group" aria-label="Categorías de la UNPHU"><span class="muted" style="font-size:12.5px;align-self:center">Categorías UNPHU:</span>${ks.map(([k,n])=>`<button type="button" class="chip" data-aic="${k}" aria-pressed="${!ih.has(k)}"><i style="background:${(INST_CATS.find(c=>c[0]===k)||[0,0,0,INST_OTRAS[2]])[3]}"></i>${esc(n)}</button>`).join('')}</div>`;
+  if(sr!=='personal')h+=`<div class="chips srcrow" role="group" aria-label="Categorías de la UNPHU"><span class="muted" style="font-size:12.5px;align-self:center">Categorías UNPHU:</span>${ks.map(x=>`<button type="button" class="chip${x.t?'':' zero'}" data-aic="${x.k}" aria-pressed="${!ih.has(x.k)}" title="${x.t?pl(x.t,'fecha','fechas'):'Sin fechas en esta versión del calendario'}"><i style="background:${x.c}"></i>${esc(x.n)} <span class="cnt">${x.t}</span></button>`).join('')}<button type="button" class="chip" data-aicall="all" title="Mostrar las fechas de todas las categorías">Marcar todas</button><button type="button" class="chip" data-aicall="none" title="Ocultar todas; luego elige una o varias">Quitar todas</button></div>`;
   h+=`<p class="muted srcleg"><b class="src u">U</b> UNPHU (solo lectura) · <b class="src p">P</b> Personal (puedes editarla)</p>`}
  h+=instNote();
  if(!S.acad.length&&!INST.events().length)h+=`<div class="card empty" data-ui="1" style="margin-bottom:12px">${ill('cal')}<b>Aún no hay fechas académicas.</b><p class="muted" style="margin:4px 0 0">Importa el calendario académico de la UNPHU (PDF o texto copiado de su página) o agrégalas una por una: inicio y fin de cada período, acumulados, evaluaciones y pagos.</p></div>`;
@@ -1967,17 +1990,19 @@ VIEWS.calendario=()=>{
  }
  h+='</div></div>';
  const mEnd=ds(mk(y,m+1,0)),list=(acSrc()==='unphu'?[]:S.acad.filter(a=>!hid.has(a.type)&&a.date<=mEnd&&(a.endDate||a.date)>=first)).concat(instVis().filter(a=>a.date<=mEnd&&(a.endDate||a.date)>=first)).sort((a,b)=>a.date.localeCompare(b.date));
- h+=`<div class="card alist" style="padding:12px 16px"><h3 style="margin-bottom:6px">Fechas de ${MONTHS[m]} ${y}</h3><ul>${list.length?list.map(acItem).join(''):'<li style="grid-template-columns:1fr;cursor:default" class="muted">No hay fechas este mes.</li>'}</ul></div>`;
+ const vacio=mix&&acSrc()!=='personal'&&instCatList().every(x=>(S.settings.acHideInst||[]).includes(x.k))?'Ocultaste todas las categorías de la UNPHU: activa alguna arriba para ver sus fechas.':mix&&acSrc()!=='personal'&&(S.settings.acHideInst||[]).length?'No hay fechas este mes con las categorías de la UNPHU elegidas.':'No hay fechas este mes.';
+ h+=`<div class="card alist" style="padding:12px 16px"><h3 style="margin-bottom:6px">Fechas de ${MONTHS[m]} ${y}</h3><ul>${list.length?list.map(acItem).join(''):`<li style="grid-template-columns:1fr;cursor:default" class="muted" data-vacio="1">${vacio}</li>`}</ul></div>`;
  $('v-calendario').innerHTML=h;
 };
 $('v-calendario').addEventListener('click',e=>{
- const b=e.target.closest('[data-mode],[data-an],[data-af],[data-ae],[data-ie],[data-asrc],[data-aic],[data-iref],[data-adate],[data-aimp],[data-aadd]');if(!b)return;
+ const b=e.target.closest('[data-mode],[data-an],[data-af],[data-ae],[data-ie],[data-asrc],[data-aic],[data-aicall],[data-iref],[data-adate],[data-aimp],[data-aadd]');if(!b)return;
  const D=b.dataset;
  if(D.mode){cal.mode=D.mode;render();return}
  if(D.an!=null){if(D.an==='0')cal.date=todayS();else{const d=pd(cal.date);cal.date=ds(mk(d.getFullYear(),d.getMonth()+ +D.an,1))}render();return}
  if(D.af){const h=acHidden();h.has(D.af)?h.delete(D.af):h.add(D.af);S.settings.acHide=[...h];persist();render();return}
  if(D.asrc){S.settings.acSrc=D.asrc==='all'?'':D.asrc;persist();render();return}
  if(D.aic){const hh=new Set(S.settings.acHideInst||[]);hh.has(D.aic)?hh.delete(D.aic):hh.add(D.aic);S.settings.acHideInst=[...hh];persist();render();return}
+ if(D.aicall){S.settings.acHideInst=D.aicall==='none'?instCatList().map(x=>x.k):[];persist();render();return}
  if(D.iref!=null){e.stopPropagation();INST.refresh(true);return}
  if(D.ie){e.stopPropagation();openIe(D.ie);return}
  if(D.ae){e.stopPropagation();const a=S.acad.find(a=>a.id===D.ae);if(a)openAe(a);return}
@@ -2020,9 +2045,26 @@ function classify(t){
  if(/fin de|finaliz|termin|cierre|culmin/.test(s))return 'fin';
  return 'otro';
 }
+/* Año de cada extremo de un rango «del D de MES al D de MES»: con año en los dos extremos se respetan; con uno solo, ese año
+   rige el rango completo y el otro extremo cae en el año anterior/siguiente si el mes cruza el fin de año; sin ninguno se parte
+   del año de referencia (y si el mes final es anterior al inicial, el rango termina en el año siguiente). */
+const calYears=(m1,m2,y1,y2,ref)=>y1&&y2?[y1,y2]:y1?[y1,m2<m1?y1+1:y1]:y2?[m1>m2?y2-1:y2,y2]:[ref,m2<m1?ref+1:ref];
+/* Devuelve los eventos; las líneas con fechas imposibles (29 de febrero de un año no bisiesto, 31 de abril, final anterior al
+   inicio…), un año dudoso o una fecha sin título no se convierten en eventos ni se recortan a una sola fecha: quedan en el
+   arreglo .rejected con el motivo. Los rangos que podrían ser un número del título («Examen 2 - 15 de marzo») se importan
+   como rango y además quedan en .review. */
 function parseCal(text,defYear){
- const out=[],seen=new Set();let ctx=defYear,last='';
+ const out=[],bad=[],rev=[],seen=new Set();let ctx=defYear,last='';
  const mk2=(y,m,d)=>{const x=pd(pad(y,4)+'-'+pad(m+1)+'-'+pad(d));return x?ds(x):null};
+ /* palabras sin acento: conectores, números descriptivos («Resolución 2045», «Grupo 1234») y palabras de encabezado («Calendario 2027») */
+ const CONN=/^(de|del|el|los|las|para|en|desde|hasta|entre|al|a|y|e|o|este|esta)$/,DESC=/^(resolucion|ley|decreto|codigo|cod|circular|ordenanza|orden|articulo|art|expediente|oficio|memorando|memo|reglamento|norma|acta|grupo|seccion|aula|sala|ref|referencia|factura|recibo|ticket|id|no|nro|num|numero|n|º|°)$/,HEAD=/^(calendario|cronograma|ano|ciclo|periodo|cuatrimestre|trimestre|semestre|curso|academico|lectivo|plan|programacion|agenda|horario|vigencia)$/,
+  NUMB=/^(examen|acumulado|semana|parcial|unidad|tema|modulo|practica|tarea|sesion|clase|corte|quiz|prueba|fase|etapa|ronda|evaluacion|taller|laboratorio|proyecto|entrega|capitulo|leccion|bloque|parte|nivel|turno|jornada)$/;
+ /* clase de un número de 4 cifras según las palabras de su cláusula: «desc» (la palabra previa lo describe: resolución, ley, grupo…) se ignora;
+    «ok» si la cláusula tiene una palabra de encabezado (cualquier año, también 1999 o 2100), si abre la línea o si cae cerca del año de referencia;
+    «dud» = año plausible, lejano y tras palabras desconocidas: no se puede asegurar que sea un año; «skip» = no parece un año (1234) */
+ const yKind=(line,i,y)=>{
+  const ws=(line.slice(0,i).split(/[:;,|()]|\s[-–—]\s/).pop().match(/\p{L}+/gu)||[]).map(w=>noAcc(w.toLowerCase())),core=ws.filter(w=>!CONN.test(w)),w=core[core.length-1]||'';
+  return DESC.test(w)?'desc':core.some(x=>HEAD.test(x))?'ok':y<1900||y>2199?'skip':!w||Math.abs(y-defYear)<=10?'ok':'dud'};
  const rx=[
   [new RegExp('(\\d{1,2})\\s*(?:de\\s+)?'+MRX+'(?:\\s*(?:de|del)?\\s*(\\d{4}))?'+SEP+'(\\d{1,2})\\s*(?:de\\s+)?'+MRX+'(?:\\s*(?:de|del)?\\s*(\\d{4}))?','gi'),'cross'],
   [new RegExp('(\\d{1,2})(?:\\s*(?:y)\\s*|'+SEP+')(\\d{1,2})\\s*(?:de\\s+)?'+MRX+'(?:\\s*(?:de|del)?\\s*(\\d{4}))?','gi'),'same'],
@@ -2031,28 +2073,44 @@ function parseCal(text,defYear){
  ];
  for(let raw of String(text).split(/\r?\n/)){
   let line=raw.replace(/\s+/g,' ').trim();if(!line)continue;
-  const ym=/\b(20\d{2})\b/.exec(line);
-  let found=null;
+  /* años de la línea con su clase según la palabra que los precede (sin límite de distancia): «desc» = número descriptivo (se ignora),
+     «ok» = año de encabezado, «dud» = año lejano tras una palabra desconocida (no se puede asegurar que sea un año) */
+  const yrs=[...line.matchAll(/\b([1-9]\d{3})\b/g)].map(x=>({i:x.index,y:+x[1],k:yKind(line,x.index,+x[1])})).filter(x=>x.k!=='desc'&&x.k!=='skip'),ym=yrs.find(x=>x.k==='ok');
+  let found=null,why='',dud='';
   for(const [r,k] of rx){
-   r.lastIndex=0;const m=r.exec(line);if(!m)continue;
+   /* una fecha no empieza a mitad de un número: en «2027 - 15 de marzo» o «2027-1 - 15 de marzo» el «27» o el «1» no son días */
+   r.lastIndex=0;let m;do{m=r.exec(line)}while(m&&/\d-?$/.test(line.slice(0,m.index))&&(r.lastIndex=m.index+1));if(!m)continue;
    const Y=v=>v?(+v<100?2000+ +v:+v):null;
-   if(k==='cross'){const y1=Y(m[3])||ctx,y2=Y(m[6])||y1;found={a:mk2(y1,MES[m[2].toLowerCase()],+m[1]),b:mk2(y2,MES[m[5].toLowerCase()],+m[4]),txt:m[0]}}
-   else if(k==='same'){const y=Y(m[4])||ctx,mo=MES[m[3].toLowerCase()];found={a:mk2(y,mo,+m[1]),b:mk2(y,mo,+m[2]),txt:m[0]}}
-   else if(k==='one'){const y=Y(m[3])||ctx;found={a:mk2(y,MES[m[2].toLowerCase()],+m[1]),b:'',txt:m[0]}}
-   else{const a=mk2(Y(m[3]),+m[2]-1,+m[1]);found={a,b:m[4]?mk2(Y(m[6]),+m[5]-1,+m[4]):'',txt:m[0]}}
-   if(found.a)break;found=null;
+   /* un año que precede a la fecha en la misma línea («Calendario 2027 - 15 de marzo») es el año de referencia de esa fecha;
+      si no se puede asegurar que sea un año y la fecha lo necesita, la línea se informa en vez de adivinar */
+   const hy=yrs.filter(x=>x.i+4<=m.index).pop(),ref=hy&&hy.k==='ok'?hy.y:ctx;
+   if(hy&&hy.k==='dud'&&k!=='num'&&!/\d{4}/.test(m[0])){found={txt:m[0]};why='no se puede asegurar que «'+hy.y+'» sea un año y no un número del título; escribe el año en la fecha («'+m[0]+' de '+hy.y+'»)';break}
+   if(k==='cross'){const m1=MES[m[2].toLowerCase()],m2=MES[m[5].toLowerCase()],[y1,y2]=calYears(m1,m2,Y(m[3]),Y(m[6]),ref);found={a:mk2(y1,m1,+m[1]),b:mk2(y2,m2,+m[4]),txt:m[0],rng:1}}
+   else if(k==='same'){const y=Y(m[4])||ref,mo=MES[m[3].toLowerCase()],pre=line.slice(0,m.index).trim(),pw=/(\p{L}+)$/u.exec(pre),w=pw?noAcc(pw[1].toLowerCase()):'';
+    /* ambiguo solo si el número sigue a un sustantivo que se numera («Examen 2», «Semana 3») o a un título de una sola palabra («Receso 2 - 4»);
+       un título descriptivo («Receso de Semana Santa 29 al 31 de marzo») no lo es */
+    found={a:mk2(y,mo,+m[1]),b:mk2(y,mo,+m[2]),txt:m[0],rng:1,amb:!!pw&&!CONN.test(w)&&(NUMB.test(w)||!/\s/.test(pre))}}
+   else if(k==='one'){const y=Y(m[3])||ref;found={a:mk2(y,MES[m[2].toLowerCase()],+m[1]),b:'',txt:m[0]}}
+   else{const a=mk2(Y(m[3]),+m[2]-1,+m[1]);found={a,b:m[4]?mk2(Y(m[6]),+m[5]-1,+m[4]):'',txt:m[0],rng:!!m[4]}}
+   found.ex=k==='num'||/\d{4}/.test(m[0]);
+   if(found.rng){why=!found.a?'la fecha inicial no existe':!found.b?'la fecha final no existe':found.b<found.a?'el final es anterior al inicio':'';break}
+   if(found.a)break;dud=found.txt;found=null;
   }
-  if(!found){if(ym)ctx=+ym[1];if(!/^\d+$/.test(line))last=line;continue}
-  if(ym&&!/\d{4}/.test(found.txt))ctx=+ym[1];
+  if(why){bad.push({line,text:found.txt,reason:why});continue}
+  if(!found&&dud){bad.push({line,text:dud,reason:'la fecha no existe'});continue}/* una fecha inválida no cambia el año de referencia ni el título previo */
+  if(!found){if(ym)ctx=ym.y;if(!/^\d+$/.test(line))last=line;continue}
   let title=line.replace(found.txt,' ').replace(/\b(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\b/gi,' ').replace(/\s+/g,' ').replace(/^[\s:;,.\-–—|]+|[\s:;,.\-–—|]+$/g,'');
   title=title.replace(/(?:\s+(?:del|de|al|desde|hasta|el|a|y|para))+$/i,'').replace(/[\s:;,.\-–—|]+$/,'');
   if(title.length<4)title=last;
-  if(!title)continue;
-  if(found.b&&found.b<found.a)found.b='';
+  if(!title){bad.push({line,text:found.txt,reason:found.rng?'rango detectado sin título':'fecha detectada sin título'});continue}/* una línea rechazada no cambia el año de referencia */
+  /* una línea aceptada con año escrito en la fecha fija el año de referencia de las siguientes (en un rango, el del final); si no, lo hace el año de la línea */
+  if(found.ex)ctx=+(found.b||found.a).slice(0,4);else if(ym)ctx=ym.y;
   if(found.b===found.a)found.b='';
   const key=title.toLowerCase()+'|'+found.a+'|'+found.b;if(seen.has(key))continue;seen.add(key);
   out.push({title:title.slice(0,120),type:classify(title),date:found.a,endDate:found.b,note:''});
+  if(found.amb&&found.b)rev.push({line,text:found.txt,reason:'se leyó como rango; si el primer número es parte del título, sepáralo con dos puntos'});
  }
+ out.rejected=bad;out.review=rev;
  return out;
 }
 /* --- importar --- */
@@ -2327,14 +2385,19 @@ async function readAiFile(e){
  }catch(er){n.textContent='No se pudo leer el archivo: '+er.message+' Copia el texto desde la página o el PDF y pégalo en el recuadro.'}
 }
 function aiSet(items){
+ ai.bad=items.rejected||[];ai.rev=items.review||[];/* solo el lector de texto informa líneas rechazadas o dudosas; las listas que vienen de un PDF no arrastran avisos anteriores */
  ai.items=items.map(x=>({...x,dup:S.acad.some(a=>a.title.toLowerCase()===x.title.toLowerCase()&&a.date===x.date)}));
  ai.items.forEach(x=>x.inc=!x.dup);ai.grp='';
  ai.groups=[...new Set(items.map(x=>x.note).filter(Boolean))];
  aiReview();
 }
+/* Aviso de las líneas que parseCal rechazó por traer fechas imposibles (no se convierten en eventos). */
+const aiBadTxt=()=>ai.bad&&ai.bad.length?' Se omitió'+(ai.bad.length>1?'on '+ai.bad.length+' líneas':' una línea')+' con fechas imposibles, incompletas o ambiguas: '+ai.bad.slice(0,3).map(b=>'«'+b.text+'» ('+b.reason+')').join('; ')+(ai.bad.length>3?'…':'.'):'';
+/* Aviso de rangos que podrían ser un número del título («Examen 2 - 15 de marzo»): se importan como rango, pero conviene revisarlos. */
+const aiRevTxt=()=>ai.rev&&ai.rev.length?' Revisa '+ai.rev.slice(0,3).map(b=>'«'+b.text+'»').join(', ')+(ai.rev.length>3?'…':'')+': se leyó como rango; si el primer número es parte del título, sepáralo con dos puntos («Examen 2: 15 de marzo»).':'';
 function aiDetect(){
- const txt=$('aiText').value,items=parseCal(txt,+$('aiYear').value);ai.text=txt;
- if(!items.length){$('aiNote').textContent='No se detectaron fechas. Cada línea debe traer el evento y su fecha, por ejemplo «Inicio de clases: 12 de enero de 2027».';return}
+ const txt=$('aiText').value,items=parseCal(txt,+$('aiYear').value);ai.text=txt;ai.bad=items.rejected||[];
+ if(!items.length){$('aiNote').textContent=(ai.bad.length?'No se importó ninguna fecha.'+aiBadTxt():'No se detectaron fechas. Cada línea debe traer el evento y su fecha, por ejemplo «Inicio de clases: 12 de enero de 2027».');return}
  aiSet(items);
 }
 function aiPeriods(){
@@ -2348,7 +2411,7 @@ function aiPeriods(){
 }
 function aiReview(){
  const cnt=ai.items.filter(x=>x.inc).length,pp=aiPeriods(),vis=ai.items.map((x,i)=>[x,i]).filter(([x])=>!ai.grp||x.note===ai.grp);
- $('aiBody').innerHTML=`<p class="hint" style="margin:0 0 6px">Se detectaron ${pl(ai.items.length,'fecha','fechas')}${ai.items.some(x=>x.dup)?' (las ya guardadas vienen sin marcar)':''}. Desmarca las que no quieras y corrige el tipo si hace falta.</p>
+ $('aiBody').innerHTML=`<p class="hint" style="margin:0 0 6px">Se detectaron ${pl(ai.items.length,'fecha','fechas')}${ai.items.some(x=>x.dup)?' (las ya guardadas vienen sin marcar)':''}. Desmarca las que no quieras y corrige el tipo si hace falta.${esc(aiBadTxt()+aiRevTxt())}</p>
  ${ai.groups&&ai.groups.length>1?`<label>Importar<select id="aiGrp"><option value="">Todos los períodos</option>${ai.groups.map(g=>`<option value="${esc(g)}"${g===ai.grp?' selected':''}>${esc(g)}</option>`).join('')}</select></label>`:''}
  <ul class="rvl">${vis.map(([x,i])=>`<li class="${x.inc?'':'off'}"><input type="checkbox" data-i="${i}"${x.inc?' checked':''} aria-label="Incluir ${esc(x.title)}"><div><span class="t">${esc(x.title)}</span><div class="m"><span>${esc(acRange(x))}</span><select data-t="${i}" aria-label="Tipo">${Object.entries(ACT).map(([k,v])=>`<option value="${k}"${k===x.type?' selected':''}>${v[0]}</option>`).join('')}</select>${x.note&&!ai.grp?`<span>${esc(x.note)}</span>`:''}</div></div></li>`).join('')}</ul>
  ${pp.length?`<label class="chk" style="margin-top:10px"><input type="checkbox" id="aiPer" checked> Crear también ${pp.length===1?'el período':'los '+pp.length+' períodos'}: ${pp.map(q=>`«${esc(q.name)}» (${esc(medDate(q.start))} – ${esc(medDate(q.end))})`).join(', ')}</label>`:''}`;
@@ -4936,6 +4999,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&$('wz')&&e.target.ma
  else if(!S.settings.tutVisto)$('tutTop').classList.add('pulse');
  /* calendario institucional: primer intento al abrir y al volver la conexión (sin dirección configurada no hace nada) */
  setTimeout(()=>{INST.refresh()},700);window.addEventListener('online',()=>{INST.refresh()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)INST.refresh()});/* si la app queda abierta días, se actualiza al volver a verla (solo si toca) */
 })();
 }
 </script>
