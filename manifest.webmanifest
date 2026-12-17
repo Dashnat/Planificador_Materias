@@ -1,7 +1,7 @@
 {
-  "name": "Planificador universitario",
-  "short_name": "Planificador",
-  "description": "Horario, calendario, materias, notas y pensum para tu carrera.",
+  "name": "UniTrack · Planificador universitario",
+  "short_name": "UniTrack",
+  "description": "Tu vida universitaria, bajo control. Horario, calendario, materias, notas y pensum. Herramienta independiente, no oficial de la UNPHU.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Planificador universitario</title>
+<title>UniTrack · Planificador universitario</title>
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Planificador">
-<meta name="claude:search" content="Planificador universitario permanente para organizar toda la carrera: períodos académicos (semestres, trimestres, cuatrimestres o personalizados), materias con horario semanal de lunes a domingo y detector automático de choques de horario. Incluye calendario con vistas diaria, semanal, mensual y anual, actividades como exámenes y entregas, y respaldos en JSON. Parecido a una agenda estudiantil o un armador de horarios de inscripción.">
+<meta name="apple-mobile-web-app-title" content="UniTrack">
+<meta name="claude:search" content="UniTrack: planificador universitario permanente para organizar toda la carrera: períodos académicos (semestres, trimestres, cuatrimestres o personalizados), materias con horario semanal de lunes a domingo y detector automático de choques de horario. Incluye calendario con vistas diaria, semanal, mensual y anual, actividades como exámenes y entregas, y respaldos en JSON. Parecido a una agenda estudiantil o un armador de horarios de inscripción.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -56,7 +56,7 @@ nav a[aria-current=page]{background:var(--navselbg);color:var(--navselink)}
 </style>
 <div class="app">
 <nav id="nav" aria-label="Secciones">
- <div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/></svg></div><div><b>Planificador universitario</b><small id="navSub">Toda tu carrera en un lugar</small></div></div>
+ <div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/></svg></div><div><b>UniTrack</b><small id="navSub">Tu vida universitaria, bajo control.</small></div></div>
  <a href="#inicio" data-r="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8M5 10v10h14V10M10 20v-6h4v6"/></svg>Inicio</a>
  <a href="#calendario" data-r="calendario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Mi calendario</a>
  <a href="#horario" data-r="horario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Mi horario</a>
@@ -538,7 +538,7 @@ dialog.nar{width:min(360px,calc(100vw - 24px))}
 .bn button.lk{border:0;background:none;text-decoration:underline;font-weight:600;color:inherit;padding:0}
 .sec{margin:20px 0 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .sec h3{font-size:17px}
-.nav2{display:flex;gap:6px;align-items:center}.nav2 .btn{min-height:32px;padding:0 10px}
+.nav2{display:flex;gap:6px;align-items:center}.nav2 .btn{min-height:32px;padding:0 10px}@media(pointer:coarse){.btn.sm,.nav2 .btn{min-height:40px}.nav2 .btn{min-width:40px}.lk{min-height:36px}}
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
 .wd{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;min-height:150px;display:flex;flex-direction:column;gap:5px;cursor:pointer;text-align:left}
 .wd:hover{border-color:var(--blue)}
@@ -1123,7 +1123,7 @@ function render(){
  document.querySelectorAll('#nav a').forEach(a=>{if(a.dataset.r===route)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  $('vTitle').textContent=ROUTES[route];
  document.body.dataset.route=route;if(window.moreSync)moreSync();
- $('navSub').textContent=[S.settings.career,S.settings.university].filter(Boolean).join(' · ')||'Toda tu carrera en un lugar';
+ $('navSub').textContent=S.settings.career?[S.settings.career,S.settings.university].filter(Boolean).join(' · '):'Tu vida universitaria, bajo control.';
  {const g=$('gsBtn');if(g)g.style.display='none'}
  renderPerSel();
  $('psWrap').style.display=['inicio','horario','materias','asistencia'].includes(route)&&S.periods.length?'':'none';
@@ -1232,7 +1232,7 @@ function pomSave(){try{localStorage.setItem(POMK,JSON.stringify({mode:pom.mode,l
 let pomAC=null,pomIv=0;
 function pomBeep(){try{pomAC=pomAC||new (window.AudioContext||window.webkitAudioContext)();[0,.25,.5].forEach(t=>{const o=pomAC.createOscillator(),g=pomAC.createGain();o.frequency.value=t===.5?988:784;o.connect(g);g.connect(pomAC.destination);g.gain.setValueAtTime(.0001,pomAC.currentTime+t);g.gain.exponentialRampToValueAtTime(.25,pomAC.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,pomAC.currentTime+t+.2);o.start(pomAC.currentTime+t);o.stop(pomAC.currentTime+t+.22)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
 function studyLog(min,sub){S.study.log.push({date:todayS(),min:Math.max(1,Math.min(600,Math.round(min))),sub:sub||''});S.updatedAt=Date.now();persist();push()}
-function pomTitle(){document.title=pom.running?pomFmt(pomLeft())+' · '+POM_N[pom.mode]+' — Planificador':'Planificador universitario'}
+function pomTitle(){document.title=pom.running?pomFmt(pomLeft())+' · '+POM_N[pom.mode]+' — UniTrack':'UniTrack · Planificador universitario'}
 function pomDraw(){
  const t=$('pomT');if(t){t.textContent=pomFmt(pomLeft());const b=$('pomGo');if(b)b.textContent=pom.running?'Pausar':(pomLeft()<pomDur(pom.mode)?'Continuar':'Iniciar');
   const f=$('pomFill');if(f)f.style.width=(100-pomLeft()/pomDur(pom.mode)*100)+'%'}
@@ -4479,7 +4479,7 @@ VIEWS.configuracion=()=>{
 const cfg=$('v-configuracion');
 cfg.addEventListener('change',e=>{
  const k=e.target.dataset.set;
- if(k){let v=e.target.value;if(k==='weekStart')v=+v;S.settings[k]=typeof v==='string'?v.trim():v;S.updatedAt=Date.now();persist();push();$('navSub').textContent=[S.settings.career,S.settings.university].filter(Boolean).join(' · ')||'Toda tu carrera en un lugar';toast('Preferencia guardada.');return}
+ if(k){let v=e.target.value;if(k==='weekStart')v=+v;S.settings[k]=typeof v==='string'?v.trim():v;S.updatedAt=Date.now();persist();push();$('navSub').textContent=S.settings.career?[S.settings.career,S.settings.university].filter(Boolean).join(' · '):'Tu vida universitaria, bajo control.';toast('Preferencia guardada.');return}
  if(e.target.name==='h12')setHour12(e.target.value==='1');
 });
 cfg.addEventListener('change',e=>{
@@ -4872,6 +4872,8 @@ function wzOpen(){
 
 /* Aviso: cálculos personales, no oficiales */
 [['notas','Cálculo personal y estimado. Tu nota oficial y tu récord están en UNPHUSIST.'],['asistencia','Registro personal. La asistencia oficial la lleva tu profesor y la UNPHU; esto es solo tu control.']].forEach(([k,t])=>{const f=VIEWS[k];if(!f)return;VIEWS[k]=()=>{f();const v=$('v-'+k);if(v&&!v.querySelector('.estn'))v.insertAdjacentHTML('afterbegin','<p class="hint estn" style="margin:0 0 10px">'+t+' <a href="https://estudiantes.unphusist.unphu.edu.do/" target="_blank" rel="noopener noreferrer">Abrir UNPHUSIST ↗</a></p>')}});
+/* Identidad: UniTrack es independiente; no es una aplicación oficial de la UNPHU */
+[['ayuda','afterbegin'],['configuracion','beforeend']].forEach(([k,pos])=>{const f=VIEWS[k];if(!f)return;VIEWS[k]=()=>{f();const v=$('v-'+k);if(v&&!v.querySelector('.indep'))v.insertAdjacentHTML(pos,'<p class="hint indep" style="margin:'+(pos==='afterbegin'?'0 0 10px':'16px 0 0')+'"><b>UniTrack</b> es una herramienta independiente para estudiantes. No es una aplicación oficial de la UNPHU ni está afiliada a la universidad: para trámites, notas oficiales y pagos usa los portales de la UNPHU.</p>')}});
 /* Historial de pensums: lista y restauración (se muestra al final de Mi pensum) */
 {const vP=VIEWS.pensum;VIEWS.pensum=()=>{vP();const v=$('v-pensum');if(!v)return;const H=(S.pensumHist||[]).slice().reverse(),P=S.pensum,m=P&&P.meta;
  const fd=t=>t?new Date(t).toLocaleDateString('es-DO',{day:'numeric',month:'short',year:'numeric'}):'';
@@ -4912,7 +4914,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-a=wztest]'))wzT
 function wzClose(){const e=$('wz');if(e)e.remove();document.body.classList.remove('wzon')}
 function wzBody(){
  const i=wz.i;
- if(i===0)return `<div class="wzh"><span class="wzlogo">${ic('cal')}</span><h1 id="wzT">Bienvenido al Planificador universitario</h1><p class="wzl">Organiza tus clases, notas, asistencia y tu pensum de la UNPHU en un solo lugar. Te toma menos de un minuto dejarlo listo.</p></div>
+ if(i===0)return `<div class="wzh"><span class="wzlogo">${ic('cal')}</span><h1 id="wzT">Bienvenido a UniTrack</h1><p class="wzl"><b>Tu vida universitaria, bajo control.</b> Organiza tus clases, notas, asistencia y tu pensum de la UNPHU en un solo lugar. Te toma menos de un minuto dejarlo listo.</p></div>
   <ul class="wzf"><li>${ic('clock')}<span><b>Horario y materias</b> con comparador de secciones</span></li><li>${ic('chart')}<span><b>Notas e índice</b> con tu meta de honores</span></li><li>${ic('career')}<span><b>Tu pensum</b>: qué cursar y cuándo te gradúas</span></li></ul>`;
  if(i===1)return `<h1 id="wzT">Tu perfil</h1><p class="wzl">Tu nombre sirve para personalizar la app. El correo es opcional y por ahora solo se guarda aquí; quedará listo para una futura cuenta propia del planificador.</p>
   <label class="wzfld">Tu nombre<input type="text" id="wzName" maxlength="60" autocomplete="name" value="${esc(wz.name)}" placeholder="Ej. María Pérez"></label>
