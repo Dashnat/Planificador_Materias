@@ -26,6 +26,7 @@ from .parse_dom import StructureError
 
 
 def _abort(cdir, motivo, intacto):
+    motivo = snap.redact(motivo)  # defensa extra: nunca se escribe el valor de un token temporal de Cloudflare
     os.makedirs(cdir, exist_ok=True)
     atomic_write(os.path.join(cdir, 'abort.json'), json.dumps({'abortado': True, 'motivo': str(motivo)}, ensure_ascii=False, indent=2) + '\n')
     print('ABORTADO: %s (%s)' % (motivo, intacto), file=sys.stderr)
