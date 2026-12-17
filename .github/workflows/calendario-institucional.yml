@@ -14,9 +14,12 @@
 # 2026-12-16); el comentario indica la versión. Para actualizarlas, resolver la etiqueta nueva a su SHA y cambiar ambos.
 name: Calendario institucional (actualización diaria)
 
+# PROGRAMACIÓN DIARIA PAUSADA A PROPÓSITO hasta completar dos pruebas manuales: 1.ª) comprueba la infraestructura de GitHub Actions
+# (Chrome, Xvfb, permisos, rama de publicación); 2.ª) comprueba el resultado «Sin cambios reales». Solo después de ambas en verde se
+# reactiva: quitar el «# » de las dos líneas «schedule» y «cron» de abajo (y actualizar la prueba y docs/CALENDARIO-FUENTE-CENTRAL.md, §9.4/§9.7).
 on:
-  schedule:
-    - cron: '17 9 * * *' # una vez al día, 09:17 UTC (05:17 en República Dominicana)
+  # schedule:
+  #   - cron: '17 9 * * *' # una vez al día, 09:17 UTC (05:17 en República Dominicana)
   workflow_dispatch: {} # ejecución manual: pestaña Actions → «Calendario institucional» → Run workflow
 
 # Una sola ejecución a la vez; una nueva espera a que termine la anterior (nunca se cancela una publicación a medias).

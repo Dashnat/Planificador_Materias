@@ -55,16 +55,21 @@ class FlujoDeActions(unittest.TestCase):
         cls.t = texto()
         cls.c = sin_comentarios(cls.t)
 
-    def test_se_ejecuta_una_vez_al_dia_y_se_puede_lanzar_a_mano(self):
-        crons = re.findall(r"^\s*-\s*cron:\s*'([^']+)'", self.c, re.M)
-        self.assertEqual(len(crons), 1, 'un solo horario programado')
-        m, h, dom, mon, dow = crons[0].split()
-        self.assertTrue(m.isdigit() and h.isdigit() and (dom, mon, dow) == ('*', '*', '*'), 'una vez al día, a una hora fija')
-        self.assertRegex(self.c, r'(?m)^\s{2}workflow_dispatch:')
+    def test_solo_se_lanza_a_mano_y_la_programacion_diaria_esta_pausada(self):
+        # Pausa intencional hasta completar dos ejecuciones manuales correctas. Para reactivar: descomentar «schedule» y cambiar esta prueba.
+        self.assertRegex(self.c, r'(?m)^  workflow_dispatch:')
+        self.assertNotRegex(self.c, r'(?m)^\s*schedule:', 'el disparador schedule NO debe estar activo')
+        self.assertNotRegex(self.c, r'cron:', 'ningún cron activo')
+        self.assertEqual(re.findall(r"^\s*-\s*cron:", self.c, re.M), [])
+        # Está documentado y listo para reactivar: la línea del horario sigue en un comentario, junto con el motivo.
+        self.assertRegex(self.t, r"(?m)^  #   - cron: '\d+ \d+ \* \* \*'")
+        self.assertRegex(self.t, r'(?m)^  # schedule:\s*$')
+        self.assertIn('PROGRAMACIÓN DIARIA PAUSADA A PROPÓSITO', self.t)
+        self.assertIn('Sin cambios reales', self.t)
 
-    def test_solo_se_dispara_por_horario_o_a_mano(self):
+    def test_solo_se_dispara_a_mano(self):
         on = re.search(r'(?ms)^on:\n(.*?)(?=^\S)', self.c).group(1)
-        self.assertEqual(sorted(re.findall(r'(?m)^  (\w+):', on)), ['schedule', 'workflow_dispatch'])
+        self.assertEqual(sorted(re.findall(r'(?m)^  (\w+):', on)), ['workflow_dispatch'])
         for peligroso in ('pull_request', 'pull_request_target', 'push:', 'issue_comment', 'workflow_run'):
             self.assertNotIn(peligroso, self.c)
 
