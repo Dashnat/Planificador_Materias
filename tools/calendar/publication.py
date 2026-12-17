@@ -368,6 +368,8 @@ def _manifest(gid, contract, raw, evidence, previous, env, restored_from):
 
 
 _GITIGNORE = '# Trabajo interno de la publicación: no se versiona.\n.lock/\n.lock.stale-*/\n.staging/\n'
+# Los archivos publicados se comparan por huella (SHA-256): ninguna conversión de saltos de línea puede tocarlos al clonar (Windows, autocrlf).
+_GITATTRIBUTES = '* -text\n'
 _LEEME = ('Publicación automática del calendario institucional de UniTrack (solo lectura, generada por tools/calendar).\n\n'
           'latest.json                 calendario vigente (contrato unphu-calendar/1): la dirección estable que lee la app\n'
           'current.json                puntero: qué generación está vigente y sus huellas SHA-256\n'
@@ -376,7 +378,7 @@ _LEEME = ('Publicación automática del calendario institucional de UniTrack (so
 
 
 def _scaffold(root):
-    for name, text in (('.gitignore', _GITIGNORE), ('.nojekyll', ''), ('LEEME.txt', _LEEME)):
+    for name, text in (('.gitignore', _GITIGNORE), ('.gitattributes', _GITATTRIBUTES), ('.nojekyll', ''), ('LEEME.txt', _LEEME)):
         p = os.path.join(root, name)
         if not os.path.exists(p):
             atomic_write(p, text)

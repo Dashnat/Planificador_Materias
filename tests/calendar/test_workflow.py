@@ -143,7 +143,7 @@ class FlujoDeActions(unittest.TestCase):
 
 def git(cwd, *args, check=True):
     env = dict(os.environ, GIT_TERMINAL_PROMPT='0', GIT_CONFIG_NOSYSTEM='1')
-    r = subprocess.run([GIT, '-c', 'user.name=prueba', '-c', 'user.email=prueba@example.invalid', '-c', 'core.autocrlf=false', '-c', 'commit.gpgsign=false', *args],
+    r = subprocess.run([GIT, '-c', 'user.name=prueba', '-c', 'user.email=prueba@example.invalid', '-c', 'core.autocrlf=true', '-c', 'commit.gpgsign=false', *args],
                        cwd=cwd, capture_output=True, text=True, encoding='utf-8', env=env)
     if check and r.returncode != 0:
         raise AssertionError('git %s falló: %s' % (' '.join(args), r.stderr))
@@ -195,6 +195,12 @@ class FlujoDeGit(unittest.TestCase):
         self.assertIn('latest.json', tracked)
         self.assertEqual({t for t in tracked if t.startswith('generations/')}, {'generations/%s/%s' % (g1, f) for f in pub.FILES})
         self.assertFalse([t for t in tracked if t.startswith('.lock') or t.startswith('.staging')])
+        self.assertIn('.gitattributes', tracked)
+        self.assertEqual(open(os.path.join(a, '.gitattributes'), encoding='utf-8').read(), '* -text\n')
+        # los clones se hacen con autocrlf=true (el valor habitual en Windows): sin `* -text` los saltos de línea cambiarían y las huellas no coincidirían
+        c = self.clon('c')
+        self.assertEqual(pub.check_pointer(c, deep=True), [])
+        self.assertEqual(open(os.path.join(c, 'latest.json'), 'rb').read(), open(os.path.join(a, 'latest.json'), 'rb').read())
         # el día siguiente, mismo contenido: el flujo no encuentra nada que subir
         b = self.clon('b')
         self.assertEqual(self.extraer(b, '2026-12-17T23:00:00Z'), 0)
