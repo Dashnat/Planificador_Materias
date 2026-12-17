@@ -2,7 +2,7 @@
 
 - Comprobaciones estáticas del archivo del flujo (sin PyYAML: texto): frecuencia, ejecución manual, concurrencia, permisos mínimos,
   acciones fijadas, sin secretos propios, sin inyección desde datos externos, sin empujes forzados, una sola fuente.
-- Flujo de git (si hay `git`; se busca en el PATH o en la variable de entorno GIT_EXE): publicar una generación en un clon, subirla a un
+- Flujo de git (si hay `git`; se busca en el PATH o en los lugares habituales): publicar una generación en un clon, subirla a un
   repositorio remoto local, comprobar que sin cambios no hay nada que subir, que lo publicado no se modifica y que dos publicaciones
   concurrentes no pueden dejar la rama en un estado mezclado (la segunda subida se rechaza).
 """
@@ -83,11 +83,13 @@ class FlujoDeActions(unittest.TestCase):
         self.assertRegex(self.c, r'timeout-minutes:\s*\d+')
         self.assertRegex(self.c, r'runs-on:\s*ubuntu-\d+\.\d+')  # versión fija, no «latest»
 
-    def test_las_acciones_externas_son_las_oficiales_con_version_fija(self):
+    def test_las_acciones_externas_son_las_oficiales_fijadas_a_una_sha_de_commit(self):
         usos = re.findall(r'uses:\s*(\S+)', self.c)
-        self.assertTrue(usos)
+        self.assertEqual(len(usos), 3, 'solo checkout, setup-python y upload-artifact')
         for u in usos:
-            self.assertRegex(u, r'^actions/[\w-]+@v\d+$', u)
+            self.assertRegex(u, r'^actions/(checkout|setup-python|upload-artifact)@[0-9a-f]{40}$', u)
+        # cada SHA lleva al lado la versión que se verificó (para poder actualizarla con criterio)
+        self.assertEqual(len(re.findall(r'uses:\s*\S+@[0-9a-f]{40} # v\d+\.\d+\.\d+', self.t)), 3)
 
     def test_solo_usa_el_token_del_propio_flujo(self):
         self.assertNotIn('secrets.', self.c)
@@ -97,30 +99,41 @@ class FlujoDeActions(unittest.TestCase):
         for bloque in re.findall(r'run:\s*[|>]-?\n((?:\s{10}.*\n|\n)+)', self.c):
             self.assertNotRegex(bloque, r'github\.event|github\.head_ref|inputs\.')
 
-    def test_nunca_empuja_con_fuerza_ni_a_la_rama_por_defecto(self):
-        self.assertNotRegex(self.c, r'git[^\n]*push[^\n]*(--force|-f\b|\+HEAD|--mirror|--delete)')
-        pushes = re.findall(r'git [^\n]*push[^\n]*', self.c)
-        self.assertEqual(len(pushes), 1)
-        self.assertIn('refs/heads/${RAMA_PUBLICACION}', pushes[0])
+    def test_el_flujo_no_toca_git_directamente_solo_usa_el_modulo_probado(self):
+        for crudo in ('git push', 'git init', 'git clone', 'git commit', 'git config', 'ls-remote', 'git add', 'extraheader', '--force', '--mirror'):
+            self.assertNotIn(crudo, self.c, 'la lógica de git vive en tools/calendar/gitpub.py (con pruebas)')
+        self.assertEqual(len(re.findall(r'tools\.calendar\.gitpub (prepare|stage|push)', self.c)), 3)
         self.assertRegex(self.c, r'RAMA_PUBLICACION:\s*calendario-publicado')
 
-    def test_ejecuta_el_extractor_existente_y_valida_antes_de_publicar(self):
-        self.assertIn('python -m tools.calendar.run --live --channel chrome', self.c)
+    def test_gitpub_nunca_fuerza_ni_toca_otra_rama_que_la_de_publicacion(self):
+        with open(os.path.join(ROOT, 'tools', 'calendar', 'gitpub.py'), encoding='utf-8') as f:
+            codigo = f.read()
+        self.assertNotRegex(codigo, r"--force|'-f'|\+HEAD|--mirror|--delete|--prune|force-with-lease")
+        pushes = re.findall(r"\['push'[^\]]*\]", codigo)
+        self.assertEqual(pushes, ["['push', 'origin', 'HEAD:refs/heads/%s' % rama]"])
+
+    def test_la_rama_nueva_solo_se_inicia_si_el_remoto_confirma_que_no_existe(self):
+        with open(os.path.join(ROOT, 'tools', 'calendar', 'gitpub.py'), encoding='utf-8') as f:
+            codigo = f.read()
+        self.assertIn("r.returncode == 2", codigo)
+        self.assertRegex(codigo, r"raise GitError\('No se pudo consultar el remoto")
+
+    def test_ejecuta_el_extractor_existente_y_valida_antes_y_despues_de_publicar(self):
+        self.assertIn('xvfb-run -a python -m tools.calendar.run --live --channel chrome', self.c)
         self.assertIn('--publish publicacion', self.c)
         self.assertIn('--decisions data/calendar/decisions.json', self.c)
-        self.assertGreaterEqual(self.c.count('tools.calendar.publication verify publicacion --deep'), 2)
-        i_run, i_verify, i_push = (self.c.index(x) for x in ('tools.calendar.run --live', 'Revisar que las generaciones', 'git config user.name'))
-        self.assertLess(i_run, i_verify)
-        self.assertLess(i_verify, i_push)
         self.assertEqual(len(re.findall(r'tools\.calendar\.run', self.c)), 1, 'no hay un segundo extractor')
+        orden = [self.c.index(x) for x in ('gitpub prepare', 'publication verify publicacion --deep', 'tools.calendar.run --live', 'gitpub stage', 'gitpub push')]
+        self.assertEqual(orden, sorted(orden), 'preparar → verificar lo existente → extraer → comprobar lo que se sube → subir')
 
-    def test_solo_publica_si_la_extraccion_termino_bien_y_hay_cambios(self):
-        for paso in ('Revisar que las generaciones publicadas no se modificaron', 'Publicar los cambios en la rama de publicación'):
-            m = re.search(r'- name: %s\n\s+if: ([^\n]+)' % re.escape(paso), self.c)
-            self.assertTrue(m, paso)
-            self.assertEqual(m.group(1).strip(), "steps.extraer.outputs.codigo == '0'")
-        self.assertIn('git status --porcelain', self.c)
-        self.assertIn('Sin cambios reales', self.c)
+    def test_solo_sube_si_la_extraccion_termino_bien_y_stage_lo_autoriza(self):
+        m = re.search(r'- name: Preparar y subir los cambios a la rama de publicación\n\s+if: ([^\n]+)', self.c)
+        self.assertTrue(m)
+        self.assertEqual(m.group(1).strip(), "steps.extraer.outputs.codigo == '0'")
+        # 10 = sin cambios (no se sube); cualquier otro código distinto de 0 = error (no se sube)
+        self.assertRegex(self.c, r'estado" = "10"\s*\]; then\s+echo "Sin cambios reales')
+        self.assertRegex(self.c, r'estado" != "0"\s*\]; then[^\n]*\n\s+echo "::error[^\n]*\n\s+exit 1')
+        self.assertLess(self.c.index('gitpub stage'), self.c.index('gitpub push'))
 
     def test_un_fallo_deja_el_flujo_en_rojo_y_con_resumen(self):
         self.assertIn('GITHUB_STEP_SUMMARY', self.c)
@@ -135,10 +148,21 @@ class FlujoDeActions(unittest.TestCase):
         self.assertNotIn('curl', self.c)
         self.assertNotIn('wget', self.c)
 
-    def test_dependencias_fijadas(self):
+    def test_dependencias_fijadas_con_huellas_y_se_instalan_exigiendolas(self):
+        self.assertIn('pip install --disable-pip-version-check --require-hashes -r tools/calendar/requirements.txt', self.c)
         with open(REQS, encoding='utf-8') as f:
-            reqs = [l.strip() for l in f if l.strip() and not l.startswith('#')]
-        self.assertEqual(reqs, ['playwright==1.66.0'])
+            texto_reqs = f.read()
+        bloques = re.findall(r'(?m)^([A-Za-z0-9_.-]+)==([0-9][^\s\\]*)((?: \\\n\s+--hash=sha256:[0-9a-f]{64})+)\s*$', texto_reqs)
+        self.assertEqual([b[0] for b in bloques], ['playwright', 'greenlet'])
+        self.assertEqual(bloques[0][1], '1.66.0')
+        sueltas = [l for l in texto_reqs.splitlines() if l.strip() and not l.startswith('#') and not l.strip().startswith('--hash') and '==' not in l]
+        self.assertEqual(sueltas, [], 'ninguna dependencia sin versión ni huella')
+
+    def test_el_navegador_corre_con_pantalla_virtual_en_linux(self):
+        self.assertIn('apt-get install -y xvfb', self.c)
+        self.assertIn('playwright install --with-deps chrome', self.c)
+        self.assertRegex(self.c, r"runs-on:\s*ubuntu-24\.04")
+        self.assertRegex(self.c, r"python-version:\s*'3\.11'")
 
 
 def git(cwd, *args, check=True):

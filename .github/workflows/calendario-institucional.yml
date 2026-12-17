@@ -2,13 +2,16 @@
 #
 # Qué hace: abre UNA vez la página oficial (https://unphu.edu.do/admisiones/calendario, solo Santo Domingo) con un navegador real,
 # construye y valida el calendario y, solo si hay cambios reales y todo es válido, lo publica como una generación inmutable en la
-# rama `calendario-publicado`. Si algo falla (captura, Cloudflare, estructura, validación), NO se publica nada y la última generación
-# válida sigue vigente. La app lee https://raw.githubusercontent.com/<repo>/calendario-publicado/latest.json
+# rama `calendario-publicado`. Si algo falla (captura, Cloudflare, estructura, validación, red, credenciales), NO se publica nada y la
+# última generación válida sigue vigente. La app lee https://raw.githubusercontent.com/<repo>/calendario-publicado/latest.json
 #
 # Qué NO hace: no toca la rama por defecto, no despliega la app, no consulta otras páginas, no intenta saltar Cloudflare ni CAPTCHAs.
+# La lógica de git (preparar la rama, decidir qué se sube, subir) está en tools/calendar/gitpub.py, con pruebas; aquí solo se orquesta.
 # Documentación: docs/CALENDARIO-FUENTE-CENTRAL.md (sección «Publicación automática»).
 #
-# Nota: GitHub solo ejecuta los flujos programados desde la rama por defecto, y los desactiva tras 60 días sin actividad en el repositorio.
+# Notas: GitHub solo ejecuta los flujos programados (y deja lanzarlos a mano) desde la rama por defecto, y desactiva los programados
+# tras 60 días sin actividad en el repositorio. Las acciones están fijadas a la SHA de un commit (verificada con la API de GitHub el
+# 2026-12-16); el comentario indica la versión. Para actualizarlas, resolver la etiqueta nueva a su SHA y cambiar ambos.
 name: Calendario institucional (actualización diaria)
 
 on:
@@ -27,6 +30,7 @@ permissions: {}
 env:
   RAMA_PUBLICACION: calendario-publicado
   PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
 
 jobs:
   actualizar:
@@ -40,18 +44,18 @@ jobs:
         shell: bash
     steps:
       - name: Descargar el código
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Instalar Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
 
       - name: Instalar dependencias del extractor
         run: |
-          python -m pip install --disable-pip-version-check -r tools/calendar/requirements.txt
+          python -m pip install --disable-pip-version-check --require-hashes -r tools/calendar/requirements.txt
           sudo apt-get update -y && sudo apt-get install -y xvfb
           python -m playwright install --with-deps chrome
 
@@ -59,18 +63,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          URL="https://github.com/${GITHUB_REPOSITORY}.git"
-          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
-          echo "::add-mask::${AUTH#AUTHORIZATION: basic }"
-          if git -c "http.https://github.com/.extraheader=${AUTH}" ls-remote --exit-code --heads "$URL" "$RAMA_PUBLICACION" > /dev/null 2>&1; then
-            git -c "http.https://github.com/.extraheader=${AUTH}" clone --quiet --branch "$RAMA_PUBLICACION" "$URL" publicacion
-            echo "Rama $RAMA_PUBLICACION descargada."
-          else
-            git init --quiet -b "$RAMA_PUBLICACION" publicacion
-            git -C publicacion remote add origin "$URL"
-            echo "La rama $RAMA_PUBLICACION todavía no existe: esta será la primera publicación."
-          fi
+          # «La rama no existe» y «no pude consultar el remoto» son cosas distintas: solo la primera autoriza empezar una rama nueva.
+          # Un fallo de red o de credenciales aborta aquí y no inicia ni sobrescribe nada.
+          python -m tools.calendar.gitpub prepare publicacion "https://github.com/${GITHUB_REPOSITORY}.git" "$RAMA_PUBLICACION"
 
       - name: Comprobar la publicación existente
         run: |
@@ -98,63 +93,51 @@ jobs:
           {
             echo "## Calendario institucional"
             case "$codigo" in
-              0) echo "Resultado: **correcto** (publicado o sin cambios). Ver el detalle abajo." ;;
+              0) echo "Resultado de la extracción: **correcto** (publicado o sin cambios). Ver el detalle abajo." ;;
               2) echo "Resultado: **bloqueado por la compuerta** (código 2). No se publicó nada; la última versión válida sigue vigente." ;;
               3) echo "Resultado: **abortado** (código 3): falló la captura, cambió la estructura de la página, la publicación no era legible u otra ejecución la tenía bloqueada. No se publicó nada; la última versión válida sigue vigente."
                  echo
-                 echo "Si el motivo es un desafío de Cloudflare (HTTP 403), el extractor NO intenta saltarlo: ver «Qué hacer si Cloudflare bloquea el extractor» en docs/CALENDARIO-FUENTE-CENTRAL.md." ;;
-              *) echo "Resultado: **sin código de salida** (el paso de extracción no llegó a terminar)." ;;
+                 echo "Si el motivo es un desafío de Cloudflare (HTTP 403), el extractor NO intenta saltarlo: ver «Si Cloudflare bloquea el extractor» en docs/CALENDARIO-FUENTE-CENTRAL.md." ;;
+              '') echo "Resultado: **la extracción no llegó a ejecutarse** (falló un paso anterior: dependencias, rama de publicación o publicación existente). No se publicó nada; la última versión válida sigue vigente." ;;
+              *) echo "Resultado: **error inesperado** (código $codigo). No se publicó nada; la última versión válida sigue vigente." ;;
             esac
             echo
             echo '```'
             tail -n 40 "$RUNNER_TEMP/extraccion.log" 2> /dev/null || true
             echo '```'
-            if [ -d publicacion ] && [ -f publicacion/current.json ]; then
+            if [ -f publicacion/current.json ]; then
               echo
-              echo "Publicación vigente:"
+              echo "Publicación vigente (en el equipo del flujo):"
               python -m tools.calendar.publication status publicacion || true
             fi
           } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$codigo" != "0" ]; then echo "::error title=Calendario institucional::La extracción terminó con código ${codigo:-desconocido}; no se publicó nada y la última versión válida sigue vigente."; fi
+          if [ "$codigo" != "0" ]; then echo "::error title=Calendario institucional::La extracción terminó con código ${codigo:-sin ejecutar}; no se publicó nada y la última versión válida sigue vigente."; fi
 
-      - name: Revisar que las generaciones publicadas no se modificaron
-        if: steps.extraer.outputs.codigo == '0'
-        run: |
-          set -euo pipefail
-          python -m tools.calendar.publication verify publicacion --deep
-          if [ -d publicacion/.git ] && git -C publicacion rev-parse --verify HEAD > /dev/null 2>&1; then
-            if git -C publicacion diff --name-only HEAD -- generations | grep -q .; then
-              echo "::error::Una generación ya publicada cambió. Las generaciones son inmutables: no se publica."
-              git -C publicacion diff --name-only HEAD -- generations
-              exit 1
-            fi
-          fi
-
-      - name: Publicar los cambios en la rama de publicación
+      - name: Preparar y subir los cambios a la rama de publicación
         if: steps.extraer.outputs.codigo == '0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          cd publicacion
-          if [ -z "$(git status --porcelain)" ]; then
-            echo "Sin cambios reales: no se publica una generación nueva."
+          set -uo pipefail
+          # stage: verificación completa + solo archivos de la publicación y generaciones NUEVAS (nada modificado, borrado, suelto ni enlaces).
+          python -m tools.calendar.gitpub stage publicacion
+          estado=$?
+          if [ "$estado" = "10" ]; then
+            echo "Sin cambios reales: no se publicó una generación nueva."
             echo "Sin cambios reales: no se publicó una generación nueva." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          GEN=$(python -c "import json; print(json.load(open('current.json', encoding='utf-8'))['generation'])")
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -A
-          git commit --quiet -m "Calendario institucional: generación ${GEN}"
-          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
-          echo "::add-mask::${AUTH#AUTHORIZATION: basic }"
-          git -c "http.https://github.com/.extraheader=${AUTH}" push origin "HEAD:refs/heads/${RAMA_PUBLICACION}"
+          if [ "$estado" != "0" ]; then
+            echo "::error title=Calendario institucional::La publicación no superó la comprobación previa a la subida; no se subió nada."
+            exit 1
+          fi
+          GEN=$(python -c "import json; print(json.load(open('publicacion/current.json', encoding='utf-8'))['generation'])")
+          python -m tools.calendar.gitpub push publicacion "$RAMA_PUBLICACION" --message "Calendario institucional: generación ${GEN}"
           echo "Publicada la generación ${GEN}." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Guardar el informe de la extracción
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: informe-extraccion
           path: ${{ runner.temp }}/trabajo/candidates/
