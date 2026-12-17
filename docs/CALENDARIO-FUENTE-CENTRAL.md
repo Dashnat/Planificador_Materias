@@ -153,34 +153,45 @@ generations/<id>/
     calendar.json            ← contrato unphu-calendar/1, sin campos nuevos
     evidence.json            ← procedencia por evento (unphu-calendar-evidence/1)
     manifest.json            ← unphu-calendar-manifest/1: huellas, versión de contrato, fecha, procedencia, validación
-LEEME.txt  .gitignore  .nojekyll
-.lock/  .staging/            ← trabajo interno; nunca se versiona
+LEEME.txt  .gitignore  .gitattributes  .nojekyll
+.lock/  .staging/  .tmp-*  ← trabajo interno; nunca se versiona (se limpia solo si queda abandonado más de 1 h)
 ```
 
 - **Identificador de generación:** `<generatedAt compacto>-<8 primeros caracteres del SHA-256 de calendar.json>`, p. ej. `20261216T225030Z-6c12809b`. Depende del contenido: el mismo contenido da el mismo id.
 - **Manifiesto:** `generation`, `previous`, `createdAt`, `contract` (`schema`, `version`, `generatedAt`), `files` (SHA-256 y tamaño de `calendar.json` y `evidence.json`), `counts` (eventos totales y por categoría), `provenance` (URL oficial, alcance `santo-domingo`, fecha de captura, navegador, datos de la ejecución de GitHub: repositorio, flujo, id de ejecución, evento, commit — solo variables conocidas, nunca el entorno completo — e `interpretacion` de la vigencia: ninguna) y `validation` (`status`, lista de comprobaciones, incidencias por gravedad, `pomaIncluded`/`pomaExcluded`).
 - **Vigencia:** el indicador verde de la página (`indicadorVerde`) se conserva **por evento** en `evidence.json`, y el manifiesto cuenta cuántos eventos lo traen. No se interpreta ni se deduce que un evento «esté vigente» por tener fecha pasada.
-- **Inmutables:** una generación publicada no se modifica ni se sobrescribe (los archivos se dejan de solo lectura; si el directorio ya existe con otro contenido se aborta con `ImmutableError`; si existe idéntico se reutiliza). El flujo vuelve a comprobarlo con `git diff` antes de subir.
+- **Inmutables:** una generación publicada no se modifica ni se sobrescribe (los archivos se dejan de solo lectura; si el directorio ya existe con otro contenido se aborta con `ImmutableError`; si existe idéntico se reutiliza). `tools/calendar/gitpub.py stage` vuelve a comprobarlo contra git antes de subir: bajo `generations/` solo se aceptan archivos **nuevos**; cualquier modificación, borrado, enlace simbólico o archivo suelto detiene la subida.
 
 ### 9.3 Cómo se publica una generación (atómico)
 
 `publication.publish_generation()`, bajo un bloqueo exclusivo (`.lock/`, con recuperación de bloqueos huérfanos a los 30 min):
 
-1. Se lee la publicación vigente y se **verifica a fondo** (huellas, correspondencia, contrato). Si ya está dañada, no se publica encima (`PublicationError`).
+1. Se lee la publicación vigente y se **verifica a fondo**: forma completa del puntero (campos, tipos, formatos), huellas, rutas y tamaños que el puntero declara frente a los archivos de la generación que señala, contrato, cadena `previous` y correspondencia entre archivos. `current_state()`, `reconcile()`, `check_pointer()` y `verify` aplican la **misma** comprobación del puntero frente a la generación (antes `current_state`/`reconcile` solo miraban la generación). Si algo no cuadra, no se publica encima (`PublicationError`).
 2. Se evalúa el candidato con la misma compuerta de la §6. Sin cambios reales → `unchanged`: no se escribe nada. Bloqueado → no se escribe nada.
 3. Se escribe la generación completa en `.staging/` (con `fsync`) y se **verifica**: archivos exactos, JSON válido, contrato, huellas del manifiesto, id coherente, evidencia ↔ calendario (mismos eventos, misma versión y fecha, alcance Santo Domingo, fuente oficial, no sintética, sin incidencias que bloqueen).
 4. Se mueve a `generations/<id>/` (un solo `rename`) y se deja de solo lectura.
 5. Se reemplaza `current.json` (`os.replace`, atómico) y después `latest.json`.
 
-Garantías: la app **solo lee `latest.json`**, que siempre es una copia íntegra de una sola generación, así que nunca recibe un calendario de una generación y una evidencia de otra. Si el proceso se corta entre 4 y 5, lo vigente no cambia; si se corta entre el puntero y `latest.json`, la siguiente ejecución (o `publication verify --repair`) reconstruye `latest.json` desde el puntero. En el flujo, todo se sube en **un solo commit** y un `git push` normal (nunca forzado): si dos ejecuciones compitieran, la segunda subida se rechaza. Además el flujo tiene `concurrency` para que nunca haya dos a la vez.
+Garantías: la app **solo lee `latest.json`**, que siempre es una copia íntegra de una sola generación, así que nunca recibe un calendario de una generación y una evidencia de otra. Si el proceso se corta entre 4 y 5, lo vigente no cambia; si se corta entre el puntero y `latest.json`, la siguiente ejecución (o `publication verify --repair`) reconstruye `latest.json` desde el puntero. En el flujo, todo se sube en **un solo commit** y un `git push` normal (nunca forzado) a `refs/heads/calendario-publicado`; después se comprueba que el remoto quedó en ese commit. Si dos ejecuciones compitieran, la segunda subida se rechaza y no pisa nada. Además el flujo tiene `concurrency` para que nunca haya dos a la vez.
 
 ### 9.4 Qué hace el flujo (`.github/workflows/calendario-institucional.yml`)
 
-- **Cuándo:** una vez al día (`17 9 * * *`, 09:17 UTC) y a mano (`workflow_dispatch`).
-- **Permisos:** ninguno por defecto; el único trabajo pide solo `contents: write` (subir la rama `calendario-publicado`). Usa únicamente `github.token`, ningún secreto propio; solo acciones oficiales `actions/*` con versión mayor fija; no usa `pull_request` ni datos externos en los comandos; `timeout-minutes: 20`; `runs-on: ubuntu-24.04`.
-- **Pasos:** descargar el código → Python 3.11 → `pip install -r tools/calendar/requirements.txt` (Playwright fijado) + Chrome y `xvfb` (la captura usa ventana, que en el servidor es una pantalla virtual) → descargar la rama de publicación (o iniciarla si no existe) → verificar a fondo lo ya publicado → `python -m tools.calendar.run --live --channel chrome --publish publicacion --decisions data/calendar/decisions.json` → resumen en la pestaña del trabajo → verificar de nuevo y comprobar con `git diff` que no cambió ninguna generación → si hay cambios reales, un commit y un `git push` de la rama; si no, «Sin cambios reales» y no se publica nada → guarda el informe (`review.md`, candidatos) como artefacto 14 días.
-- **Si algo falla** (código 2 o 3: captura, Cloudflare, cambio de estructura, validación, publicación dañada): no se sube nada, el trabajo termina en rojo con un resumen claro y **la última generación válida sigue vigente**.
-- **Importante:** GitHub solo ejecuta los flujos programados (y permite lanzarlos a mano) cuando el archivo está en la **rama por defecto**. Mientras esté solo en `feature/fuente-central-calendario` no se ejecutará. Y desactiva los programados tras 60 días sin actividad en el repositorio.
+- **Cuándo:** una vez al día (`17 9 * * *`, 09:17 UTC = 05:17 en República Dominicana) y a mano (`workflow_dispatch`). Nada más lo dispara (ni `push`, ni `pull_request`).
+- **Entorno:** `ubuntu-24.04`, Python 3.11, Playwright 1.66.0 con **Google Chrome** (`--channel chrome`) y **Xvfb** (`xvfb-run -a`): la captura usa un navegador con ventana —el modo sin ventana lo bloquea Cloudflare y no se usa— y en el servidor la ventana es una pantalla virtual. Si en Linux no hay pantalla, `snapshot.capture` falla con un mensaje que pide `xvfb-run` (no cambia de modo). No hay nada específico de Windows en la captura.
+- **Permisos:** ninguno por defecto (`permissions: {}`); el único trabajo pide solo `contents: write` (subir la rama `calendario-publicado`). Usa únicamente `github.token`; ningún secreto propio; `timeout-minutes: 20`; `concurrency` sin cancelar una publicación en curso.
+- **Pasos, en orden:**
+  1. `actions/checkout` (sin guardar credenciales en `.git`), `actions/setup-python` 3.11.
+  2. `pip install --require-hashes -r tools/calendar/requirements.txt` + `xvfb` + `playwright install --with-deps chrome`.
+  3. **Preparar la rama** (`python -m tools.calendar.gitpub prepare`): si la rama existe, se descarga; si el remoto responde que **no existe**, se inicia vacía. Si la consulta falla por red o credenciales **se aborta**: nunca se interpreta como «la rama no existe» (no se inicia ni se sobrescribe nada). Para confirmar la ausencia se exige además que una consulta general al remoto sí responda.
+  4. **Verificar a fondo lo ya publicado** (`publication verify --deep`). Si está dañado, el trabajo termina en rojo sin tocar nada.
+  5. **Extraer y publicar la generación** (`xvfb-run -a python -m tools.calendar.run --live --channel chrome --publish publicacion --decisions data/calendar/decisions.json`), guardando el código de salida.
+  6. **Resumen** de la ejecución en la pestaña del trabajo (código, últimas líneas, publicación vigente).
+  7. **Preparar y subir** (solo si el código fue 0): `gitpub stage` verifica a fondo y prepara únicamente los archivos permitidos (`current.json`, `latest.json`, `generations/**` **nuevas**, `.gitignore`, `.gitattributes`, `.nojekyll`, `LEEME.txt`; nunca `git add -A`). Si no hay cambios → «Sin cambios reales», no se crea commit. Si hay → `gitpub push` (commit del bot de Actions + `git push` normal; verifica el resultado).
+  8. Guarda el informe (`review.md`, `abort.json`, candidatos) como artefacto 14 días y, si la extracción no fue correcta, termina en rojo.
+- **Si algo falla** (código 2 o 3: captura, Cloudflare, cambio de estructura, validación, publicación dañada, red, credenciales): no se sube nada, el trabajo termina en rojo con un resumen claro y **la última generación válida sigue vigente**.
+- **Importante:** GitHub solo ejecuta los flujos programados (y permite lanzarlos a mano) cuando el archivo está en la **rama por defecto**, y entonces usa el código de esa rama. Mientras todo esté solo en `feature/fuente-central-calendario` no se ejecutará. Además desactiva los programados tras 60 días sin actividad en el repositorio.
+
+**Por qué la lógica de git está en `gitpub.py` y no en el YAML:** se puede probar con repositorios reales (un remoto local), con `core.autocrlf=true`, y el YAML queda como una lista corta de pasos. Las pruebas cubren: rama existente, rama inexistente, remoto inalcanzable o inválido (no se inicia nada), archivo suelto, temporales, generación modificada o borrada, publicación o puntero dañado, sin cambios, cambio real, push rechazado porque la rama avanzó, y que cada commit remoto es una publicación completa y verificable.
 
 ### 9.5 Actualizar a mano, revisar errores y recuperar
 
@@ -192,20 +203,38 @@ git clone --branch calendario-publicado https://github.com/Dashnat/Planificador_
 python -m tools.calendar.publication status publicacion
 python -m tools.calendar.publication verify publicacion --deep      # código 0 = correcta, 4 = dañada
 
-# Extraer y publicar desde tu equipo (misma lógica que el flujo; luego sube con git add/commit/push de la rama)
+# Extraer y publicar desde tu equipo (misma lógica que el flujo)
 python -m tools.calendar.run --live --out work --publish publicacion
+python -m tools.calendar.gitpub stage publicacion     # 0 = hay cambios preparados · 10 = sin cambios · 5 = algo no es seguro
+python -m tools.calendar.gitpub push publicacion calendario-publicado --message "Calendario institucional: actualización manual"
 ```
 
-- **Revisar un error:** abre la ejecución en Actions → «Resumen» (código de salida y últimas líneas) y el artefacto `informe-extraccion` (`candidates/<fecha>/review.md` o `abort.json`). Códigos: `0` publicado o sin cambios · `2` bloqueado por la compuerta (el `review.md` dice por qué) · `3` abortado.
-- **Volver a una publicación anterior:** *no* se revierte el commit (la app rechaza un calendario con fecha de generación anterior a la que ya guardó, para no retroceder sola). En su lugar se **republica el contenido de una generación vieja como una generación nueva**:
+**Cómo interpretar un resultado** (pestaña del trabajo → «Resumen»; artefacto `informe-extraccion`):
+
+| Lo que ves | Qué significa | Qué hacer |
+|---|---|---|
+| Verde + «Publicada la generación …» | Había cambios reales y se publicaron | Nada |
+| Verde + «Sin cambios reales» | La página no cambió | Nada: es lo normal casi todos los días |
+| Rojo, código 2 (`BLOCKED`) | La compuerta bloqueó el candidato (p. ej. desaparecen más del 20 % de eventos, captura sintética) | Leer `review.md` del artefacto; si el cambio es legítimo, revisar con `decisions.json`/manual. Lo vigente no cambió |
+| Rojo, código 3 con «403», «desafío» o «No aparecieron tablas» | Cloudflare (o un cambio de la página) impidió la captura | Ver «Si Cloudflare bloquea» abajo. Lo vigente no cambió |
+| Rojo, código 3 con «No hay pantalla (DISPLAY)» o «La captura con el navegador falló» | Problema del entorno (Xvfb, Chrome) | Revisar el paso de instalación y el registro; no se publicó nada |
+| Rojo, código 3 con «Otra ejecución está publicando» | Un bloqueo `.lock` quedó vivo (<30 min) | Reintentar pasados 30 min (se recupera solo) |
+| Rojo en «Preparar la rama» con «No se pudo consultar el remoto» | Red o credenciales de git fallaron | Reintentar; si persiste, revisar permisos del token. **No** se inició ni se sobrescribió nada |
+| Rojo en «Comprobar la publicación existente» | La rama publicada está dañada o fue manipulada | Ver «Recuperar» abajo |
+| Rojo en «Preparar y subir» con «Una generación ya publicada no puede modificarse…» o «Archivo fuera de la publicación» | Alguien cambió la rama a mano | Revisar el historial de la rama; ver «Recuperar» |
+| Rojo en el `git push` (rechazado) | La rama avanzó mientras tanto | Reintentar la ejecución: no se pisó nada |
+
+- **Recuperar una rama dañada:** `verify --deep` dice qué falla. Si hay una generación anterior válida, **republícala como generación nueva** (no se revierte el historial, porque la app rechaza un calendario con fecha de generación anterior a la que ya guardó):
 
   ```powershell
-  python -m tools.calendar.publication restore publicacion <id-de-la-generación> 
-  cd publicacion; git add -A; git commit -m "Restaurar <id>"; git push origin HEAD:calendario-publicado
+  python -m tools.calendar.publication restore publicacion <id-de-la-generación>
+  python -m tools.calendar.gitpub stage publicacion
+  python -m tools.calendar.gitpub push publicacion calendario-publicado --message "Restaurar <id>"
   ```
 
-  La nueva generación queda enlazada (`provenance.restauradaDe`) y la historia no se reescribe. `restore` se niega si la generación elegida está dañada.
-- **Si Cloudflare bloquea al extractor** (la captura aborta con «403»/«desafío»): el extractor **no** intenta saltarlo (ni CAPTCHAs, ni cambiar de IP, ni otros portales). No se publica nada y la última versión sigue vigente; la app seguirá mostrando la última copia. Qué hacer: (1) esperar a la siguiente ejecución, a veces es pasajero; (2) lanzar la captura desde un equipo con ventana normal (el último comando del bloque anterior) y subir la rama como arriba; (3) si ocurre siempre en GitHub, se puede pedir a la UNPHU un acceso permitido o un ejecutor propio (*self-hosted runner*): decisión del propietario, no del código. No se cambió el alcance (La Vega sigue fuera).
+  La nueva generación queda enlazada (`provenance.restauradaDe`). `restore` se niega si la generación elegida está dañada o si el puntero está dañado y no puede leerse; en ese caso lo más sencillo es volver a un commit anterior de la rama que sí verifique (`git revert` en un clon, que crea un commit nuevo) o, si no hay ninguno, eliminar la rama `calendario-publicado` y lanzar el flujo para empezar de nuevo (la app conserva su copia).
+- **Si queda una carpeta de generación con contenido distinto** al esperado (`ImmutableError`): no se sobrescribe; hay que retirarla a mano de la rama.
+- **Si Cloudflare bloquea al extractor** (la captura aborta con «403»/«desafío»): el extractor **no** intenta saltarlo (ni CAPTCHAs, ni cambiar de IP, ni otros portales). No se publica nada y la última versión sigue vigente; la app seguirá mostrando la última copia. Qué hacer: (1) esperar a la siguiente ejecución, a veces es pasajero; (2) lanzar la captura desde un equipo con ventana normal (el bloque de arriba) y subir la rama; (3) si ocurre siempre en GitHub, se puede pedir a la UNPHU un acceso permitido o usar un ejecutor propio (*self-hosted runner*): decisión del propietario, no del código. No se cambió el alcance (La Vega sigue fuera).
 - **Comprobar que UniTrack usa la última versión válida:** compara `version` en `https://raw.githubusercontent.com/Dashnat/Planificador_Universitario/calendario-publicado/latest.json` (o `current.json` → `generation`) con la que muestra la app en el aviso del calendario académico («versión …, actualizado el …») o con `window.__inst.report().version` en la consola del navegador (`estado` debe ser `ok` o `cached`). Puede tardar hasta ~5 min en reflejar un cambio por la caché de GitHub y la app consulta como mucho cada 6 h (el botón «Actualizar» fuerza la consulta).
 
 ### 9.6 Cómo consulta la app
@@ -217,17 +246,59 @@ python -m tools.calendar.run --live --out work --publish publicacion
 - **Sin conexión / fallos:** se conserva siempre la última copia válida (`planificador-universitario:inst-v1`, sin cambiar) y se sigue mostrando; sin copia previa, el estado es `error` con un aviso claro («Tus fechas personales no se ven afectadas»). Un fallo de red **no borra** la copia.
 - **Separación:** lo institucional vive en `INST` y en su clave aparte; es de solo lectura y no entra en `S.acad`, ni en las exportaciones, ni en los respaldos, ni en los datos personales. Un evento institucional llega `pending` y sin suspender clases salvo validación manual (`decisions.json`).
 
-### 9.7 Configuración externa pendiente (la hace el propietario del repositorio)
+### 9.7 Activación real (la hace el propietario del repositorio; **nada de esto está hecho**)
 
-1. **Fusionar el flujo a la rama por defecto (`main`)** — sin esto GitHub no lo programa ni deja ejecutarlo a mano.
-2. **Actions habilitado** en el repositorio y, si la organización restringe el token, permitir que el flujo escriba contenido (`Settings → Actions → General → Workflow permissions`). El flujo ya pide `contents: write` por su cuenta.
-3. **Primera ejecución manual** (Run workflow) para crear la rama `calendario-publicado`. Comprobar que la dirección estable responde con el JSON. **Es la primera vez que la captura corre en GitHub**: si Cloudflare la bloquea, ver §9.5.
-4. Si hay reglas de protección de ramas por patrón (`*`), excluir `calendario-publicado` o permitir al bot de Actions subir.
-5. **Publicar la app** con la nueva dirección por defecto (esta rama no despliega nada).
-6. Si el repositorio cambia de nombre, actualizar la constante `INST_URL_DEFAULT` y probar la dirección.
-7. Opcional: GitHub Pages como segunda vía; no es necesario.
+**Archivos que deben llegar a la rama por defecto (`main`)** para que el flujo exista y funcione (GitHub ejecuta el flujo con el código de `main`):
 
-### 9.8 Qué está probado y qué no
+| Archivo | Para qué |
+|---|---|
+| `.github/workflows/calendario-institucional.yml` | El flujo. Sin él en `main`, GitHub no lo programa ni permite lanzarlo a mano |
+| `tools/__init__.py`, `tools/calendar/**` (`snapshot.py`, `build.py`, `gate.py`, `run.py`, `publication.py`, `gitpub.py`, `poma.py`, `parse_dom.py`, `parse_embedded.py`, `normalize.py`, `category_map.json`, `requirements.txt`, `__init__.py`) | El extractor, la publicación y la lógica de git (el flujo hace `python -m tools.calendar.…`) |
+| `data/calendar/decisions.json` | Decisiones manuales de validación que lee el flujo (`--decisions`) |
+| `index.html` | La app con la dirección por defecto `INST_URL_DEFAULT` (necesario para que UniTrack lea la publicación; no lo usa el flujo) |
+| `.gitignore`, `.gitattributes` (si procede) | Higiene del repositorio |
 
-Probado en esta etapa (sin red): generación, inmutabilidad, puntero atómico y cortes simulados, correspondencia manifiesto/calendario/evidencia, manipulaciones, sin cambios, cambio real, fallos y bloqueos conservando lo vigente, POMA/PACE, concurrencia (hilos y procesos), restauración, flujo de `git` con un remoto local (incluida una subida concurrente rechazada), texto del flujo de Actions (permisos, horario, concurrencia, sin push forzado, con mutaciones), y la app real contra un servidor simulado con las cabeceras de GitHub (carga, caché, sin conexión, 18 respuestas malas, frecuencia, separación, exportación y respaldos).
-**No probado:** la ejecución del flujo dentro de GitHub (no se puede desde aquí), el comportamiento de Cloudflare frente a los servidores de GitHub, la lectura real desde `raw.githubusercontent.com` (la rama aún no existe), y la obligación de CORS: las pruebas usan un servidor simulado y Playwright agrega el encabezado a toda respuesta simulada; que GitHub lo envía (`Access-Control-Allow-Origin: *`) se comprobó a mano sobre otro archivo del repositorio.
+Los archivos de `tests/`, `docs/`, `data/calendar/latest.json` y `fixtures` **no** hacen falta para ejecutar el flujo (una prueba lo comprueba copiando solo lo anterior a una carpeta vacía y publicando desde ella). Conviene fusionar también `tests/` y `docs/`, pero no condicionan la ejecución.
+
+**Pasos para activarlo** (en este orden; todos son decisión del propietario y esta rama no hizo ninguno):
+
+1. Revisar y **fusionar `feature/fuente-central-calendario` a `main`** (por ejemplo con un *pull request*). No se cambia la rama por defecto.
+2. Comprobar en `Settings → Actions → General`: Actions habilitado; se permiten las acciones de GitHub (`actions/*`, las únicas que usa el flujo); si la organización fija el token en solo lectura, permitir *Read and write permissions* (el flujo ya declara `contents: write`, pero una política de organización puede impedirlo).
+3. Si hay reglas de protección de ramas o *rulesets* por patrón (`*`), excluir `calendario-publicado` o permitir al bot `github-actions[bot]` subir sin *pull request*.
+4. **Primera ejecución manual:** pestaña *Actions* → «Calendario institucional (actualización diaria)» → *Run workflow* (en `main`). Es la primera vez que todo esto corre en GitHub.
+5. Comprobar, en este orden: (a) el trabajo termina en verde y el resumen dice «Publicada la generación …»; (b) existe la rama `calendario-publicado` con `current.json`, `latest.json`, `generations/<id>/`; (c) `https://raw.githubusercontent.com/Dashnat/Planificador_Universitario/calendario-publicado/latest.json` devuelve el JSON; (d) `python -m tools.calendar.publication verify publicacion --deep` sobre un clon da 0; (e) la app (ya publicada con la dirección nueva) muestra «versión …».
+6. **Segunda ejecución manual** inmediata: debe terminar en verde con «Sin cambios reales» y **sin commit nuevo** en la rama.
+7. Esperar a la **ejecución programada** del día siguiente (09:17 UTC) y comprobar que aparece en *Actions* con el evento `schedule` y termina en verde o en «Sin cambios reales».
+8. **Solo entonces** se puede decir que el calendario se actualiza automáticamente. Hasta que existan los pasos 4–7 en verde, no está demostrado.
+9. **Publicar la app** con la dirección por defecto (esta rama no despliega nada). Si el repositorio cambia de nombre, actualizar `INST_URL_DEFAULT`.
+10. Mantenimiento: cada cierto tiempo (o cuando Dependabot/GitHub avise) actualizar las acciones fijadas por SHA: resolver la etiqueta nueva a su SHA con la API de GitHub, cambiar SHA y comentario, y volver a pasar las pruebas. Si pasan 60 días sin actividad en el repositorio, GitHub desactiva los flujos programados: reactivar desde *Actions*.
+
+### 9.8 Seguridad del flujo y de las dependencias
+
+| Aspecto | Estado |
+|---|---|
+| Acciones externas | Solo `actions/checkout`, `actions/setup-python`, `actions/upload-artifact`, **fijadas a la SHA de un commit** (con la versión en un comentario). Las SHA y que son versiones publicadas se resolvieron con la API de GitHub; una prueba exige 40 hex y comentario de versión |
+| Dependencias de Python | `tools/calendar/requirements.txt` con `playwright==1.66.0` y `greenlet==3.5.6` y **huellas SHA-256 de todos sus archivos**; se instala con `pip --require-hashes` (si algo no coincide, falla). Resueltas para Linux x86-64 / CPython 3.11, que es el entorno del flujo |
+| Token | Solo `github.token`, solo `contents: write` y solo en los pasos de git que lo necesitan; `persist-credentials: false`; en `gitpub` el token va en el entorno de git (`GIT_CONFIG_*`), no en argumentos, y **solo** para `https://github.com/`; `GIT_TERMINAL_PROMPT=0` |
+| Datos externos en comandos | Ninguno: no se usan `github.event.*`, ramas ni entradas manuales en `run:`; lo único interpolado es un código de salida numérico generado por el propio flujo |
+| Qué se sube | Solo la lista de archivos permitidos; nunca `git add -A`; sin enlaces simbólicos, submódulos, modificaciones ni borrados de lo ya publicado; verificación profunda antes de subir |
+| Qué se publica | El manifiesto solo recoge variables de GitHub conocidas (no el entorno completo; hay una prueba con un secreto de mentira) |
+| Archivos temporales | `.tmp-*`, `.staging/`, `.lock/` están en `.gitignore` y se limpian si quedan abandonados |
+| No resuelto | El navegador (Google Chrome vía `playwright install --with-deps chrome`) y los paquetes `apt` (`xvfb`) se descargan sin huella fija: confianza en esos repositorios. Es un riesgo aceptado y documentado |
+
+### 9.9 Qué está probado y qué no
+
+**Probado localmente** (371 pruebas, `python -B -I -m unittest discover -s tests -t . -v`, sin red):
+
+- Generación, inmutabilidad, puntero atómico y cortes simulados, correspondencia manifiesto/calendario/evidencia, manipulaciones, sin cambios, cambio real, fallos y bloqueos conservando lo vigente, POMA/PACE, concurrencia (hilos y procesos), restauración.
+- **Puntero:** incompleto, tipos o formatos erróneos, huellas/rutas/tamaños/contrato/`previous` que no cuadran con la generación, señalando una generación inexistente, ilegible; `status`, `verify` y `restore` responden con un código de error, nunca con una excepción.
+- **Limpieza** de temporales abandonados y mantenimiento exacto de `.gitignore`/`.gitattributes`.
+- **Git real con un remoto local** y `core.autocrlf=true` (`gitpub`): rama existente, rama inexistente, remoto inalcanzable (no se inicia nada), push rechazado por avance de la rama, archivos sueltos, generaciones modificadas o borradas, sin cambios, línea de comandos y códigos de salida.
+- **Captura:** un navegador inexistente produce un aborto limpio (código 3, publicación intacta), la regla de pantalla en Linux, una instantánea con otra forma aborta en vez de caerse.
+- **Autosuficiencia:** con solo los archivos del flujo copiados a una carpeta vacía, el extractor publica y la segunda vuelta no cambia nada; `tools/` no importa `tests/`.
+- Texto del flujo (permisos, horario, concurrencia, acciones fijadas por SHA, dependencias con huellas, orden de pasos, sin comandos de git sueltos), con verificaciones de mutación.
+- La app real contra un servidor simulado con las cabeceras de GitHub (carga, caché, sin conexión, 18 respuestas malas, frecuencia, separación, exportación y respaldos).
+
+**Requiere una ejecución real en GitHub (no probado):** que el flujo se inicie y termine; `playwright install --with-deps chrome` y `xvfb-run` en `ubuntu-24.04`; que Chrome arranque en Xvfb; que **Cloudflare deje pasar** a los servidores de GitHub (la captura real solo se hizo desde el equipo del desarrollador); que el token de la ejecución pueda crear y subir la rama (política de la organización/repositorio); la lectura real desde `raw.githubusercontent.com` (la rama aún no existe) y la obligación de CORS: las pruebas usan un servidor simulado y Playwright agrega el encabezado a toda respuesta simulada (que GitHub envía `Access-Control-Allow-Origin: *` se comprobó a mano sobre otro archivo del repositorio); la ejecución programada.
+
+**Limitaciones conocidas:** la CDN de GitHub guarda cada archivo ~5 min; la app consulta como mucho cada 6 h; los flujos programados pueden retrasarse en horas punta; el desafío de Cloudflare puede cambiar sin aviso; el formato de los datos embebidos de la página es interno y puede cambiar (POMA/PACE se excluye sin bloquear el resto); las huellas de dependencias cubren Linux x86-64 / Python 3.11 (otro entorno exigiría regenerarlas); no se interpretan los indicadores de vigencia de la página.
