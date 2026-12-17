@@ -8,8 +8,8 @@
     "test": "firebase emulators:exec --only firestore --project demo-unitrack \"node --test firestore.rules.test.mjs\""
   },
   "devDependencies": {
-    "@firebase/rules-unit-testing": "^4.0.0",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "firebase": "13.5.1",
-    "firebase-tools": "^14.0.0"
+    "firebase-tools": "^15.40.0"
   }
 }

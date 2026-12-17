@@ -22,12 +22,12 @@ def _version_node():
 
 @unittest.skipUnless(NODO and _version_node() >= 18, 'Node 18 o superior no está disponible')
 class ModulosNode(unittest.TestCase):
-    def _correr(self, archivo):
+    def _correr(self, archivo, minimo=10):
         r = subprocess.run([NODO, '--test', os.path.join('tests', 'firebase', 'node', archivo)], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', timeout=300)
         resumen = {k: int(v) for k, v in re.findall(r'^# (pass|fail|skipped|cancelled) (\d+)', r.stdout, re.M)}
         self.assertEqual(r.returncode, 0, 'fallaron pruebas de %s:\n%s\n%s' % (archivo, r.stdout[-6000:], r.stderr[-2000:]))
         self.assertEqual(resumen.get('fail', 1), 0)
-        self.assertGreater(resumen.get('pass', 0), 10, 'se esperaban más pruebas en %s' % archivo)
+        self.assertGreaterEqual(resumen.get('pass', 0), minimo, 'se esperaban más pruebas en %s' % archivo)
         self.assertEqual(resumen.get('skipped', 0), 0)
 
     def test_modulos_puros(self):
@@ -35,6 +35,18 @@ class ModulosNode(unittest.TestCase):
 
     def test_servicios_con_firebase_falso(self):
         self._correr('test_servicios.mjs')
+
+    def test_interprete_de_reglas(self):
+        # el intérprete del lenguaje de reglas se prueba aparte: si fallara, las pruebas de firestore.rules darían falsa seguridad
+        self._correr('test_evaluador.mjs')
+
+    def test_reglas_reales_ejecutadas_con_el_interprete(self):
+        # casos de seguridad (tests/firebase/rules/casos.mjs) sobre el texto real de firestore.rules + pruebas de sensibilidad (mutaciones)
+        self._correr('test_reglas_ejecutadas.mjs')
+
+    def test_contrato_cliente_reglas(self):
+        # lo que UniTrack escribe de verdad (perfil, registros, borrados lógicos) es aceptado por las reglas reales
+        self._correr('test_contrato.mjs', 8)
 
 
 if __name__ == '__main__':

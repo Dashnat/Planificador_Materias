@@ -110,5 +110,38 @@ class ReglasEstaticas(unittest.TestCase):
         self.assertIn('NO ESTÁ PUBLICADO', self.crudo)
 
 
+    def test_dependencias_del_emulador_son_coherentes(self):
+        import json
+        with open(os.path.join(ROOT, 'tests', 'firebase', 'rules', 'package.json'), encoding='utf-8') as f:
+            dev = json.load(f)['devDependencies']
+        with open(os.path.join(ROOT, 'js', 'unitrack', 'config.js'), encoding='utf-8') as f:
+            version = re.search(r"FIREBASE_VERSION\s*=\s*'([^']+)'", f.read()).group(1)
+        self.assertEqual(dev['firebase'], version, 'el emulador debe probar con el mismo SDK que usa la app')
+        # @firebase/rules-unit-testing 6.x es la serie que declara «firebase ^13» como dependencia par (comprobado en npm)
+        self.assertTrue(dev['@firebase/rules-unit-testing'].startswith('^6'), dev['@firebase/rules-unit-testing'])
+
+    def test_las_pruebas_del_emulador_usan_la_lista_unica_de_casos(self):
+        with open(os.path.join(ROOT, 'tests', 'firebase', 'rules', 'firestore.rules.test.mjs'), encoding='utf-8') as f:
+            emu = f.read()
+        self.assertIn("from './casos.mjs'", emu)
+        self.assertIn('NO EJECUTADAS', emu)
+
+
+    def test_compatible_con_spark_sin_functions_storage_ni_servicios_de_pago(self):
+        """UniTrack solo carga firebase-app, firebase-auth y firebase-firestore (todos disponibles en el plan Spark)."""
+        import glob
+        prohibido = re.compile(r'firebase-(storage|functions|messaging|analytics|app-check|performance|ai|data-connect|database)|getStorage|httpsCallable|getFunctions|cloudfunctions\.net', re.I)
+        archivos = glob.glob(os.path.join(ROOT, 'js', 'unitrack', '*.js')) + [os.path.join(ROOT, 'index.html'), os.path.join(ROOT, 'sw.js')]
+        for ruta in archivos:
+            with open(ruta, encoding='utf-8') as f:
+                m = prohibido.search(f.read())
+            self.assertIsNone(m, '%s usa un servicio que no es del plan Spark: %s' % (os.path.basename(ruta), m and m.group(0)))
+        with open(os.path.join(ROOT, 'js', 'unitrack', 'sdk.js'), encoding='utf-8') as f:
+            sdk = f.read()
+        self.assertEqual(sorted(set(re.findall(r"urlDelSdk\('([a-z-]+)'\)", sdk))), ['firebase-app', 'firebase-auth', 'firebase-firestore'])
+        for archivo in ('firebase.json', '.firebaserc'):
+            self.assertFalse(os.path.exists(os.path.join(ROOT, archivo)), archivo + ' en la raíz podría hacer un despliegue sin querer')
+
+
 if __name__ == '__main__':
     unittest.main()

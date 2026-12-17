@@ -8,11 +8,13 @@
  *  - Ninguna función borra ni cambia datos locales.
  */
 import { INSTITUTIONAL_COLLECTIONS, SCHEMA_VERSION, USER_COLLECTIONS } from './config.js';
-import { CloudError, aCloudError } from './auth-errors.js';
+import { CloudError, aCloudError, mensajeDeError } from './auth-errors.js';
 
 const RE_ID = /^[A-Za-z0-9_-]{1,80}$/;
 const COLECCIONES_PRIVADAS = new Set(Object.values(USER_COLLECTIONS));
 const TAM_LOTE = 400; // Firestore admite 500 operaciones por lote
+const MAX_BYTES_DATOS = 900000; // un documento de Firestore admite 1 MiB: se deja margen para el sobre
+const bytesDe = v => { try { return new TextEncoder().encode(JSON.stringify(v)).length; } catch (e) { return Infinity; } };
 
 export const idValido = id => typeof id === 'string' && RE_ID.test(id);
 
@@ -103,7 +105,13 @@ export async function asegurarPerfil(fb, usuario, semilla) {
     const nuevo = await crearPerfil(fb, usuario, semilla);
     return { perfil: nuevo, creado: true, pendiente: false };
   } catch (e) {
-    return { perfil: null, creado: false, pendiente: true, error: aCloudError(e) };
+    const error = aCloudError(e);
+    if (error.code === 'permission-denied') {
+      // Si otro dispositivo creó el perfil justo antes, nuestra escritura se toma como un reemplazo y las reglas la rechazan (createdAt no cambia):
+      // en ese caso el perfil ya existe y basta con leerlo.
+      try { const p = await leerPerfil(fb, usuario.uid); if (p) return { perfil: p, creado: false, pendiente: false }; } catch (e2) { /* sigue pendiente */ }
+    }
+    return { perfil: null, creado: false, pendiente: true, error };
   }
 }
 
@@ -144,15 +152,28 @@ export async function leerTodo(fb, uid) {
   return out;
 }
 
-/* Escribe registros (sobres) en lotes. ops: [{coleccion, id, data, borrado}]. Si un lote falla, lanza un error que lleva en .hechos
- * las rutas ya confirmadas (los lotes anteriores), para que la sincronización solo marque esas como acordadas. */
+/* Escribe registros (sobres) en lotes. ops: [{coleccion, id, data, borrado}].
+ * - Un registro cuyos DATOS no se pueden guardar (listas dentro de listas, nombres de campo no válidos, más de ~1 MB) se RECHAZA solo a él:
+ *   se informa en `rechazados` y el resto se escribe con normalidad (un dato raro no debe impedir guardar todo lo demás).
+ * - Un error de programación (colección desconocida, id con formato no válido) sí lanza: nunca debe llegar aquí.
+ * - Si un lote falla, el error lleva en .hechos las rutas ya confirmadas (lotes anteriores) y en .rechazados las rechazadas, para que la
+ *   sincronización solo marque como acordadas las confirmadas. */
 export async function escribirRegistros(fb, uid, ops) {
   const id = uidActivo(fb, uid);
   const F = fb.mods.fs;
-  const preparadas = ops.map(o => {
+  const preparadas = [], rechazados = [];
+  for (const o of ops) {
     coleccionPrivada(o.coleccion);
-    return { o, ruta: o.coleccion + '/' + o.id, sobre: crearSobre(fb, o.id, o.data, o.borrado) };
-  });
+    if (!idValido(o.id)) throw new CloudError('invalid-argument', 'Identificador no válido.');
+    const ruta = o.coleccion + '/' + o.id;
+    try {
+      const sobre = crearSobre(fb, o.id, o.data, o.borrado);
+      if (bytesDe(sobre.data) > MAX_BYTES_DATOS) throw new CloudError('invalid-argument', 'El registro es demasiado grande para la nube (máximo cercano a 1 MB).');
+      preparadas.push({ o, ruta, sobre });
+    } catch (e) {
+      rechazados.push({ ruta, motivo: (e && e.name === 'CloudError' && e.message) ? e.message : mensajeDeError(e) });
+    }
+  }
   const hechos = [];
   for (let i = 0; i < preparadas.length; i += TAM_LOTE) {
     const trozo = preparadas.slice(i, i + TAM_LOTE);
@@ -164,10 +185,11 @@ export async function escribirRegistros(fb, uid, ops) {
     } catch (e) {
       const err = aCloudError(e);
       err.hechos = hechos;
+      err.rechazados = rechazados;
       throw err;
     }
   }
-  return { hechos };
+  return { hechos, rechazados };
 }
 
 /* ---------- datos institucionales (solo lectura) ---------- */

@@ -67,6 +67,7 @@ Reglas del motor (`sync-core.js`, con pruebas):
 4. La primera vez con una cuenta exige elegir estrategia: *fusionar* (unión por id, sin borrar), *este dispositivo manda* o *la nube manda* (las dos últimas piden confirmación). Cambiar de cuenta descarta los acuerdos anteriores.
 5. Antes de cambiar el estado local se crea una **copia de seguridad** (la de Respaldos). Si los datos cambian mientras se sincroniza, se cancela.
 6. Un lote que falla deja registrado solo lo confirmado; el resto se reintenta. Un borrado remoto masivo exige confirmación.
+7. Un registro que no se puede guardar en la nube (lista dentro de lista, nombre de campo no válido, más de ~900 KB; Firestore admite 1 MiB por documento) **se aísla**: se informa en `informe.rechazados`, no se da por acordado (se reintenta y se vuelve a informar), no se borra nada local y el resto se sincroniza con normalidad.
 
 ## 5. Reglas de seguridad (`firestore.rules`) — NO publicadas
 
@@ -83,6 +84,11 @@ Qué dicen:
 1. Firestore Database → **Reglas** → pega el contenido de `firestore.rules` → **no publiques todavía**.
 2. **Simulador de reglas**: prueba, por ejemplo, *get* `/users/UID_A` autenticado como `UID_A` (debe permitir) y como `UID_B` (debe denegar); *create* `/users/UID_A/subjects/s1` con un sobre válido (permite) y con un campo extra (deniega); *get* `/otraColeccion/x` (deniega); *update* `/institutionalCalendar/2026` (deniega).
 3. Si todo coincide, **Publicar**. (Alternativa avanzada: `tests/firebase/rules/README.md`, emulador con Java 11+.)
+
+**Limitaciones conocidas de las reglas** (no son defectos de seguridad, pero conviene saberlas):
+- No hay control de concurrencia: si dos dispositivos editan el mismo registro, gana la última escritura que llegue al servidor (la fusión de tres vías del cliente reduce el riesgo, no lo elimina).
+- Las reglas no limitan cuántos documentos ni cuánto pesan (más allá del 1 MiB por documento de Firestore): un usuario con sesión puede gastar su propio espacio y la cuota diaria del proyecto (Spark: 20 000 escrituras/día). Si hiciera falta, se resuelve con App Check o cuotas, no con estas reglas.
+- `users/{uid}` solo se puede crear con `createdAt == request.time`: si dos dispositivos crean el perfil a la vez, el segundo se toma como un reemplazo y se rechaza; el cliente lo resuelve releyendo el perfil ya existente.
 
 ## 6. Qué debes configurar a mano en Firebase (no lo hace el código)
 
@@ -105,13 +111,18 @@ Qué dicen:
 | Archivo | Qué prueba | Corre en la suite |
 |---|---|---|
 | `tests/firebase/test_modulos_node.py` → `node/test_puros.mjs`, `node/test_servicios.mjs` | validadores, errores, modelo de datos, motor de sincronización, SDK (una instancia), autenticación, Firestore, sesión, sincronización entre dos dispositivos, rutas dentro de `users/<uid>` — con Firebase **simulado** | sí (necesita Node 18+) |
-| `tests/firebase/test_app_cuenta.py` | la app real por HTTP local con el SDK simulado: pantallas, registro/entrada/salida, persistencia al recargar, validaciones, modo sin servicio, protección sin sesión, aislamiento entre cuentas, sincronizar entre dos dispositivos, exportar sin datos de cuenta, claves de `localStorage`, sin errores de JS | sí (necesita Playwright) |
-| `tests/firebase/test_reglas_estaticas.py` | texto de `firestore.rules` (sin `if true`, dueño, campos cerrados, instituciones de solo lectura, regla final) | sí |
-| `tests/firebase/rules/` | las reglas **ejecutadas** en el emulador | **no** (necesita Java 11+; ver su README) |
+| `node/test_evaluador.mjs` | el **intérprete del lenguaje de reglas** (`fake_sdk/evaluador-reglas.js`) con reglas pequeñas y conocidas | sí |
+| `node/test_reglas_ejecutadas.mjs` + `rules/casos.mjs` | **el texto real de `firestore.rules`** evaluado por el intérprete con más de 300 casos de seguridad (otro estudiante, sin sesión, administradores, campos extra, instituciones, colecciones desconocidas, estructuras inválidas, documentos válidos) y pruebas de sensibilidad (se debilita una regla a propósito y alguna prueba debe fallar) | sí |
+| `node/test_contrato.mjs` | lo que UniTrack realmente escribe (perfil, sobres, borrados lógicos, dos dispositivos) pasa por las reglas reales sin ningún rechazo; registros imposibles de guardar se aíslan; límite de tamaño; carrera al crear el perfil | sí |
+| `tests/firebase/test_app_cuenta.py` | la app real por HTTP local con el SDK simulado (que ahora aplica las reglas reales): pantallas, registro/entrada/salida, persistencia al recargar, validaciones, modo sin servicio, protección sin sesión, aislamiento entre cuentas, sincronizar entre dos dispositivos, exportar sin datos de cuenta, claves de `localStorage`, sin errores de JS | sí (necesita Playwright) |
+| `tests/firebase/test_reglas_estaticas.py` | texto de `firestore.rules`, compatibilidad con Spark (solo `firebase-app`, `firebase-auth` y `firebase-firestore`; sin Functions, Storage ni despliegue), coherencia de versiones del emulador | sí |
+| `tests/firebase/rules/firestore.rules.test.mjs` | los mismos casos (`casos.mjs`) en el **emulador oficial** | **no** (necesita Java 11+; ver su README) |
+
+**Qué significa «intérprete» y qué no:** el intérprete lo escribimos nosotros para poder ejecutar de verdad el texto de `firestore.rules` aunque el equipo solo tenga Java 8. Cubre el subconjunto del lenguaje que usan las reglas (`match` anidados y comodines, funciones, `keys().hasOnly/hasAll`, `in`, `is`, `size`, `lower`, `matches`, `request.time`, `request.auth.token`, errores que deniegan). **No es el motor de Google**: no sustituye al emulador ni al Simulador de reglas de Firebase Console. Las reglas **no se han ejecutado en el emulador oficial** y nada se ha probado contra Firebase real.
 
 ## 9. Lo que NO se ha podido probar
 
-Todo lo que requiere el servicio real: crear una cuenta real, que llegue el correo de recuperación, el dominio autorizado, las reglas publicadas respondiendo de verdad, la latencia/cuotas de Firestore y la restricción de la clave. También las reglas en el emulador (Java 8 en el equipo de desarrollo). Hasta hacer esas pruebas manuales (§6) no se debe afirmar que la integración funciona en producción.
+Todo lo que requiere el servicio real: crear una cuenta real, que llegue el correo de recuperación, el dominio autorizado, las reglas publicadas respondiendo de verdad, la latencia/cuotas de Firestore y la restricción de la clave. También las reglas en el emulador oficial (el equipo de desarrollo solo tiene Java 8; ver `tests/firebase/rules/README.md` para instalar un JDK 21 y correrlas). Hasta hacer esas pruebas manuales (§6) no se debe afirmar que la integración funciona en producción.
 
 ## 10. Siguientes pasos sugeridos
 
@@ -119,3 +130,21 @@ Todo lo que requiere el servicio real: crear una cuenta real, que llegue el corr
 2. Ejecutar las pruebas del emulador (Java 11+).
 3. Ofrecer la sincronización en pantalla (vista previa + elección de estrategia + informe de conflictos), activando `FLAGS.sincronizacionAutomatica` solo cuando lo anterior esté probado.
 4. Publicar datos institucionales (`institutionalCalendar`, pensums) desde fuera de la app.
+
+## 11. Segunda auditoría (reglas ↔ datos reales)
+
+Resultado de comparar `firestore.rules` con lo que generan `data-model.js`, `firestore-service.js` y `sync-service.js`, ejecutando las reglas reales con el intérprete:
+
+**Hallazgos corregidos**
+1. *Un solo registro inválido abortaba toda la sincronización:* `limpiarParaFirestore` lanzaba un error (lista dentro de lista, nombre de campo no válido) antes de escribir nada. Ahora cada registro se valida por separado; los inválidos se informan en `rechazados` y el resto se sincroniza.
+2. *Sin control del tamaño de documento:* un registro de más de 1 MiB habría hecho fallar el lote entero. Se rechaza solo ese registro (límite práctico 900 000 bytes).
+3. *Carrera al crear el perfil entre dos dispositivos:* el segundo `setDoc` se evalúa como actualización y las reglas lo rechazan (`createdAt` cambiaría), dejando el perfil «pendiente» para siempre. Ahora, ante un `permission-denied`, se relee el perfil y, si existe, se usa.
+4. *Las pruebas anteriores no ejecutaban las reglas:* el Firestore falso usaba una comprobación escrita a mano. Ahora ejecuta el texto de `firestore.rules`, de modo que cualquier incompatibilidad entre cliente y reglas rompe las pruebas.
+5. *`tests/firebase/rules/package.json` fijaba `@firebase/rules-unit-testing ^4`,* cuya dependencia par es una versión de `firebase` anterior a la 13.5.1 que usa la app; ahora `^6` (par `firebase ^13`, comprobado en el registro de npm) y `firebase-tools ^15.40`.
+
+**Comprobado sin hallar rechazos:** perfil (crear con/sin `career`/`studentId`/`preferences`/`onboarding`, correo con mayúsculas, actualizar), las 8 colecciones (crear, reescribir, actualizar, borrado lógico, borrar), ids reales de la app (UUID, `acad-`, `hist-`), instituciones solo lectura, colecciones desconocidas denegadas. Ninguna operación legítima del cliente es rechazada por las reglas actuales (según el intérprete).
+
+**Pendiente**
+- Ejecutar `tests/firebase/rules/` en el emulador oficial (requiere JDK 11+; recomendado 21).
+- Probar en el Simulador de reglas de Firebase Console y con una cuenta real antes de publicar. Publicar las reglas es una decisión manual posterior.
+- Sin control de concurrencia optimista ni límite de cantidad de documentos (ver §5).

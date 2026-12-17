@@ -77,11 +77,11 @@ export async function sincronizar(fb, uid, ctx, opciones = {}) {
   const trasAplicar = (plan.bajar.length || plan.borrarLocal.length) ? aRegistros(ctx.leerEstado()).registros : null;
 
   // 4b. lo que sube
-  let hechos = [];
+  let hechos = [], rechazados = [];
   let errorSubida = null;
   if (subidas.length) {
-    try { hechos = (await escribirRegistros(fb, uid, subidas)).hechos; }
-    catch (e) { errorSubida = aCloudError(e); hechos = e.hechos || []; }
+    try { const r = await escribirRegistros(fb, uid, subidas); hechos = r.hechos; rechazados = r.rechazados; }
+    catch (e) { errorSubida = aCloudError(e); hechos = e.hechos || []; rechazados = e.rechazados || []; }
   }
 
   // 5. acuerdos: solo lo confirmado
@@ -96,6 +96,7 @@ export async function sincronizar(fb, uid, ctx, opciones = {}) {
     conflictos: plan.conflictos,
     duplicadosPosibles: plan.duplicadosPosibles,
     omitidos,
+    rechazados, // registros que no se pudieron guardar en la nube (datos no válidos o demasiado grandes): se reintentan y se vuelven a informar
   };
   if (errorSubida) return { ok: false, aplicado: true, parcial: true, error: errorSubida, informe, plan };
   return { ok: true, aplicado: !plan.nada, informe, plan };
