@@ -1,0 +1,2068 @@
+{
+  "schema": "unphu-calendar-evidence/1",
+  "version": "20261216.2250",
+  "generatedAt": "2026-12-16T22:50:30Z",
+  "scope": "santo-domingo",
+  "scopeNote": "Primera versión: solo la vista de Santo Domingo de la página oficial. La Vega no está incluida.",
+  "synthetic": false,
+  "source": {
+    "url": "https://unphu.edu.do/admisiones/calendario",
+    "capturedAtUtc": "2026-12-16T22:46:07Z",
+    "browser": {
+      "channel": "msedge",
+      "version": "159.0.4402.55"
+    },
+    "views": {
+      "santo-domingo": {
+        "url": "https://unphu.edu.do/admisiones/calendario",
+        "finalUrl": "https://unphu.edu.do/admisiones/calendario",
+        "httpStatus": 200,
+        "rawSha256": "94e82025aac5995bf80c36594a2fd62455410b05b29b2f3d5ac5d250fda9285a",
+        "domSha256": "afefc5054384a8a733cc6068b4682b5229ed5f00b77fc37b57ecf2c412706a56",
+        "rawBytes": 79783,
+        "domBytes": 148469
+      }
+    }
+  },
+  "poma": {
+    "included": true,
+    "counts": {
+      "santo-domingo|Carreras generales": 12,
+      "santo-domingo|Carreras Educación": 1
+    },
+    "origin": "datos embebidos de la página oficial"
+  },
+  "events": {
+    "web-admisiones-bbe5e520a6": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "admisiones",
+      "rowLabel": "Solicitud de Ingreso por Transferencia",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-admisiones-0f3bcd570d": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "admisiones",
+      "rowLabel": "Solicitud de Nuevo Ingreso",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-admisiones-3f1d4ebd63": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "admisiones",
+      "rowLabel": "Solicitud de Nuevo Ingreso: Medicina",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-d0606e48e1": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Validación de carga horaria por las escuelas y/o confección de horarios",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-09c0b1cf6a": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Bienestar estudiantil Solicitud de evaluación y entrevista para reingreso y cambio de carrera",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-graduaciones-7d09155fc5": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "graduaciones",
+      "rowLabel": "Fecha límite entrega de formulario Inscripción T. G. / Tesis en el Dpto. Registro para solicitantes de investidura Ordinaria.",
+      "column": "ENERO — ESPECIAL",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-graduaciones-59f336671f": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "graduaciones",
+      "rowLabel": "Fecha límite entrega de formulario Inscripción T. G. / Tesis en el Dpto. Registro para solicitantes de investidura Ordinaria.",
+      "column": "ABRIL — ORDINARIA*",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pagos-5d720498b7": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pagos",
+      "rowLabel": "1er. Pago",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-4c2dba8bdb": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Registro y evaluaciones Recepción de formularios de cambio de carrera/pénsum en el dpto. De registro",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-graduaciones-1b69796c9f": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "graduaciones",
+      "rowLabel": "Fecha límite envío calificaciones Trabajo de Grado a Registro",
+      "column": "ENERO — ESPECIAL",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-graduaciones-812bdf912b": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "graduaciones",
+      "rowLabel": "Solicitud de Grado",
+      "column": "ENERO — ESPECIAL",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-matriculacion-8f80cf5ad9": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "matriculacion",
+      "rowLabel": "Matriculación en Línea (Nuevo Ingreso)*",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pagos-feda76fef5": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pagos",
+      "rowLabel": "2do. Pago",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-graduaciones-c31e714d37": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "graduaciones",
+      "rowLabel": "Pago derecho a investidura",
+      "column": "ENERO — ESPECIAL",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-matriculacion-6f366e7451": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "matriculacion",
+      "rowLabel": "Matriculación en Línea (Regulares)*",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": true,
+        "final": true,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-matriculacion-b618b794a1": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "matriculacion",
+      "rowLabel": "Modificación",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": true,
+        "final": true,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pagos-5679a308ca": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pagos",
+      "rowLabel": "3er. Pago",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": true,
+        "final": true,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-a2163f6fbc": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Vacaciones Colectivas 2026-2027",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": true,
+        "final": true,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-5a0c98d5cb": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Plataforma UNPHU Virtual (Grado y Postgrado)",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": true,
+        "final": true,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-4a47665e81": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Digitación de las calificaciones en el sistema (grado)",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": true,
+        "final": true,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-597a0da17e": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Digitación de las calificaciones en el sistema (Postgrado)",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": true,
+        "final": true,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-73910143a4": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Encuentro de acogida a estudiantes de nuevo ingreso GRADO",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": true,
+        "final": true,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-df96b4fb4c": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Encuentro de acogida a estudiantes de nuevo ingreso Postgrado",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": true,
+        "final": true,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-d1b0b3c2ef": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Retiro de Asignaturas",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": true,
+        "final": true,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-matriculacion-173a09d8bf": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "matriculacion",
+      "rowLabel": "Selección de ensambles y Lecciones privadas (Escuela de Música)*",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": true,
+        "final": true,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-matriculacion-3b25de6ffd": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "matriculacion",
+      "rowLabel": "Solicitud y Tramitación Cursos Especiales y Tutorías",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": true,
+        "final": true,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-308a4bc372": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Inicio de docencia (Grado)",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": true,
+        "final": true,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-283f13aa20": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Inicio de docencia (Postgrado)",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": true,
+        "final": true,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-graduaciones-9e08a76a48": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "graduaciones",
+      "rowLabel": "Solicitud de Grado",
+      "column": "ABRIL — ORDINARIA*",
+      "indicadorVerde": {
+        "inicio": true,
+        "final": true,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "poma-lUSSU96UAysTvEq3WO9U": {
+      "type": "datos-embebidos",
+      "recordId": "lUSSU96UAysTvEq3WO9U",
+      "campus": "santo-domingo",
+      "program": "Carreras generales",
+      "createdAt": "2026-12-14T20:31:02.059Z",
+      "updatedAt": "2026-12-14T20:31:02.059Z",
+      "featured": false,
+      "indicadorVerde": {
+        "inicio": true,
+        "final": true,
+        "encabezado": true
+      }
+    },
+    "web-admisiones-fd0694fcdc": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "admisiones",
+      "rowLabel": "Solicitud de Ingreso por Transferencia",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": true,
+        "final": true,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-admisiones-d31ad7a815": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "admisiones",
+      "rowLabel": "Solicitud de Nuevo Ingreso",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": true,
+        "final": true,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-admisiones-f768f54185": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "admisiones",
+      "rowLabel": "Solicitud de Nuevo Ingreso: Medicina",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": true,
+        "final": true,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-47deac0279": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Inicio de clases, Cursos especiales y tutorías (Postgrado)",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": true,
+        "final": true,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "poma-maquNL25aIpemePfFGrP": {
+      "type": "datos-embebidos",
+      "recordId": "maquNL25aIpemePfFGrP",
+      "campus": "santo-domingo",
+      "program": "Carreras generales",
+      "createdAt": "2026-12-14T20:31:02.151Z",
+      "updatedAt": "2026-12-14T20:31:02.151Z",
+      "featured": false,
+      "indicadorVerde": null
+    },
+    "web-graduaciones-101315effc": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "graduaciones",
+      "rowLabel": "Fecha límite envío calificaciones Trabajo de Grado a Registro",
+      "column": "ABRIL — ORDINARIA*",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pagos-5a86269400": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pagos",
+      "rowLabel": "4to. Pago",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pagos-1402d28cf5": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pagos",
+      "rowLabel": "Cursos Especiales y Tutorías",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-graduaciones-cfe39e5c89": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "graduaciones",
+      "rowLabel": "Fecha de graduación*",
+      "column": "ENERO — ESPECIAL",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pruebas-a2c149de6a": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pruebas",
+      "rowLabel": "Acumulado 1",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pruebas-bac6d6d8a2": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pruebas",
+      "rowLabel": "Evaluación Diferida",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "poma-igqls2CDqUfmZK1hhsVY": {
+      "type": "datos-embebidos",
+      "recordId": "igqls2CDqUfmZK1hhsVY",
+      "campus": "santo-domingo",
+      "program": "Carreras generales",
+      "createdAt": "2026-12-14T20:31:02.251Z",
+      "updatedAt": "2026-12-14T20:31:02.251Z",
+      "featured": false,
+      "indicadorVerde": null
+    },
+    "web-academico-3bc0e99e96": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Validación de carga horaria por las escuelas y/o confección de horarios",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        "santo-domingo"
+      ],
+      "alcance": "vista Santo Domingo; los datos embebidos declaran santo-domingo"
+    },
+    "poma-sVMvCuE64snDMQ7n23NB": {
+      "type": "datos-embebidos",
+      "recordId": "sVMvCuE64snDMQ7n23NB",
+      "campus": "santo-domingo",
+      "program": "Carreras generales",
+      "createdAt": "2026-12-14T20:31:02.346Z",
+      "updatedAt": "2026-12-14T20:31:02.346Z",
+      "featured": false,
+      "indicadorVerde": null
+    },
+    "poma-k0fy5MCWjXQ3kcfudRIc": {
+      "type": "datos-embebidos",
+      "recordId": "k0fy5MCWjXQ3kcfudRIc",
+      "campus": "santo-domingo",
+      "program": "Carreras generales",
+      "createdAt": "2026-12-14T20:31:02.476Z",
+      "updatedAt": "2026-12-14T20:31:02.476Z",
+      "featured": false,
+      "indicadorVerde": null
+    },
+    "web-academico-21e24965e8": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Bienestar estudiantil Solicitud de evaluación y entrevista para reingreso y cambio de carrera",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-graduaciones-8c24739e62": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "graduaciones",
+      "rowLabel": "Pago derecho a investidura",
+      "column": "ABRIL — ORDINARIA*",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "poma-qfaofFQGb9aa0CNBMiLO": {
+      "type": "datos-embebidos",
+      "recordId": "qfaofFQGb9aa0CNBMiLO",
+      "campus": "santo-domingo",
+      "program": "Carreras generales",
+      "createdAt": "2026-12-14T20:31:02.574Z",
+      "updatedAt": "2026-12-14T20:31:02.574Z",
+      "featured": false,
+      "indicadorVerde": null
+    },
+    "poma-HMLt7xQqXFTHCkZbgwmj": {
+      "type": "datos-embebidos",
+      "recordId": "HMLt7xQqXFTHCkZbgwmj",
+      "campus": "santo-domingo",
+      "program": "Carreras generales",
+      "createdAt": "2026-12-14T20:31:02.669Z",
+      "updatedAt": "2026-12-14T20:31:02.669Z",
+      "featured": false,
+      "indicadorVerde": null
+    },
+    "web-pagos-3185796cbb": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pagos",
+      "rowLabel": "1er. Pago",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pruebas-9791becd63": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pruebas",
+      "rowLabel": "Acumulado 2",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-9e2dad2991": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Fecha límite para Medicina",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        "santo-domingo"
+      ],
+      "alcance": "vista Santo Domingo; los datos embebidos declaran santo-domingo"
+    },
+    "poma-ptSO66N8eYu0GjNtl17t": {
+      "type": "datos-embebidos",
+      "recordId": "ptSO66N8eYu0GjNtl17t",
+      "campus": "santo-domingo",
+      "program": "Carreras generales",
+      "createdAt": "2026-12-14T20:31:02.840Z",
+      "updatedAt": "2026-12-14T20:31:02.840Z",
+      "featured": false,
+      "indicadorVerde": null
+    },
+    "web-academico-3797b8051b": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Registro y evaluaciones Recepción de formularios de cambio de carrera/pénsum en el dpto. De registro",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-graduaciones-28e446cc06": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "graduaciones",
+      "rowLabel": "Fecha límite entrega de formulario Inscripción T. G. / Tesis en el Dpto. Registro para solicitantes de investidura Ordinaria.",
+      "column": "JULIO — ESPECIAL",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "poma-M25UCsbhoty5tzVx3ENp": {
+      "type": "datos-embebidos",
+      "recordId": "M25UCsbhoty5tzVx3ENp",
+      "campus": "santo-domingo",
+      "program": "Carreras Educación",
+      "createdAt": "2026-12-14T20:27:19.452Z",
+      "updatedAt": "2026-12-14T20:27:19.452Z",
+      "featured": false,
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      }
+    },
+    "poma-pUq07gATKXaTS59QvRXb": {
+      "type": "datos-embebidos",
+      "recordId": "pUq07gATKXaTS59QvRXb",
+      "campus": "santo-domingo",
+      "program": "Carreras generales",
+      "createdAt": "2026-12-14T20:31:03.002Z",
+      "updatedAt": "2026-12-14T20:31:03.002Z",
+      "featured": false,
+      "indicadorVerde": null
+    },
+    "web-pruebas-202d2cdb93": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pruebas",
+      "rowLabel": "Acumulado 3",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "poma-w6vZsD8HPAm7XEeTR5I4": {
+      "type": "datos-embebidos",
+      "recordId": "w6vZsD8HPAm7XEeTR5I4",
+      "campus": "santo-domingo",
+      "program": "Carreras generales",
+      "createdAt": "2026-12-14T20:31:03.092Z",
+      "updatedAt": "2026-12-14T20:31:03.092Z",
+      "featured": false,
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      }
+    },
+    "web-pagos-3652b2100b": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pagos",
+      "rowLabel": "2do. Pago",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pruebas-13f6c3698f": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pruebas",
+      "rowLabel": "Evaluación Final",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "poma-WHA0jVdcsfH7sa85gA0S": {
+      "type": "datos-embebidos",
+      "recordId": "WHA0jVdcsfH7sa85gA0S",
+      "campus": "santo-domingo",
+      "program": "Carreras generales",
+      "createdAt": "2026-12-14T20:31:03.186Z",
+      "updatedAt": "2026-12-14T20:31:03.186Z",
+      "featured": false,
+      "indicadorVerde": null
+    },
+    "web-matriculacion-5a4bc7df5e": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "matriculacion",
+      "rowLabel": "Matriculación en Línea (Nuevo Ingreso)*",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pruebas-aeab2e2823": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pruebas",
+      "rowLabel": "Evaluación Final Diferida",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "poma-IiYO1VvWgqyZ1mOkWhcM": {
+      "type": "datos-embebidos",
+      "recordId": "IiYO1VvWgqyZ1mOkWhcM",
+      "campus": "santo-domingo",
+      "program": "Carreras generales",
+      "createdAt": "2026-12-14T20:31:03.287Z",
+      "updatedAt": "2026-12-14T20:31:03.287Z",
+      "featured": false,
+      "indicadorVerde": null
+    },
+    "web-graduaciones-4669a45f38": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "graduaciones",
+      "rowLabel": "Fecha de graduación*",
+      "column": "ABRIL — ORDINARIA*",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-matriculacion-9e35511560": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "matriculacion",
+      "rowLabel": "Matriculación en Línea (Regulares)*",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-d31f8a8f71": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Plataforma UNPHU Virtual (Grado y Postgrado)",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-matriculacion-271e810fc8": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "matriculacion",
+      "rowLabel": "Modificación",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-e352e6db82": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Digitación de las calificaciones en el sistema (grado)",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-aaab16a0ba": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Digitación de las calificaciones en el sistema (Postgrado)",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-1b5035ef7e": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Encuentro de acogida a estudiantes de nuevo ingreso GRADO",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-fcdc0f644a": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Encuentro de acogida a estudiantes de nuevo ingreso Postgrado",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-700415d3b6": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Retiro de Asignaturas",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-matriculacion-26fedfc3e5": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "matriculacion",
+      "rowLabel": "Selección de ensambles y Lecciones privadas (Escuela de Música)*",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-matriculacion-97dc0f7866": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "matriculacion",
+      "rowLabel": "Solicitud y Tramitación Cursos Especiales y Tutorías",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-b5796da5c3": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Inicio de docencia (Grado)",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-cdeef8b3c1": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Inicio de docencia (Postgrado)",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-6c0eca72ba": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Inicio de clases, Cursos especiales y tutorías (Postgrado)",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-2162a6c727": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Fecha límite envío actas supletorias a registro (Grado y Postgrado)",
+      "column": "Enero-Abril",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-graduaciones-edeb06de1c": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "graduaciones",
+      "rowLabel": "Fecha límite envío calificaciones Trabajo de Grado a Registro",
+      "column": "JULIO — ESPECIAL",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pagos-9d7ae530be": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pagos",
+      "rowLabel": "3er. Pago",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-admisiones-5115d4c287": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "admisiones",
+      "rowLabel": "Solicitud de Ingreso por Transferencia",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-admisiones-7ebaeb7da6": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "admisiones",
+      "rowLabel": "Solicitud de Nuevo Ingreso",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-admisiones-938a41a0d4": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "admisiones",
+      "rowLabel": "Solicitud de Nuevo Ingreso: Medicina",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-graduaciones-7aba75a3e9": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "graduaciones",
+      "rowLabel": "Solicitud de Grado",
+      "column": "JULIO — ESPECIAL",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pruebas-9926f4a278": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pruebas",
+      "rowLabel": "Acumulado 1",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pruebas-8ea84e5b2a": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pruebas",
+      "rowLabel": "Evaluación Diferida",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-graduaciones-8f7f88ee3a": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "graduaciones",
+      "rowLabel": "Pago derecho a investidura",
+      "column": "JULIO — ESPECIAL",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-ea1ffa235e": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Validación de carga horaria por las escuelas y/o confección de horarios",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        "santo-domingo"
+      ],
+      "alcance": "vista Santo Domingo; los datos embebidos declaran santo-domingo"
+    },
+    "web-pagos-c29d7a6d45": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pagos",
+      "rowLabel": "4to. Pago",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pagos-b9391f200c": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pagos",
+      "rowLabel": "Cursos Especiales y Tutorías",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pruebas-aaced1da3b": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pruebas",
+      "rowLabel": "Acumulado 2",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-3d0a2a0f91": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Bienestar estudiantil Solicitud de evaluación y entrevista para reingreso y cambio de carrera",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-graduaciones-4bc493f2a0": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "graduaciones",
+      "rowLabel": "Fecha límite entrega de formulario Inscripción T. G. / Tesis en el Dpto. Registro para solicitantes de investidura Ordinaria.",
+      "column": "NOVIEMBRE — ORDINARIA*",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-67b03de570": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Registro y evaluaciones Recepción de formularios de cambio de carrera/pénsum en el dpto. De registro",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pagos-10df6cc8ac": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pagos",
+      "rowLabel": "1er. Pago",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pruebas-b32a83380c": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pruebas",
+      "rowLabel": "Acumulado 3",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-graduaciones-7f4b6ce190": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "graduaciones",
+      "rowLabel": "Fecha de graduación*",
+      "column": "JULIO — ESPECIAL",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": true
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pruebas-1ce30decd9": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pruebas",
+      "rowLabel": "Evaluación Final",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-graduaciones-957cd6202d": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "graduaciones",
+      "rowLabel": "Solicitud de Grado",
+      "column": "NOVIEMBRE — ORDINARIA*",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pagos-3563b7e1fe": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pagos",
+      "rowLabel": "2do. Pago",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pruebas-dd5e73cf6c": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pruebas",
+      "rowLabel": "Evaluación Final Diferida",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-matriculacion-264e47447e": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "matriculacion",
+      "rowLabel": "Matriculación en Línea (Nuevo Ingreso)*",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-matriculacion-ce9effbc50": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "matriculacion",
+      "rowLabel": "Matriculación en Línea (Regulares)*",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-matriculacion-404d8c436a": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "matriculacion",
+      "rowLabel": "Modificación",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-89211d3f19": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Plataforma UNPHU Virtual (Grado y Postgrado)",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-graduaciones-facac00f37": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "graduaciones",
+      "rowLabel": "Fecha límite envío calificaciones Trabajo de Grado a Registro",
+      "column": "NOVIEMBRE — ORDINARIA*",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-13b5e2c505": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Digitación de las calificaciones en el sistema (grado)",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-77c205acff": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Digitación de las calificaciones en el sistema (Postgrado)",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-c31371879b": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Encuentro de acogida a estudiantes de nuevo ingreso GRADO",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-0755f4993c": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Encuentro de acogida a estudiantes de nuevo ingreso Postgrado",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-526fc6726c": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Retiro de Asignaturas",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-matriculacion-cc81847a40": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "matriculacion",
+      "rowLabel": "Selección de ensambles y Lecciones privadas (Escuela de Música)*",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-matriculacion-7ecdd2ebbc": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "matriculacion",
+      "rowLabel": "Solicitud y Tramitación Cursos Especiales y Tutorías",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-48fd6a1d52": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Inicio de docencia (Grado)",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-e02a6b7718": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Inicio de docencia (Postgrado)",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-3f81182a9a": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Inicio de clases, Cursos especiales y tutorías (Postgrado)",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-f3a3c5d52b": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Fecha límite envío actas supletorias a registro (Grado y Postgrado)",
+      "column": "Mayo-Agosto",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-graduaciones-a36875c48d": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "graduaciones",
+      "rowLabel": "Pago derecho a investidura",
+      "column": "NOVIEMBRE — ORDINARIA*",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pagos-66a146626a": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pagos",
+      "rowLabel": "3er. Pago",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pruebas-fc3f80cb16": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pruebas",
+      "rowLabel": "Acumulado 1",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pruebas-c698255916": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pruebas",
+      "rowLabel": "Evaluación Diferida",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pagos-34cbcbe557": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pagos",
+      "rowLabel": "4to. Pago",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pagos-995911b0c7": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pagos",
+      "rowLabel": "Cursos Especiales y Tutorías",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pruebas-250499ff62": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pruebas",
+      "rowLabel": "Acumulado 2",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pruebas-af39894a2b": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pruebas",
+      "rowLabel": "Acumulado 3",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-graduaciones-0e0f2818fa": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "graduaciones",
+      "rowLabel": "Fecha de graduación*",
+      "column": "NOVIEMBRE — ORDINARIA*",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pruebas-6376d9a64b": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pruebas",
+      "rowLabel": "Evaluación Final",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-pruebas-349b824460": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "pruebas",
+      "rowLabel": "Evaluación Final Diferida",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    },
+    "web-academico-e4de437fd9": {
+      "type": "tabla",
+      "view": "santo-domingo",
+      "tab": "academico",
+      "rowLabel": "Fecha límite envío actas supletorias a registro (Grado y Postgrado)",
+      "column": "Septiembre-Diciembre",
+      "indicadorVerde": {
+        "inicio": false,
+        "final": false,
+        "encabezado": false
+      },
+      "recintoEnDatos": [
+        null
+      ],
+      "alcance": "vista Santo Domingo; recinto no declarado por la página"
+    }
+  },
+  "incidents": []
+}

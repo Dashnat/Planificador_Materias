@@ -1,0 +1,29 @@
+{
+  "_comentario": "Datos revisables del extractor. 'tabs' relaciona el id de sección de la página con su nombre original; 'groups' asigna un subgrupo informativo (campo 'section' del contrato) por patrón sobre el título plegado (sin tildes ni mayúsculas). La categoría original de la página se conserva siempre en 'category'.",
+  "tabs": {
+    "admisiones": "Admisiones",
+    "matriculacion": "Matriculación",
+    "academico": "Académico",
+    "pruebas": "Pruebas",
+    "graduaciones": "Graduaciones",
+    "pagos": "Pagos"
+  },
+  "required_sections_santo_domingo": ["admisiones", "matriculacion", "academico", "pruebas", "graduaciones", "pagos"],
+  "placeholders": ["example message"],
+  "groups": {
+    "academico": [
+      ["acogida", "Acogida"],
+      ["reingreso|cambio de carrera", "Reingreso y cambio de carrera"],
+      ["validacion de carga|carga horaria", "Validación de carga horaria"],
+      ["inicio de docencia|inicio de clases", "Docencia"],
+      ["plataforma|virtual", "UNPHU Virtual"],
+      ["retiro", "Retiro de asignaturas"],
+      ["acta|digitacion|calificaciones", "Actas de notas"],
+      ["vacacion", "Vacaciones"],
+      ["medicina", "Admisiones"]
+    ],
+    "pruebas": [
+      ["acumulado|evaluacion", "Evaluaciones"]
+    ]
+  }
+}

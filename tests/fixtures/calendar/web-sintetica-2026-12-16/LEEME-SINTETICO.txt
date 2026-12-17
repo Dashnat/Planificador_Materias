@@ -1,0 +1,11 @@
+DATOS ARTIFICIALES - SOLO PARA PRUEBAS
+
+Esta carpeta NO es una captura de la página oficial. La generó tests/calendar/make_fixtures.py a partir de
+tests/calendar/datos_sd.tsv (una transcripción de lo que mostraba la página el 2026-12-16) para poder probar el
+parser y la compuerta con estructuras controladas (errores, duplicados, fechas inválidas...).
+
+- meta.json lleva "synthetic": true y tools/calendar/build.py bloquea cualquier instantánea con esa marca
+  (incidencia "instantanea_sintetica"): nunca se publica como datos oficiales.
+- Contiene también archivos de La Vega de una versión anterior del diseño; el extractor los ignora (alcance:
+  solo Santo Domingo).
+- La captura REAL de Santo Domingo está en tests/fixtures/calendar/web-2026-12-16-santo-domingo/.
