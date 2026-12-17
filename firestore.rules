@@ -1,0 +1,128 @@
+rules_version = '2';
+
+// =====================================================================================================================
+// UniTrack · reglas de seguridad de Cloud Firestore  (proyecto unitrack-8e9ff)
+//
+// ESTE ARCHIVO NO ESTÁ PUBLICADO. Hoy las reglas del proyecto niegan todo. Para activarlas hay que copiarlas a
+// Firebase Console → Firestore Database → Reglas (ver docs/FIREBASE-UNITRACK.md, que explica cómo probarlas antes en el
+// «Simulador de reglas» o con el emulador). UniTrack no las publica por su cuenta.
+//
+// Principios:
+//   1. Cada persona lee y escribe SOLO lo que cuelga de users/{su-uid}. Nadie lista ni lee los datos de otra persona.
+//   2. Ningún documento puede darse a sí mismo un rol o un permiso: el perfil solo admite una lista cerrada de campos
+//      (no hay «role», «admin» ni «isAdmin») y el rol nunca se toma de lo que mande la aplicación.
+//   3. Los datos institucionales (calendario, programas, pensums, recursos) son de SOLO LECTURA para estudiantes.
+//      Se publican desde fuera de la aplicación (consola o credenciales de administración del proyecto, que se salta
+//      estas reglas). No se implementa ningún administrador dentro de la web.
+//   4. Todo lo demás está denegado.
+// =====================================================================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- funciones de apoyo ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // El correo del perfil debe ser el de la cuenta autenticada (comparación sin mayúsculas).
+    function emailMatchesToken(d) {
+      return 'email' in request.auth.token
+        && d.email is string
+        && d.email.lower() == request.auth.token.email.lower();
+    }
+
+    // Campos permitidos del perfil. No existe ningún campo de rol/permisos.
+    function profileKeysAllowed(d) {
+      return d.keys().hasOnly(['schemaVersion', 'displayName', 'email', 'career', 'studentId', 'createdAt', 'updatedAt', 'preferences', 'onboarding'])
+        && d.keys().hasAll(['schemaVersion', 'displayName', 'email', 'createdAt', 'updatedAt']);
+    }
+
+    function profileValuesValid(d) {
+      return d.schemaVersion is int && d.schemaVersion >= 1 && d.schemaVersion <= 100
+        && d.displayName is string && d.displayName.size() <= 60
+        && (!('career' in d) || (d.career is string && d.career.size() <= 120))
+        && (!('studentId' in d) || (d.studentId is string && d.studentId.size() <= 30))
+        && (!('preferences' in d) || d.preferences is map)
+        && (!('onboarding' in d) || d.onboarding is map)
+        && emailMatchesToken(d)
+        && d.updatedAt == request.time;
+    }
+
+    // «Sobre» de cada registro sincronizado.
+    function envelopeValid(d, docId) {
+      return d.keys().hasOnly(['id', 'schemaVersion', 'updatedAt', 'deleted', 'data'])
+        && d.keys().hasAll(['id', 'schemaVersion', 'updatedAt', 'deleted', 'data'])
+        && d.id == docId
+        && d.schemaVersion is int && d.schemaVersion >= 1 && d.schemaVersion <= 100
+        && d.updatedAt == request.time
+        && d.deleted is bool
+        && d.data is map;
+    }
+
+    function idValid(docId) {
+      return docId.matches('^[A-Za-z0-9_-]{1,80}$');
+    }
+
+    // ---------- perfil: users/{uid} ----------
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false;
+
+      allow create: if isOwner(uid)
+        && profileKeysAllowed(request.resource.data)
+        && profileValuesValid(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isOwner(uid)
+        && profileKeysAllowed(request.resource.data)
+        && profileValuesValid(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+
+      allow delete: if isOwner(uid);
+
+      // ---------- datos del estudiante: users/{uid}/<colección>/{id} ----------
+      match /{coll}/{docId} {
+        function collAllowed() {
+          return coll in ['subjects', 'schedules', 'tasks', 'grades', 'attendance', 'academicPeriods', 'pensumProgress', 'userTools'];
+        }
+
+        allow get, list: if isOwner(uid) && collAllowed();
+
+        allow create, update: if isOwner(uid)
+          && collAllowed()
+          && idValid(docId)
+          && envelopeValid(request.resource.data, docId);
+
+        allow delete: if isOwner(uid) && collAllowed();
+      }
+    }
+
+    // ---------- datos institucionales: solo lectura para estudiantes con sesión ----------
+    match /institutionalCalendar/{docId=**} {
+      allow get, list: if signedIn();
+      allow create, update, delete: if false;
+    }
+    match /academicPrograms/{docId=**} {
+      allow get, list: if signedIn();
+      allow create, update, delete: if false;
+    }
+    match /pensums/{docId=**} {
+      allow get, list: if signedIn();
+      allow create, update, delete: if false;
+    }
+    match /publishedResources/{docId=**} {
+      allow get, list: if signedIn();
+      allow create, update, delete: if false;
+    }
+
+    // ---------- todo lo demás: denegado ----------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

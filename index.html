@@ -71,6 +71,7 @@ nav a[aria-current=page]{background:var(--navselbg);color:var(--navselink)}
  <a href="#configuracion" data-r="configuracion" class="mo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Configuración</a>
  <button type="button" id="navMore" class="navmore" aria-expanded="false" aria-controls="moreSheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>Más</button>
  <div class="navfoot"><button type="button" class="tutbtn" data-tour="general">▶ Tutorial general</button></div>
+ <div class="navfoot" id="navCuenta" style="margin-top:0" hidden><button type="button" class="tutbtn" data-cu-open>Cuenta UniTrack</button></div>
  <div class="navfoot" id="syncNote" style="margin-top:0">Guardado automático en este navegador.</div>
 </nav>
 
@@ -411,6 +412,8 @@ legend{font-size:13px;font-weight:600;padding:0 6px}
  <div class="dlg-b" id="mBody"></div>
  <div class="dlg-f" id="mFoot"></div>
 </div></dialog>
+
+<dialog id="dCuenta" aria-labelledby="cu-titulo"></dialog>
 
 <dialog id="dDate" class="nar"><div class="dlg">
  <div class="dlg-h"><h2 id="dpTitle">Elegir fechas</h2><button type="button" class="x" data-close aria-label="Cerrar">×</button></div>
@@ -4462,7 +4465,7 @@ VIEWS.configuracion=()=>{
  <div class="card"><h2>Perfil</h2><p class="d">Opcional. La aplicación funciona aunque dejes estos campos vacíos.</p>
   <div class="row"><label style="grid-column:1/-1">Nombre del estudiante<input type="text" data-set="name" value="${esc(st.name)}" maxlength="60" autocomplete="off"></label></div>
   <div class="row"><label style="grid-column:1/-1">Correo <small class="muted">(opcional, solo se guarda en este dispositivo)</small><input type="email" data-acct="email" value="${esc(st.account?st.account.email:'')}" maxlength="120" autocomplete="email" placeholder="tucorreo@ejemplo.com"></label></div>
-  <p class="hint" style="margin:0 0 8px">${st.account?'Perfil creado el '+esc(medDate(ds(new Date(st.account.createdAt))))+'. Es un perfil personal guardado en este dispositivo. El planificador no tiene cuentas ni sincronización propias.':'Perfil guardado solo en este dispositivo. '}<button type="button" class="btn sm" data-a="welcome" style="margin-left:6px">${st.account?'Repetir la bienvenida':'Crear mi perfil'}</button></p>
+  <p class="hint" style="margin:0 0 8px">${st.account?'Perfil creado el '+esc(medDate(ds(new Date(st.account.createdAt))))+'. Es un perfil personal guardado en este dispositivo; no es una cuenta en la nube (para eso está «Cuenta UniTrack», más abajo).':'Perfil guardado solo en este dispositivo. '}<button type="button" class="btn sm" data-a="welcome" style="margin-left:6px">${st.account?'Repetir la bienvenida':'Crear mi perfil'}</button></p>
   <div class="row"><label>Universidad<input type="text" value="UNPHU" readonly aria-readonly="true"></label><label>Carrera<select data-set="career">${careerOpts(st.career)}</select></label></div>${libPickHTML()}
   <div class="row"><label>Créditos totales de la carrera <small class="muted">(solo si no cargas un pensum con créditos)</small><input type="number" min="0" max="600" step="1" data-num="totCr" value="${st.totCr||''}" placeholder="ej. 215"></label></div></div>
  <div class="card"><h2>Preferencias</h2><p class="d">Se aplican al calendario, al horario y a las exportaciones.</p>
@@ -4474,7 +4477,9 @@ VIEWS.configuracion=()=>{
   <h3 style="font-size:14px;margin:16px 0 0">Copias de seguridad en este navegador</h3>
   ${bk.length?`<ul class="bk">${bk.map(b=>{const d=new Date(b.at);return `<li><div><b>${esc(b.label)}</b><br><span class="muted">${d.getDate()} ${MONTHS[d.getMonth()].slice(0,3)} ${d.getFullYear()}, ${fmt(d.getHours()*60+d.getMinutes())} · ${pl(b.counts?.p||0,'período','períodos')}, ${pl(b.counts?.s||0,'materia','materias')}, ${pl(b.counts?.a||0,'actividad','actividades')}</span></div><div><button class="btn sm" data-restore="${esc(b.id)}">Restaurar</button><button class="btn sm" data-dl="${esc(b.id)}">Descargar</button><button class="btn sm danger" data-rmb="${esc(b.id)}" aria-label="Eliminar copia">×</button></div></li>`}).join('')}</ul>`:ill('docs')+'<p class="muted" style="font-size:14px;margin:6px 0 0;text-align:center">Aún no hay copias. Se crea una automáticamente cada día que usas la aplicación.</p>'}</div>
  <div class="card"><h2>Borrar todos los datos</h2><p class="d">Elimina períodos, materias y actividades de este navegador. Antes se guarda una copia de seguridad.</p><button class="btn danger" data-a="wipe">Borrar todo</button></div>
+ <div class="card" id="cfgCuenta" data-cuenta></div>
  </div>`;
+ try{cuentaMount()}catch(e){}
 };
 const cfg=$('v-configuracion');
 cfg.addEventListener('change',e=>{
@@ -4492,6 +4497,7 @@ cfg.addEventListener('change',e=>{
 });
 cfg.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.cu){if(window.UniTrackCloud)window.UniTrackCloud.accion(d.cu);return}
  if(d.acadreset){S.settings.scale=null;S.settings.passMin=70;S.settings.absPerCr=3;S.updatedAt=Date.now();persist();push();toast('Valores restablecidos.');render();return}
  if(d.a==='exp')saveFile(`Planificador universitario ${todayS()}.json`,JSON.stringify(exportObj(),null,1),'application/json');
  else if(d.a==='imp')$('impFile').click();
@@ -4802,8 +4808,8 @@ function ill(k){
  return w(`<rect x="18" y="16" width="84" height="52" rx="10" fill="${L}"/><path d="M34 42h52" stroke="${B}" stroke-width="4" stroke-linecap="round"/>`);
 }
 /* nombre de cada tarjeta de Configuración → icono */
-const CFG_IC={'Apariencia y colores':'palette','Perfil':'user','Universidad y honores':'award','Configuración académica':'grades','Preferencias':'cfg','Respaldos':'save','Borrar todos los datos':'trash'};
-const CFG_COL={'Apariencia y colores':'teal','Perfil':'blue','Universidad y honores':'amber','Configuración académica':'teal','Preferencias':'blue','Respaldos':'green','Borrar todos los datos':'red'};
+const CFG_IC={'Cuenta UniTrack':'user','Apariencia y colores':'palette','Perfil':'user','Universidad y honores':'award','Configuración académica':'grades','Preferencias':'cfg','Respaldos':'save','Borrar todos los datos':'trash'};
+const CFG_COL={'Cuenta UniTrack':'blue','Apariencia y colores':'teal','Perfil':'blue','Universidad y honores':'amber','Configuración académica':'teal','Preferencias':'blue','Respaldos':'green','Borrar todos los datos':'red'};
 function inicioHub(){
  let pen=null;try{if(S.pensum){const I=penInfo(),tot=S.pensum.subjects.reduce((t,s)=>t+s.cr,0);pen=tot?Math.round(I.cred/tot*100):Math.round(S.pensum.subjects.filter(s=>I.passed.has(s.code)).length/Math.max(1,S.pensum.subjects.length)*100)}}catch(e){pen=null}
  const car=[pen!=null?tile({h:'#pensum',i:'pensum',c:'teal',t:'Pensum y avance',d:pen+'% de la carrera',p:pen}):tile({h:'#pensum',i:'pensum',c:'teal',t:'Elige tu carrera',d:'Carga tu pensum y mira tu avance'}),
@@ -4919,7 +4925,7 @@ function wzBody(){
  if(i===1)return `<h1 id="wzT">Tu perfil</h1><p class="wzl">Tu nombre sirve para personalizar la app. El correo es opcional y por ahora solo se guarda aquí; quedará listo para una futura cuenta propia del planificador.</p>
   <label class="wzfld">Tu nombre<input type="text" id="wzName" maxlength="60" autocomplete="name" value="${esc(wz.name)}" placeholder="Ej. María Pérez"></label>
   <label class="wzfld">Correo <small class="muted">(opcional)</small><input type="email" id="wzMail" maxlength="120" autocomplete="email" value="${esc(wz.email)}" placeholder="tucorreo@ejemplo.com"></label>
-  <p class="hint">Es un perfil personal guardado en este dispositivo. El planificador no tiene cuentas ni sincronización propias y no se pide ninguna contraseña. No uses aquí tus claves de UNPHUSIST ni de UNPHU Virtual.</p>`;
+  <p class="hint">Es un perfil personal guardado en este dispositivo y no se pide ninguna contraseña. No uses aquí tus claves de UNPHUSIST ni de UNPHU Virtual.</p>`;
  if(i===2){const q=noAcc(wz.q.toLowerCase());
   const fs=LIB.faculties().map(f=>({f,cs:LIB.careers().filter(c=>c.facultyId===f.id&&(!q||noAcc(c.name.toLowerCase()).includes(q)))})).filter(x=>x.cs.length);
   return `<h1 id="wzT">¿Qué carrera estudias?</h1><p class="wzl">Con tu carrera cargo tu pensum completo.</p>
@@ -4982,6 +4988,31 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{const id=e.target.id;if(id==='wzPY'||id==='wzPS'||id==='wzPE'){wz.err='';wz.pskip=false;if(id==='wzPY'){const y=+e.target.value;if(y>=2000&&y<=2100){wz.py=y;if(wz.pq!=='x'){const d=presetDates('cuatrimestre',wz.pq,y);wz.ps=d.start;wz.pe=d.end;$('wzPS').value=wz.ps;$('wzPE').value=wz.pe}}}else{if(id==='wzPS')wz.ps=e.target.value;else wz.pe=e.target.value;if(wz.pq!=='x'){wz.pq='x';document.querySelectorAll('#wz .wzqc').forEach(x=>x.setAttribute('aria-pressed',x.dataset.id==='x'?'true':'false'))}}document.querySelectorAll('#wz [data-wz=pskip]').forEach(x=>x.setAttribute('aria-pressed','false'));return}
  if(e.target.id==='wzQ'){wz.q=e.target.value;wz.err='';const p=e.target.selectionStart;wzDraw();const q=$('wzQ');if(q){q.focus();try{q.setSelectionRange(p,p)}catch(x){}}}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&$('wz')&&e.target.matches('#wzName,#wzMail')){e.preventDefault();wzNext()}});
+/* =========================================================
+   Cuenta UniTrack (nube): puente mínimo hacia js/unitrack/*.js
+   La nube es OPCIONAL: sin cuenta, sin conexión o sin cargar los módulos, todo sigue funcionando igual en este dispositivo.
+   El puente no cambia ninguna función de la app ni las claves de localStorage; solo deja leer, respaldar y aplicar datos.
+   ========================================================= */
+window.UniTrackBridge=Object.freeze({
+ leerEstado:()=>S,
+ getExport:()=>JSON.parse(JSON.stringify(exportObj())),
+ makeBackup:label=>makeBackup(label),
+ aplicarEstado:x=>{const m=migrate(x);if(!m)throw new Error('Datos no válidos');const hh=S.pensumHist;S=m;S.pensumHist=histMerge(hh,S.pensumHist);pickPeriod(true);commit()},
+ semillaPerfil:()=>({displayName:S.settings.name||'',career:S.settings.career||''}),
+ toast:m=>toast(m)
+});
+function cuentaMount(){
+ const el=$('cfgCuenta');if(!el)return;
+ const C=window.UniTrackCloud;
+ if(C){C.pintarTarjeta(el);return}
+ const web=/^https?:$/.test(location.protocol)&&!/(^|\.)claude\.(ai|com)$/.test(location.hostname);
+ const txt=!web?'Las cuentas están disponibles cuando abres UniTrack desde su sitio web, no desde un archivo local ni desde Claude. Aquí todo sigue guardándose solo en este dispositivo.':window.UniTrackCloudError?'La cuenta no está disponible en este momento. UniTrack sigue funcionando con todos tus datos en este dispositivo.':'Preparando el servicio de cuentas…';
+ el.innerHTML='<h2>Cuenta UniTrack</h2><p class="d">Opcional. UniTrack funciona igual sin cuenta.</p><p class="cu-estado" role="status">'+esc(txt)+'</p>';
+}
+function cuentaListo(){const n=$('navCuenta');if(n&&window.UniTrackCloud)n.hidden=false;try{cuentaMount()}catch(e){}}
+document.addEventListener('unitrack:cloud-ready',cuentaListo);
+document.addEventListener('unitrack:cloud-error',()=>{try{cuentaMount()}catch(e){}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cu-open]');if(b&&window.UniTrackCloud)window.UniTrackCloud.abrir()});
 (function boot(){
  let d=migrate(readLS(KEY)),migrated=false;
  if(!d){const old=readLS(OLD_KEY);const m=migrate(old);if(m&&m.periods.length){makeBackup('Versión anterior (antes de migrar)',false,{app:'planificador-universitario',version:1,data:old});migrated=true}d=m}
@@ -5018,6 +5049,58 @@ try{
  }
 }catch(e){}
 </script>
+<script type="module">
+/* Cuenta UniTrack (Firebase): módulos en js/unitrack/. Solo se cargan en http(s) y fuera de Claude (igual que el modo app); desde un archivo
+   local (file://) los módulos ES no se pueden cargar y la app sigue en modo local. Firebase en sí solo se descarga cuando se usa la cuenta. */
+try{
+ if(/^https?:$/.test(location.protocol)&&!/(^|\.)claude\.(ai|com)$/.test(location.hostname)&&window.UniTrackBridge){
+  import('./js/unitrack/cloud.js').then(function(m){
+   window.UniTrackCloud=m.start(window.UniTrackBridge);
+   document.dispatchEvent(new CustomEvent('unitrack:cloud-ready'));
+  }).catch(function(e){
+   window.UniTrackCloudError=String((e&&e.message)||e);
+   document.dispatchEvent(new CustomEvent('unitrack:cloud-error'));
+  });
+ }
+}catch(e){}
+</script>
+<style id="cuenta-css">
+#dCuenta{width:min(460px,calc(100vw - 24px))}
+.cu-cuerpo{display:flex;flex-direction:column;gap:12px}
+.cu-form{display:flex;flex-direction:column;gap:12px}
+.cu-campo{position:relative;display:flex;flex-direction:column;gap:4px}
+.cu-campo>label:not(.chk){display:flex;flex-direction:column;gap:2px;font-size:13px;font-weight:500;color:var(--ink2)}
+.cu-campo input[type=email],.cu-campo input[type=password],.cu-campo input[type=text]{min-height:42px;border:1px solid var(--bd);border-radius:8px;padding:0 10px;font-size:16px;background:var(--panel);width:100%;box-sizing:border-box}
+.cu-campo input[aria-invalid=true]{border-color:var(--red)}
+.cu-campo input:focus{border-color:var(--blue);outline:2px solid var(--blue-l)}
+.cu-conojo input{padding-right:84px}
+.cu-ojo{position:absolute;right:4px;top:23px}
+.cu-conojo:has(small) .cu-ojo{top:38px}
+.cu-err{margin:0}
+.cu-campo .chk{align-items:flex-start;line-height:1.35}.cu-campo .chk input{flex:none;margin-top:2px}
+.cu-aviso{margin:0;padding:10px 12px;border-radius:8px;font-size:14px;background:var(--red-l);color:var(--red)}
+.cu-aviso.cu-ok{background:var(--green-l);color:var(--green)}
+.cu-aviso[hidden]{display:none}
+.cu-acciones{display:flex;gap:8px;flex-wrap:wrap}
+.cu-acciones .btn{flex:1;min-width:130px;min-height:44px;justify-content:center}
+.cu-enlaces{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
+.cu-enlace{all:unset;cursor:pointer;color:var(--blue);text-decoration:underline;font-size:14px}
+.cu-enlace:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
+.cu-nota{margin:0}
+.cu-marca{display:flex;align-items:center;gap:12px}
+.cu-marca small{display:block}
+.cu-logo{width:44px;height:44px;border-radius:12px;background:var(--blue);color:var(--onacc,#fff);display:grid;place-items:center;font-weight:700;font-size:22px}
+.cu-lista{margin:0;padding-left:20px;display:grid;gap:4px;font-size:14px;color:var(--ink2)}
+.cu-fuerza{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:-6px}
+.cu-fuerza i{height:4px;border-radius:4px;background:var(--soft)}
+.cu-fuerza[data-n="1"] i:nth-child(-n+1){background:var(--red)}
+.cu-fuerza[data-n="2"] i:nth-child(-n+2){background:var(--amber)}
+.cu-fuerza[data-n="3"] i:nth-child(-n+3){background:var(--blue)}
+.cu-fuerza[data-n="4"] i{background:var(--green)}
+.cu-estado{margin:0 0 12px;font-size:14px}
+#cfgCuenta .bar{margin:0}
+@media(prefers-reduced-motion:reduce){#dCuenta *{transition:none!important;animation:none!important}}
+</style>
 <style>
 @media print{
  @page{size:letter landscape;margin:10mm}

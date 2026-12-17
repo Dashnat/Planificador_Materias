@@ -1,0 +1,51 @@
+/* UniTrack · punto de entrada de la nube (cuentas de Firebase).
+ *
+ * index.html carga este módulo solo en http(s) (GitHub Pages o servidor local), nunca desde file:// ni dentro de Claude. Si algo falla, la app
+ * sigue en modo local, igual que antes. Recibe un «puente» (window.UniTrackBridge) que la app define con lo mínimo que necesita saber la nube:
+ *   getExport()      → copia del estado de la app (misma forma que el JSON de «Exportar»)
+ *   leerEstado()     → estado actual S (solo lectura)
+ *   aplicarEstado(x) → pasa un estado por migrate/normalize y lo guarda con las funciones de la app
+ *   makeBackup(txt)  → crea una copia de seguridad local (la misma de Respaldos)
+ *   semillaPerfil()  → {displayName, career} del perfil local, para sugerir el perfil de la nube
+ *   toast(msg)       → aviso en pantalla
+ */
+import { FLAGS, STORAGE_KEYS } from './config.js';
+import { getFirebase } from './sdk.js';
+import { crearSesion } from './session.js';
+import { crearInterfaz } from './account-ui.js';
+import { metaEnAlmacen, metaVacia, sincronizar, vistaPrevia } from './sync-service.js';
+
+export function crearContextoSync(puente, almacen) {
+  const meta = metaEnAlmacen(almacen);
+  return {
+    leerEstado: () => puente.leerEstado(),
+    aplicarEstado: x => puente.aplicarEstado(x),
+    respaldar: etiqueta => puente.makeBackup(etiqueta),
+    leerMeta: () => meta.leer() || metaVacia(),
+    guardarMeta: m => meta.guardar(m),
+    ahora: () => Date.now(),
+  };
+}
+
+export function start(puente, opciones = {}) {
+  const almacen = opciones.almacen || globalThis.localStorage;
+  const sesion = crearSesion({ cargarFirebase: () => getFirebase(opciones.importador), almacen, puente });
+  const ui = crearInterfaz({ sesion, puente });
+  const ctx = crearContextoSync(puente, almacen);
+
+  const api = {
+    sesion, ui,
+    abrir: v => ui.abrir(v),
+    accion: n => ui.accion(n),
+    pintarTarjeta: el => ui.pintarTarjeta(el),
+    /* La sincronización de datos está preparada pero no se ofrece ni se ejecuta sola mientras FLAGS.sincronizacionAutomatica sea false. */
+    sincronizacion: {
+      habilitada: () => FLAGS.sincronizacionAutomatica === true,
+      vistaPrevia: o => { const { fb, uid } = sesion.requerirSesion(); return vistaPrevia(fb, uid, ctx, o); },
+      ejecutar: o => { const { fb, uid } = sesion.requerirSesion(); return sincronizar(fb, uid, ctx, o); },
+    },
+    claves: STORAGE_KEYS,
+  };
+  sesion.iniciar().catch(() => {});
+  return api;
+}

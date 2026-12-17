@@ -1,11 +1,17 @@
 /* Service worker del Planificador universitario.
    Guarda la app para que abra sin internet. Cambia VERSION al publicar una actualización. */
-const VERSION = 'plan-v49';
+const VERSION = 'plan-v50';
 // 'reload' ignora la caché HTTP del servidor: así una versión nueva nunca guarda archivos viejos.
 // Archivos sin los que la app no abre: si falta alguno, la instalación falla (y se reintenta).
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 // Archivos que mejoran la experiencia (lector de PDF local): se guardan uno a uno y, si faltan, no impiden instalar.
-const OPCIONALES = ['./pdf.min.js', './pdf.worker.min.js'];
+const OPCIONALES = ['./pdf.min.js', './pdf.worker.min.js',
+  // Cuenta UniTrack (Firebase): módulos propios, para que la app abra igual sin internet.
+  './js/unitrack/cloud.js', './js/unitrack/config.js', './js/unitrack/sdk.js', './js/unitrack/session.js', './js/unitrack/auth-service.js',
+  './js/unitrack/auth-errors.js', './js/unitrack/validators.js', './js/unitrack/account-ui.js', './js/unitrack/firestore-service.js',
+  './js/unitrack/data-model.js', './js/unitrack/sync-core.js', './js/unitrack/sync-service.js'];
+// Servicios de Google/Firebase (inicio de sesión y Firestore): NUNCA se interceptan ni se guardan (llevan sesiones y datos de la persona).
+const SIN_INTERCEPTAR = new Set(['firestore.googleapis.com', 'identitytoolkit.googleapis.com', 'securetoken.googleapis.com', 'www.googleapis.com', 'apis.google.com', 'firebaseinstallations.googleapis.com', 'unitrack-8e9ff.firebaseapp.com']);
 
 self.addEventListener('install', e => {
   e.waitUntil(
@@ -27,6 +33,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const mismo = url.origin === self.location.origin;
+  if (SIN_INTERCEPTAR.has(url.hostname)) return; // el navegador lo resuelve directamente
   // Datos del calendario institucional (JSON): siempre de la red; la app guarda su propia copia aparte. Nunca se cachean aquí.
   if ((req.headers.get('accept') || '') === 'application/json') return;
   // Páginas: primero la red (para ver actualizaciones), y si no hay internet, la copia guardada.
