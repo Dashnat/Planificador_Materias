@@ -116,18 +116,18 @@ Qué dicen:
 | `node/test_contrato.mjs` | lo que UniTrack realmente escribe (perfil, sobres, borrados lógicos, dos dispositivos) pasa por las reglas reales sin ningún rechazo; registros imposibles de guardar se aíslan; límite de tamaño; carrera al crear el perfil | sí |
 | `tests/firebase/test_app_cuenta.py` | la app real por HTTP local con el SDK simulado (que ahora aplica las reglas reales): pantallas, registro/entrada/salida, persistencia al recargar, validaciones, modo sin servicio, protección sin sesión, aislamiento entre cuentas, sincronizar entre dos dispositivos, exportar sin datos de cuenta, claves de `localStorage`, sin errores de JS | sí (necesita Playwright) |
 | `tests/firebase/test_reglas_estaticas.py` | texto de `firestore.rules`, compatibilidad con Spark (solo `firebase-app`, `firebase-auth` y `firebase-firestore`; sin Functions, Storage ni despliegue), coherencia de versiones del emulador | sí |
-| `tests/firebase/rules/firestore.rules.test.mjs` | los mismos casos (`casos.mjs`) en el **emulador oficial** | **no** (necesita Java 11+; ver su README) |
+| `tests/firebase/rules/firestore.rules.test.mjs` y `contrato.emulador.test.mjs` | los mismos casos (`casos.mjs`) y los módulos reales de UniTrack con el SDK real en el **emulador oficial** de Firestore | **no** (opt-in: necesita Java 11+ y `npm install`; ver su README). Última corrida: **409 de 409 correctas** con Java 21 |
 
-**Qué significa «intérprete» y qué no:** el intérprete lo escribimos nosotros para poder ejecutar de verdad el texto de `firestore.rules` aunque el equipo solo tenga Java 8. Cubre el subconjunto del lenguaje que usan las reglas (`match` anidados y comodines, funciones, `keys().hasOnly/hasAll`, `in`, `is`, `size`, `lower`, `matches`, `request.time`, `request.auth.token`, errores que deniegan). **No es el motor de Google**: no sustituye al emulador ni al Simulador de reglas de Firebase Console. Las reglas **no se han ejecutado en el emulador oficial** y nada se ha probado contra Firebase real.
+**Qué significa «intérprete» y qué no:** el intérprete lo escribimos nosotros para poder ejecutar de verdad el texto de `firestore.rules` aunque el equipo solo tenga Java 8. Cubre el subconjunto del lenguaje que usan las reglas (`match` anidados y comodines, funciones, `keys().hasOnly/hasAll`, `in`, `is`, `size`, `lower`, `matches`, `request.time`, `request.auth.token`, errores que deniegan). **No es el motor de Google** y no sustituye al Simulador de reglas de Firebase Console; en la corrida del emulador oficial coincidió con él en todos los casos. Las reglas **sí se ejecutaron en el emulador oficial** (local, proyecto `demo-unitrack`), pero nada se ha probado contra Firebase real.
 
 ## 9. Lo que NO se ha podido probar
 
-Todo lo que requiere el servicio real: crear una cuenta real, que llegue el correo de recuperación, el dominio autorizado, las reglas publicadas respondiendo de verdad, la latencia/cuotas de Firestore y la restricción de la clave. También las reglas en el emulador oficial (el equipo de desarrollo solo tiene Java 8; ver `tests/firebase/rules/README.md` para instalar un JDK 21 y correrlas). Hasta hacer esas pruebas manuales (§6) no se debe afirmar que la integración funciona en producción.
+Todo lo que requiere el servicio real: crear una cuenta real, que llegue el correo de recuperación, el dominio autorizado, las reglas publicadas respondiendo de verdad, la latencia/cuotas de Firestore y la restricción de la clave. El emulador local no equivale al servicio real (cuotas, latencia, Authentication y claims reales). Hasta hacer esas pruebas manuales (§6) no se debe afirmar que la integración funciona en producción.
 
 ## 10. Siguientes pasos sugeridos
 
 1. Publicar reglas, autorizar el dominio y probar el flujo con una cuenta real.
-2. Ejecutar las pruebas del emulador (Java 11+).
+2. ~~Ejecutar las pruebas del emulador~~ (hecho, §12).
 3. Ofrecer la sincronización en pantalla (vista previa + elección de estrategia + informe de conflictos), activando `FLAGS.sincronizacionAutomatica` solo cuando lo anterior esté probado.
 4. Publicar datos institucionales (`institutionalCalendar`, pensums) desde fuera de la app.
 
@@ -145,6 +145,16 @@ Resultado de comparar `firestore.rules` con lo que generan `data-model.js`, `fir
 **Comprobado sin hallar rechazos:** perfil (crear con/sin `career`/`studentId`/`preferences`/`onboarding`, correo con mayúsculas, actualizar), las 8 colecciones (crear, reescribir, actualizar, borrado lógico, borrar), ids reales de la app (UUID, `acad-`, `hist-`), instituciones solo lectura, colecciones desconocidas denegadas. Ninguna operación legítima del cliente es rechazada por las reglas actuales (según el intérprete).
 
 **Pendiente**
-- Ejecutar `tests/firebase/rules/` en el emulador oficial (requiere JDK 11+; recomendado 21).
+- ~~Ejecutar `tests/firebase/rules/` en el emulador oficial~~ (hecho, §12).
 - Probar en el Simulador de reglas de Firebase Console y con una cuenta real antes de publicar. Publicar las reglas es una decisión manual posterior.
 - Sin control de concurrencia optimista ni límite de cantidad de documentos (ver §5).
+
+## 12. Pruebas con el emulador oficial (Java 21)
+
+Entorno: Temurin 21.0.13, Node 22.23.5, `firebase-tools` 15.40.0 (emulador de Firestore v1.22.0), `@firebase/rules-unit-testing` 6.0.0, SDK `firebase` 13.5.1. Contra el emulador local `demo-unitrack`; no se publicó nada ni se usó Firebase real.
+
+- **409 pruebas, 409 correctas, 0 fallidas** (`npm test` en `tests/firebase/rules/`): permisos de lectura, escritura, actualización y borrado; aislamiento entre dos usuarios; datos institucionales de solo lectura; colecciones desconocidas bloqueadas; y el contrato de los módulos reales de UniTrack con el SDK real.
+- **Las reglas no necesitaron cambios**: el emulador oficial coincidió con el intérprete propio en todos los casos.
+- **Sensibilidad:** con cinco reglas debilitadas a propósito el emulador hizo fallar 17, 5, 268, 8 y 112 pruebas (con las reglas reales, 0).
+- **Problemas del montaje de pruebas corregidos:** `firebase-tools` rechaza reglas fuera de la carpeta del proyecto (ahora `npm test` copia `firestore.rules` antes de correr); y dos archivos de prueba en paralelo compartían proyecto y se borraban los datos entre sí (proyectos distintos y `--test-concurrency=1`).
+- **Límites:** no se probó Authentication real, ni cuotas, ni latencia; Firebase Console (Simulador de reglas) sigue siendo la comprobación previa a publicar.

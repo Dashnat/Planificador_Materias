@@ -1,7 +1,7 @@
-// Pruebas de firestore.rules con el EMULADOR OFICIAL de Firestore.
-// ⚠ NO EJECUTADAS todavía: el emulador necesita Java 11 o superior y el equipo donde se escribieron solo tiene Java 8 (ver README.md).
-//   Mientras tanto, la MISMA lista de casos (casos.mjs) sí se ejecuta en la suite normal con un intérprete propio del lenguaje de reglas
-//   (tests/firebase/node/test_reglas_ejecutadas.mjs). El intérprete NO sustituye al emulador: si ambos discrepan, manda el emulador.
+// Pruebas de firestore.rules con el EMULADOR OFICIAL de Firestore (firebase-tools 15.40 + @firebase/rules-unit-testing 6.0 + SDK 13.5.1).
+// Ejecutadas con Java 21 (Temurin): 409 pruebas OK entre este archivo y contrato.emulador.test.mjs (ver README.md y docs/FIREBASE-UNITRACK.md §8).
+// La MISMA lista de casos (casos.mjs) también corre en la suite normal con un intérprete propio (tests/firebase/node/test_reglas_ejecutadas.mjs);
+// si ambos discrepan, manda el emulador. Se ejecutan contra el emulador local (proyecto demo-unitrack): nunca contra Firebase real.
 import test, { before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
@@ -11,7 +11,7 @@ import { CASOS, ACTORES } from './casos.mjs';
 setLogLevel('error');
 let env;
 before(async () => {
-  env = await initializeTestEnvironment({ projectId: 'demo-unitrack', firestore: { rules: readFileSync(new URL('../../../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8080 } });
+  env = await initializeTestEnvironment({ projectId: 'demo-unitrack', firestore: { rules: readFileSync(process.env.UNITRACK_REGLAS_ALTERNATIVAS || new URL('../../../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8080 } });
 });
 after(async () => { if (env) await env.cleanup(); });
 beforeEach(async () => { await env.clearFirestore(); });

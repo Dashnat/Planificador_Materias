@@ -7,3 +7,5 @@ __pycache__/
 # Pruebas opcionales de reglas de Firestore (npm solo dentro de esa carpeta)
 tests/firebase/rules/node_modules/
 tests/firebase/rules/package-lock.json
+tests/firebase/rules/firestore.rules.copia
+tests/firebase/rules/firestore-debug.log

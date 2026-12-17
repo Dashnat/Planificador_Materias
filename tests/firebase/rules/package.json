@@ -5,7 +5,8 @@
   "description": "Pruebas de firestore.rules con el emulador de Firebase. NO forman parte de la aplicación (que no usa npm) ni de la suite por defecto; ver README.md.",
   "type": "module",
   "scripts": {
-    "test": "firebase emulators:exec --only firestore --project demo-unitrack \"node --test firestore.rules.test.mjs\""
+    "pretest": "node copiar-reglas.mjs",
+    "test": "firebase emulators:exec --only firestore --project demo-unitrack \"node --test --test-concurrency=1 firestore.rules.test.mjs contrato.emulador.test.mjs\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",

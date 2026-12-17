@@ -1,5 +1,5 @@
 """firestore.rules: comprobaciones ESTÁTICAS de la política (leen el texto del archivo). No ejecutan las reglas: eso lo hace el emulador de Firebase
-(ver tests/firebase/rules/README.md), que necesita Java 11 o superior y que no se pudo ejecutar en este entorno.
+(ver tests/firebase/rules/README.md), que necesita Java 11 o superior y no forma parte de la suite por defecto.
 
 Lo que sí garantizan: nunca «allow … if true», nada de escritura abierta, cada acceso a datos de personas exige ser su dueño, los datos institucionales son de
 solo lectura, existe la regla final que niega todo, y ni el perfil ni los registros admiten campos de rol o administrador."""
@@ -124,7 +124,11 @@ class ReglasEstaticas(unittest.TestCase):
         with open(os.path.join(ROOT, 'tests', 'firebase', 'rules', 'firestore.rules.test.mjs'), encoding='utf-8') as f:
             emu = f.read()
         self.assertIn("from './casos.mjs'", emu)
-        self.assertIn('NO EJECUTADAS', emu)
+        self.assertIn('EMULADOR OFICIAL', emu)
+        self.assertIn('demo-unitrack', emu)   # solo el emulador local, nunca el proyecto real
+        self.assertNotIn('unitrack-8e9ff', emu)
+        with open(os.path.join(ROOT, 'tests', 'firebase', 'rules', 'contrato.emulador.test.mjs'), encoding='utf-8') as f:
+            self.assertNotIn('unitrack-8e9ff', f.read())
 
 
     def test_compatible_con_spark_sin_functions_storage_ni_servicios_de_pago(self):
