@@ -41,7 +41,7 @@ import time
 import uuid
 
 from . import snapshot as snap
-from .gate import atomic_write, dump, evaluate, validate_contract
+from .gate import _gen_ok, atomic_write, dump, evaluate, validate_contract
 
 POINTER, LATEST, GENERATIONS = 'current.json', 'latest.json', 'generations'
 FILES = ('calendar.json', 'evidence.json', 'manifest.json')
@@ -49,6 +49,7 @@ S_CONTRACT, S_MANIFEST, S_POINTER, S_EVIDENCE = 'unphu-calendar/1', 'unphu-calen
 SCOPE = 'santo-domingo'
 _GEN_ID = re.compile(r'^\d{8}T\d{6}Z-[0-9a-f]{8}$')
 _UNSET = object()
+_SHA = re.compile(r'^[0-9a-f]{64}$')
 CHECKS = ['archivos completos', 'huellas SHA-256 del manifiesto', 'contrato unphu-calendar/1 válido', 'evidencia coherente con el calendario',
           'manifiesto coherente con calendario y evidencia', 'solo Santo Domingo y solo la página oficial', 'sin incidencias que bloqueen']
 
@@ -191,9 +192,49 @@ def read_pointer(root):
             ptr = json.load(f)
     except (OSError, ValueError) as e:
         raise PublicationError('El puntero %s no se puede leer: %s' % (POINTER, e))
-    if not isinstance(ptr, dict) or ptr.get('schema') != S_POINTER or not _GEN_ID.match(str(ptr.get('generation', ''))):
-        raise PublicationError('El puntero %s tiene un formato desconocido.' % POINTER)
+    problems = _pointer_shape(ptr)
+    if problems:
+        raise PublicationError('El puntero %s está incompleto o tiene un formato desconocido: %s' % (POINTER, '; '.join(problems[:4])))
     return ptr
+
+
+def _pointer_shape(ptr):
+    """Problemas de FORMA del puntero (campos, tipos, formatos). No mira las generaciones: eso lo hace _pointer_problems."""
+    if not isinstance(ptr, dict) or ptr.get('schema') != S_POINTER:
+        return ['esquema distinto de %s' % S_POINTER]
+    p = []
+    if not _GEN_ID.match(str(ptr.get('generation', ''))):
+        p.append('generation no válida')
+    if ptr.get('previous') is not None and not _GEN_ID.match(str(ptr.get('previous'))):
+        p.append('previous no válida')
+    if not _gen_ok(ptr.get('publishedAt')):
+        p.append('publishedAt no válida')
+    c = ptr.get('contract')
+    if not isinstance(c, dict) or c.get('schema') != S_CONTRACT or not isinstance(c.get('version'), str) or not _gen_ok(c.get('generatedAt')):
+        p.append('contract incompleto')
+    for k in ('manifest', 'calendar', 'evidence'):
+        e = ptr.get(k)
+        if not isinstance(e, dict) or not isinstance(e.get('path'), str) or not _SHA.match(str(e.get('sha256', ''))):
+            p.append('%s incompleto' % k)
+        elif k != 'manifest' and (not isinstance(e.get('bytes'), int) or isinstance(e.get('bytes'), bool)):
+            p.append('%s sin tamaño' % k)
+    return p
+
+
+def _pointer_problems(ptr, data):
+    """El puntero frente a la generación que señala (ya verificada por check_generation): huellas, rutas, contrato y cadena."""
+    gid, p = ptr['generation'], []
+    for clave, f in (('manifest', 'manifest.json'), ('calendar', 'calendar.json'), ('evidence', 'evidence.json')):
+        ent = ptr[clave]
+        if ent['sha256'] != sha256(data['raw'][f]) or ent['path'] != '%s/%s/%s' % (GENERATIONS, gid, f):
+            p.append('el puntero no coincide con %s de la generación vigente' % f)
+        elif clave != 'manifest' and ent['bytes'] != len(data['raw'][f]):
+            p.append('el puntero declara otro tamaño para %s' % f)
+    if ptr['contract'] != data['manifest']['contract']:
+        p.append('el puntero declara otra versión del contrato u otra fecha que el manifiesto')
+    if ptr['previous'] != data['manifest'].get('previous'):
+        p.append('la generación anterior del puntero no es la del manifiesto')
+    return p
 
 
 def _pointer_for(gid, data, previous, now_iso):
@@ -218,12 +259,7 @@ def check_pointer(root, deep=False):
     p, data = check_generation(gen_path(root, gid), gid)
     if p:
         return ['generación vigente %s: %s' % (gid, x) for x in p]
-    for clave, f in (('manifest', 'manifest.json'), ('calendar', 'calendar.json'), ('evidence', 'evidence.json')):
-        ent = ptr.get(clave) if isinstance(ptr.get(clave), dict) else {}
-        if ent.get('sha256') != sha256(data['raw'][f]) or ent.get('path') != '%s/%s/%s' % (GENERATIONS, gid, f):
-            p.append('el puntero no coincide con %s de la generación vigente' % f)
-    if ptr.get('contract') != data['manifest']['contract']:
-        p.append('el puntero declara otra versión del contrato u otra fecha que el manifiesto')
+    p += _pointer_problems(ptr, data)
     try:
         with open(os.path.join(root, LATEST), 'rb') as f:
             if f.read() != data['raw']['calendar.json']:
@@ -240,6 +276,16 @@ def check_pointer(root, deep=False):
     return p
 
 
+def _vigente_verificada(root, ptr):
+    """La generación que el puntero declara vigente, verificada entera Y frente al puntero. Lanza PublicationError si algo no cuadra."""
+    p, data = check_generation(gen_path(root, ptr['generation']), ptr['generation'])
+    if not p:
+        p = _pointer_problems(ptr, data)
+    if p:
+        raise PublicationError('La generación vigente %s no supera la verificación: %s' % (ptr['generation'], '; '.join(p[:4])))
+    return data
+
+
 def current_state(root):
     """-> (id, contrato, evidencia) de la generación vigente, verificada; (None, None, None) si no hay publicación.
 
@@ -248,9 +294,7 @@ def current_state(root):
     ptr = read_pointer(root)
     if ptr is None:
         return None, None, None
-    p, data = check_generation(gen_path(root, ptr['generation']), ptr['generation'])
-    if p:
-        raise PublicationError('La generación vigente %s no supera la verificación: %s' % (ptr['generation'], '; '.join(p[:4])))
+    data = _vigente_verificada(root, ptr)
     return ptr['generation'], data['contract'], data['evidence']
 
 
@@ -260,9 +304,7 @@ def reconcile(root):
     ptr = read_pointer(root)
     if ptr is None:
         return False
-    p, data = check_generation(gen_path(root, ptr['generation']), ptr['generation'])
-    if p:
-        raise PublicationError('La generación vigente %s no supera la verificación: %s' % (ptr['generation'], '; '.join(p[:4])))
+    data = _vigente_verificada(root, ptr)
     try:
         with open(os.path.join(root, LATEST), 'rb') as f:
             if f.read() == data['raw']['calendar.json']:
@@ -367,7 +409,7 @@ def _manifest(gid, contract, raw, evidence, previous, env, restored_from):
                            'pomaExcluded': [i.get('message') for i in inc if i.get('severity') == 'excluye_poma']}}
 
 
-_GITIGNORE = '# Trabajo interno de la publicación: no se versiona.\n.lock/\n.lock.stale-*/\n.staging/\n'
+_GITIGNORE = '# Trabajo interno de la publicación: no se versiona.\n.lock/\n.lock.stale-*/\n.staging/\n.tmp-*\n'
 # Los archivos publicados se comparan por huella (SHA-256): ninguna conversión de saltos de línea puede tocarlos al clonar (Windows, autocrlf).
 _GITATTRIBUTES = '* -text\n'
 _LEEME = ('Publicación automática del calendario institucional de UniTrack (solo lectura, generada por tools/calendar).\n\n'
@@ -380,19 +422,23 @@ _LEEME = ('Publicación automática del calendario institucional de UniTrack (so
 def _scaffold(root):
     for name, text in (('.gitignore', _GITIGNORE), ('.gitattributes', _GITATTRIBUTES), ('.nojekyll', ''), ('LEEME.txt', _LEEME)):
         p = os.path.join(root, name)
-        if not os.path.exists(p):
+        # .gitignore y .gitattributes protegen las huellas y el trabajo interno: se mantienen exactos aunque alguien los haya cambiado
+        if not os.path.exists(p) or (name in ('.gitignore', '.gitattributes') and _read(p) != text.encode('utf-8')):
             atomic_write(p, text)
 
 
 def _clean_staging(root, older_than=3600):
+    """Borra el trabajo interno abandonado por una ejecución que murió: .staging/*, bloqueos huérfanos retirados y temporales sueltos."""
     d = os.path.join(root, '.staging')
-    if not os.path.isdir(d):
-        return
-    for n in os.listdir(d):
-        p = os.path.join(d, n)
+    candidatos = [os.path.join(d, n) for n in os.listdir(d)] if os.path.isdir(d) else []
+    candidatos += [os.path.join(root, n) for n in os.listdir(root) if n.startswith('.lock.stale-') or n.startswith('.tmp-')]
+    for p in candidatos:
         try:
             if time.time() - os.path.getmtime(p) > older_than:
-                shutil.rmtree(p, ignore_errors=True)
+                if os.path.isdir(p):
+                    shutil.rmtree(p, ignore_errors=True)
+                else:
+                    os.remove(p)
         except OSError:
             pass
 

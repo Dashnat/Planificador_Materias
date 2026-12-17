@@ -717,6 +717,153 @@ class Restauracion(Base):
             pub.restore(self.root, g1, NOW_REAL + 2 * DIA)
 
 
+class PunteroManipulado(Base):
+    """current.json es la única fuente de verdad de lo vigente: si está incompleto o no cuadra con la generación, NO se publica encima."""
+
+    def setUp(self):
+        super().setUp()
+        self.g1 = self.publicar()['generation']
+        self.g2 = self.publicar(con_cambio(self.base, NOW_REAL + DIA, mover_inicio))['generation']
+        self.ptr_path = os.path.join(self.root, 'current.json')
+        self.original = json.loads(leer(self.ptr_path))
+
+    def poner(self, ptr):
+        with open(self.ptr_path, 'wb') as f:
+            f.write(pub._bytes(ptr) if not isinstance(ptr, bytes) else ptr)
+
+    def cambiar(self, f):
+        p = json.loads(json.dumps(self.original))
+        f(p)
+        self.poner(p)
+
+    CAMBIOS_DE_FORMA = {
+        'sin generation': lambda p: p.pop('generation'),
+        'generation con formato raro': lambda p: p.update(generation='../../etc/passwd'),
+        'sin publishedAt': lambda p: p.pop('publishedAt'),
+        'publishedAt inválida': lambda p: p.update(publishedAt='ayer'),
+        'sin contract': lambda p: p.pop('contract'),
+        'contract sin versión': lambda p: p['contract'].pop('version'),
+        'contract de otro esquema': lambda p: p['contract'].update(schema='unphu-calendar/2'),
+        'sin calendar': lambda p: p.pop('calendar'),
+        'calendar sin huella': lambda p: p['calendar'].pop('sha256'),
+        'huella que no es SHA-256': lambda p: p['calendar'].update(sha256='abc'),
+        'calendar sin tamaño': lambda p: p['calendar'].pop('bytes'),
+        'sin manifest': lambda p: p.pop('manifest'),
+        'evidence sin ruta': lambda p: p['evidence'].pop('path'),
+        'previous inválida': lambda p: p.update(previous='cualquier-cosa'),
+        'esquema distinto': lambda p: p.update(schema='otro/1'),
+    }
+
+    CAMBIOS_DE_CONTENIDO = {
+        'huella del calendario cambiada': lambda p: p['calendar'].update(sha256='0' * 64),
+        'huella del manifiesto cambiada': lambda p: p['manifest'].update(sha256='1' * 64),
+        'huella de la evidencia cambiada': lambda p: p['evidence'].update(sha256='2' * 64),
+        'tamaño cambiado': lambda p: p['calendar'].update(bytes=p['calendar']['bytes'] + 1),
+        'ruta de otra generación': lambda p: p['calendar'].update(path=p['calendar']['path'].replace(p['generation'], '20200101T000000Z-deadbeef')),
+        'versión del contrato cambiada': lambda p: p['contract'].update(version='9999.1'),
+        'previous que no es la del manifiesto': lambda p: p.update(previous=None),
+        'señala una generación que no existe': lambda p: p.update(generation='20300101T000000Z-deadbeef'),
+    }
+
+    def test_un_puntero_incompleto_o_mal_formado_se_rechaza_y_no_se_publica_encima(self):
+        antes = self.estado()
+        for nombre, f in self.CAMBIOS_DE_FORMA.items():
+            with self.subTest(caso=nombre):
+                self.cambiar(f)
+                with self.assertRaises(pub.PublicationError):
+                    pub.read_pointer(self.root)
+                self.assertTrue(pub.check_pointer(self.root, deep=True))
+                with self.assertRaises(pub.PublicationError):
+                    pub.current_state(self.root)
+                with self.assertRaises(pub.PublicationError):
+                    self.publicar(con_cambio(self.base, NOW_REAL + 2 * DIA, quitar_uno))
+                self.assertEqual(self.gens(), sorted([self.g1, self.g2]), 'no se creó ninguna generación')
+        self.poner(pub._bytes(self.original))
+        self.assertEqual(self.estado(), antes, 'restaurado el puntero, todo vuelve a estar como estaba')
+
+    def test_un_puntero_que_no_cuadra_con_la_generacion_se_rechaza(self):
+        for nombre, f in self.CAMBIOS_DE_CONTENIDO.items():
+            with self.subTest(caso=nombre):
+                self.cambiar(f)
+                self.assertTrue(pub.check_pointer(self.root), 'check_pointer lo detecta')
+                with self.assertRaises(pub.PublicationError):
+                    pub.current_state(self.root)  # antes de este cambio solo se miraba la generación, no su correspondencia con el puntero
+                with self.assertRaises(pub.PublicationError):
+                    pub.reconcile(self.root)
+                with self.assertRaises(pub.PublicationError):
+                    self.publicar(con_cambio(self.base, NOW_REAL + 2 * DIA, quitar_uno))
+                self.assertEqual(self.gens(), sorted([self.g1, self.g2]))
+
+    def test_un_puntero_ilegible_o_que_no_es_un_objeto(self):
+        for contenido in (b'', b'basura', b'[]', b'null', b'"texto"', b'{"schema": "unphu-calendar-pointer/1"}'):
+            with self.subTest(contenido=contenido):
+                self.poner(contenido)
+                with self.assertRaises(pub.PublicationError):
+                    pub.read_pointer(self.root)
+
+    def test_las_ordenes_de_estado_y_verificacion_no_se_caen_con_un_puntero_malo(self):
+        self.cambiar(self.CAMBIOS_DE_FORMA['sin publishedAt'])
+        for args in (['status', self.root], ['verify', self.root], ['verify', self.root, '--deep', '--repair'], ['restore', self.root, self.g1]):
+            with self.subTest(args=args):
+                out, err = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    code = pub.main(args)
+                self.assertIn(code, (3, 4), 'un código de error, nunca una excepción sin controlar')
+                self.assertIn('puntero', err.getvalue().lower())
+
+    def test_un_puntero_a_una_generacion_corrupta_no_deja_publicar(self):
+        p = os.path.join(self.root, 'generations', self.g2, 'calendar.json')
+        os.chmod(p, stat.S_IWRITE)
+        with open(p, 'ab') as f:
+            f.write(b' ')
+        with self.assertRaises(pub.PublicationError):
+            self.publicar(con_cambio(self.base, NOW_REAL + 2 * DIA, quitar_uno))
+        self.assertEqual(self.gens(), sorted([self.g1, self.g2]))
+
+    def test_un_retroceso_manual_del_puntero_a_una_generacion_vieja_y_valida_es_coherente_y_se_recupera_latest(self):
+        # volver a g1 a mano (con sus huellas y su cadena) es un puntero válido: latest.json se rehace desde él y la verificación pasa
+        g1_manifest = json.loads(leer(os.path.join(self.root, 'generations', self.g1, 'manifest.json')))
+        ptr = pub._pointer_for(self.g1, pub.check_generation(os.path.join(self.root, 'generations', self.g1), self.g1)[1], g1_manifest['previous'], self.original['publishedAt'])
+        self.poner(ptr)
+        self.assertTrue(pub.check_pointer(self.root), 'latest.json aún es el de g2')
+        self.assertTrue(pub.reconcile(self.root))
+        self.assertEqual(pub.check_pointer(self.root, deep=True), [])
+        self.assertEqual(leer(os.path.join(self.root, 'latest.json')), leer(os.path.join(self.root, 'generations', self.g1, 'calendar.json')))
+
+
+class LimpiezaYAndamiaje(Base):
+    def test_lo_abandonado_por_una_ejecucion_que_murio_se_limpia_y_lo_reciente_no(self):
+        self.publicar()
+        viejo = os.path.getmtime(self.root) - 7200
+        sueltos = {'.tmp-viejo.json': 'f', '.lock.stale-aaaa1111': 'd', os.path.join('.staging', 'abandonada'): 'd'}
+        recientes = {'.tmp-reciente.json': 'f', '.lock.stale-bbbb2222': 'd', os.path.join('.staging', 'en-curso'): 'd'}
+        for rel, tipo in list(sueltos.items()) + list(recientes.items()):
+            p = os.path.join(self.root, rel)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            if tipo == 'd':
+                os.makedirs(p)
+            else:
+                open(p, 'w').close()
+        for rel in sueltos:
+            os.utime(os.path.join(self.root, rel), (viejo, viejo))
+        self.publicar(con_cambio(self.base, NOW_REAL + DIA, mover_inicio))
+        for rel in sueltos:
+            self.assertFalse(os.path.exists(os.path.join(self.root, rel)), rel)
+        for rel in recientes:
+            self.assertTrue(os.path.exists(os.path.join(self.root, rel)), rel)
+
+    def test_gitignore_y_gitattributes_se_mantienen_exactos(self):
+        self.publicar()
+        for nombre in ('.gitignore', '.gitattributes'):
+            with open(os.path.join(self.root, nombre), 'w') as f:
+                f.write('# alguien lo cambió\n')
+        self.publicar(con_cambio(self.base, NOW_REAL + DIA, mover_inicio))
+        self.assertEqual(leer(os.path.join(self.root, '.gitattributes')), b'* -text\n')
+        gi = leer(os.path.join(self.root, '.gitignore')).decode()
+        for linea in ('.lock/', '.staging/', '.tmp-*'):
+            self.assertIn(linea, gi)
+
+
 class LineaDeComandosYRun(Base):
     def run_main(self, *args):
         out, err = io.StringIO(), io.StringIO()

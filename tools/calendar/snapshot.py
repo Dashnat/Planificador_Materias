@@ -15,6 +15,7 @@ import datetime
 import hashlib
 import json
 import os
+import sys
 from urllib.parse import urlsplit
 
 SOURCE_URL = 'https://unphu.edu.do/admisiones/calendario'
@@ -96,6 +97,14 @@ def _target_files(outdir):
     return [os.path.join(outdir, n) for n in names]
 
 
+def display_problem(platform, env, headless):
+    """En Linux un navegador con ventana necesita una pantalla (en GitHub Actions: xvfb-run). Sin ella, motivo; con ella (o en otros sistemas), None.
+    No se cambia a modo sin ventana: Cloudflare lo bloquea y no se intenta evadirlo."""
+    if headless or not str(platform).startswith('linux') or env.get('DISPLAY') or env.get('WAYLAND_DISPLAY'):
+        return None
+    return 'No hay pantalla (DISPLAY) para el navegador con ventana: en Linux ejecuta la captura con «xvfb-run -a». No se usa el modo sin ventana porque Cloudflare lo bloquea.'
+
+
 def capture(outdir, channel='msedge', timeout_ms=45000, headless=False):
     """Captura la vista de Santo Domingo con un navegador real y escribe la instantánea en outdir.
 
@@ -113,7 +122,13 @@ def capture(outdir, channel='msedge', timeout_ms=45000, headless=False):
     if existing:
         raise CaptureError('La carpeta %s ya contiene archivos de una captura (%s); no se sobrescriben. Usa una carpeta nueva.'
                            % (outdir, ', '.join(os.path.basename(p) for p in existing)))
-    from playwright.sync_api import sync_playwright  # import tardío: solo la captura lo necesita
+    motivo = display_problem(sys.platform, os.environ, headless)
+    if motivo:
+        raise CaptureError(motivo)
+    try:
+        from playwright.sync_api import sync_playwright  # import tardío: solo la captura lo necesita
+    except ImportError as e:
+        raise CaptureError('Playwright no está instalado (pip install -r tools/calendar/requirements.txt): %s' % e)
     meta = {
         'sourceUrl': SOURCE_URL,
         'scope': 'santo-domingo',
@@ -122,31 +137,37 @@ def capture(outdir, channel='msedge', timeout_ms=45000, headless=False):
         'browserChannel': channel,
         'views': {},
     }
-    with sync_playwright() as p:
-        browser = p.chromium.launch(channel=channel, headless=headless)
-        try:
-            meta['browserVersion'] = getattr(browser, 'version', None)
-            ctx = browser.new_context(locale='es-DO', viewport={'width': 1400, 'height': 1000})
-            page = ctx.new_page()
-            view = 'santo-domingo'
-            url = SOURCE_URL + VIEWS[view]
-            check_url(url, view, 'URL solicitada')
-            resp = page.goto(url, wait_until='domcontentloaded', timeout=timeout_ms)
-            _check_navigation(resp, page, view)  # antes de leer nada de la respuesta
-            status = resp.status if resp else None
-            if status != 200:
-                raise CaptureError('La página respondió HTTP %s para %s (¿desafío de Cloudflare?).' % (status, url))
-            raw = resp.text()
+    view = 'santo-domingo'
+    try:  # cualquier fallo del navegador (no se encuentra, sin pantalla, tiempo agotado, red) es un aborto limpio, no un error sin controlar
+        with sync_playwright() as p:
+            browser = p.chromium.launch(channel=channel, headless=headless)
             try:
-                page.wait_for_selector('main table', timeout=timeout_ms)
-            except Exception as e:  # noqa: BLE001
-                raise CaptureError('No aparecieron tablas en %s: %s' % (url, e))
-            page.wait_for_timeout(800)
-            check_url(page.url, view, 'página tras cargar')  # por si un script de la página redirigió
-            dom = page.eval_on_selector('main', 'e => e.outerHTML')
-            final_url = page.url
-        finally:
-            browser.close()
+                meta['browserVersion'] = getattr(browser, 'version', None)
+                ctx = browser.new_context(locale='es-DO', viewport={'width': 1400, 'height': 1000})
+                page = ctx.new_page()
+                url = SOURCE_URL + VIEWS[view]
+                check_url(url, view, 'URL solicitada')
+                resp = page.goto(url, wait_until='domcontentloaded', timeout=timeout_ms)
+                _check_navigation(resp, page, view)  # antes de leer nada de la respuesta
+                status = resp.status if resp else None
+                if status != 200:
+                    raise CaptureError('La página respondió HTTP %s para %s (¿desafío de Cloudflare?). No se intenta saltar.' % (status, url))
+                raw = resp.text()
+                try:
+                    page.wait_for_selector('main table', timeout=timeout_ms)
+                except Exception as e:  # noqa: BLE001
+                    raise CaptureError('No aparecieron tablas en %s (¿desafío de Cloudflare o cambio de la página?): %s' % (url, str(e).splitlines()[0][:200]))
+                page.wait_for_timeout(800)
+                check_url(page.url, view, 'página tras cargar')  # por si un script de la página redirigió
+                dom = page.eval_on_selector('main', 'e => e.outerHTML')
+                final_url = page.url
+            finally:
+                browser.close()
+    except CaptureError:
+        raise
+    except Exception as e:  # noqa: BLE001
+        lineas = str(e).strip().splitlines()
+        raise CaptureError('La captura con el navegador falló (%s): %s' % (type(e).__name__, lineas[0][:300] if lineas else 'sin detalle'))
 
     os.makedirs(outdir, exist_ok=True)
     meta['views'][view] = {

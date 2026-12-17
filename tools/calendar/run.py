@@ -62,8 +62,9 @@ def main(argv=None):
             sdir = a.snapshot
         snapshot = snap.load(sdir)
         cand = build(snapshot, prev_c, prev_e, read_json(a.decisions or os.path.join(out, 'decisions.json')), now)
-    except (snap.CaptureError, StructureError, pub.PublicationError, OSError, ValueError) as e:
-        return _abort(cdir, e, intacto)
+    except (snap.CaptureError, StructureError, pub.PublicationError, OSError, ValueError, KeyError, TypeError) as e:
+        # KeyError/TypeError: una instantánea o un archivo con otra forma de la esperada. Ante la duda se aborta sin publicar nada.
+        return _abort(cdir, '%s: %s' % (type(e).__name__, e) if isinstance(e, (KeyError, TypeError)) else e, intacto)
 
     if a.publish:
         cdir = save_candidate(cand, out, stamp)
