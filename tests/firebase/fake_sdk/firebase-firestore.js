@@ -114,6 +114,7 @@ export function writeBatch() {
   const ops = [];
   return {
     set(ref, datos) { ops.push({ ref, datos }); },
+    delete(ref) { ops.push({ ref, borrar: true }); },
     async commit() {
       if (S.opts.failBatchAfter >= 0 && S.batchesOk >= S.opts.failBatchAfter) throw error('unavailable');
       if (ops.length > 500) throw error('invalid-argument');
@@ -121,6 +122,11 @@ export function writeBatch() {
       const nuevo = { ...fs };
       for (const o of ops) {   // todas las escrituras del lote comparten request.time; si una se rechaza, no se escribe ninguna
         const antes = nuevo[o.ref.ruta];
+        if (o.borrar) {
+          decidir('delete', o.ref.ruta, { existente: antes === undefined ? null : antes, ahora: ms });
+          delete nuevo[o.ref.ruta];
+          continue;
+        }
         decidir(antes === undefined ? 'create' : 'update', o.ref.ruta, { existente: antes === undefined ? null : antes, nuevo: o.datos, ahora: ms });
         nuevo[o.ref.ruta] = aGuardable(o.datos, ms);
       }

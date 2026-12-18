@@ -65,6 +65,31 @@ export function validarRecuperacion({ correo } = {}) {
   return resultado(e, { correo: limpiarCorreo(correo) });
 }
 
+export function validarNombre({ nombre } = {}) {
+  const e = {};
+  const en = errorDeNombre(nombre); if (en) e.nombre = en;
+  return resultado(e, { nombre: limpiarNombre(nombre) });
+}
+
+/* Cambio de contraseña estando con sesión: se pide la actual (Firebase la vuelve a comprobar) y la nueva dos veces. */
+export function validarCambioClave({ actual, nueva, confirmar } = {}) {
+  const e = {};
+  if (!String(actual == null ? '' : actual)) e.actual = 'Escribe tu contraseña actual.';
+  const ek = errorDeClave(nueva);
+  if (ek) e.nueva = ek;
+  else if (String(nueva) === String(actual == null ? '' : actual)) e.nueva = 'La contraseña nueva debe ser distinta de la actual.';
+  if (!ek && String(nueva) !== String(confirmar == null ? '' : confirmar)) e.confirmar = 'Las contraseñas no coinciden.';
+  return resultado(e, { actual: String(actual == null ? '' : actual), nueva: String(nueva == null ? '' : nueva) });
+}
+
+/* Eliminar la cuenta: contraseña actual y confirmación explícita. */
+export function validarEliminacion({ clave, confirma } = {}) {
+  const e = {};
+  if (!String(clave == null ? '' : clave)) e.clave = 'Escribe tu contraseña para confirmar.';
+  if (confirma !== true) e.confirma = 'Marca la casilla para confirmar que entiendes que no se puede deshacer.';
+  return resultado(e, { clave: String(clave == null ? '' : clave) });
+}
+
 /* Fortaleza orientativa (0–4) para la barra del formulario; no sustituye la validación. */
 export function fortalezaDeClave(v) {
   const c = String(v == null ? '' : v);

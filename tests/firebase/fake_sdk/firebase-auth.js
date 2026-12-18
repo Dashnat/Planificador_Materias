@@ -6,7 +6,11 @@ const usuario = uid => {
   const u = cargar('users', {})[uid];
   return u ? { uid: u.uid, email: u.email, displayName: u.displayName || '', emailVerified: false } : null;
 };
-const avisar = () => S.listeners.slice().forEach(f => f(S.current ? usuario(S.current) : null));
+/* Igual que Firebase real: el aviso de «sesión nueva» lleva al usuario TAL COMO ESTABA al crearse (sin nombre todavía); el nombre llega después, con updateProfile. */
+const avisar = snap => {
+  if (snap && S.current !== snap.uid) return; // aviso retrasado de una sesión que ya no existe (p. ej. de una prueba anterior)
+  S.listeners.slice().forEach(f => f(snap !== undefined ? snap : (S.current ? usuario(S.current) : null)));
+};
 
 export function getAuth(app) {
   if (!S.auth) {
@@ -29,11 +33,13 @@ export async function createUserWithEmailAndPassword(auth, correo, clave) {
   us[uid] = { uid, email, displayName: '', h: huella(clave) };
   guardar('users', us); S.current = uid; guardar('session', uid);
   const r = { user: usuario(uid) };
-  setTimeout(avisar, 0);
+  const snap = usuario(uid);
+  setTimeout(() => avisar(snap), 0);
   return r;
 }
 
 export async function updateProfile(user, cambios) {
+  if (S.opts.updateProfileDemora) await new Promise(res => setTimeout(res, S.opts.updateProfileDemora));
   const us = cargar('users', {});
   if (us[user.uid]) { us[user.uid].displayName = cambios.displayName || ''; guardar('users', us); }
 }
@@ -47,6 +53,40 @@ export async function signInWithEmailAndPassword(auth, correo, clave) {
   S.current = u.uid; guardar('session', u.uid);
   setTimeout(avisar, 0);
   return { user: usuario(u.uid) };
+}
+
+export const EmailAuthProvider = { credential: (email, password) => ({ providerId: 'password', email: String(email).toLowerCase(), password }) };
+
+/* Reautenticación: comprueba la contraseña actual (como Firebase) y deja constancia de que el inicio de sesión es reciente. */
+export async function reauthenticateWithCredential(user, cred) {
+  if (S.opts.offline) throw error('auth/network-request-failed');
+  const u = cargar('users', {})[user && user.uid];
+  if (!u || S.current !== u.uid) throw error('auth/user-token-expired');
+  if (u.email !== cred.email || u.h !== huella(cred.password)) throw error('auth/invalid-credential');
+  S.reautenticadoEn = Date.now();
+}
+
+const exigirLoginReciente = () => {
+  if (S.opts.requiereLoginReciente && !(S.reautenticadoEn && Date.now() - S.reautenticadoEn < 300000)) throw error('auth/requires-recent-login');
+};
+
+export async function updatePassword(user, nueva) {
+  if (S.opts.offline) throw error('auth/network-request-failed');
+  exigirLoginReciente();
+  if (String(nueva).length < 6) throw error('auth/weak-password');
+  const us = cargar('users', {});
+  if (!us[user.uid]) throw error('auth/user-token-expired');
+  us[user.uid].h = huella(nueva); guardar('users', us);
+}
+
+export async function deleteUser(user) {
+  if (S.opts.offline) throw error('auth/network-request-failed');
+  exigirLoginReciente();
+  if (S.opts.deleteUserFalla) throw error('auth/internal-error');
+  const us = cargar('users', {});
+  delete us[user.uid]; guardar('users', us);
+  S.current = null; guardar('session', null);
+  setTimeout(() => avisar(), 0);
 }
 
 export async function signOut() {

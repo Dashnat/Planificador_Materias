@@ -69,9 +69,9 @@ nav a[aria-current=page]{background:var(--navselbg);color:var(--navselink)}
  <a href="#estudio" data-r="estudio" class="mo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6M12 2v3"/></svg>Estudio</a>
  <a href="#ayuda" data-r="ayuda" class="mo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9m14 12V9M9 21V9m6 12V9"/><path d="m2 9 10-6 10 6"/></svg>Recursos UNPHU</a>
  <a href="#configuracion" data-r="configuracion" class="mo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Configuración</a>
+ <a href="#cuenta" data-r="cuenta" class="mo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Mi cuenta</a>
  <button type="button" id="navMore" class="navmore" aria-expanded="false" aria-controls="moreSheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>Más</button>
  <div class="navfoot"><button type="button" class="tutbtn" data-tour="general">▶ Tutorial general</button></div>
- <div class="navfoot" id="navCuenta" style="margin-top:0" hidden><button type="button" class="tutbtn" data-cu-open>Cuenta UniTrack</button></div>
  <div class="navfoot" id="syncNote" style="margin-top:0">Guardado automático en este navegador.</div>
 </nav>
 
@@ -276,6 +276,7 @@ td .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-rig
 .bk li div:last-child{display:flex;gap:6px}
 </style>
  <section class="view" id="v-configuracion"></section>
+ <section class="view" id="v-cuenta"></section>
 </div>
 </div>
 
@@ -774,13 +775,22 @@ const okColor=c=>/^#[0-9a-f]{6}$/i.test(c||'');
    Estado, migración y guardado
    ========================================================= */
 let S=null;
-const blank=()=>({v:2,settings:{name:'',university:'',career:'',defaultPeriodId:'',weekStart:1,hour12:true,idx:null,idxCr:0},periods:[],subjects:[],activities:[],acad:[],pensum:null,pensumHist:[],trash:[],currentPeriodId:'',updatedAt:0,study:{log:[],goalH:0,f:25,s:5,l:15,cyc:4},comp:{subs:[],f:{avoid:[],from:0,to:0,keep:1,term:0,base:0,extra:5}}});
+const blank=()=>({v:2,settings:{name:'',university:'',career:'',lib:{c:'',p:''},defaultPeriodId:'',weekStart:1,hour12:true,idx:null,idxCr:0},periods:[],subjects:[],activities:[],acad:[],pensum:null,pensumHist:[],trash:[],currentPeriodId:'',updatedAt:0,study:{log:[],goalH:0,f:25,s:5,l:15,cyc:4},comp:{subs:[],f:{avoid:[],from:0,to:0,keep:1,term:0,base:0,extra:5}}});
 function normalize(d){
  const n=blank();
  n.settings={...n.settings,...(d.settings&&typeof d.settings==='object'?d.settings:{})};
  n.settings.weekStart=[0,1,6].includes(+n.settings.weekStart)?+n.settings.weekStart:1;
  n.settings.hour12=n.settings.hour12!==false;
  {const t=n.settings,h=t.honors;t.uni='unphu';t.university='UNPHU';{const l=t.lib;t.lib=l&&typeof l==='object'&&typeof l.c==='string'&&typeof l.p==='string'?{c:l.c,p:l.p}:{c:'',p:''}}
+  /* Perfil unificado: la carrera de la biblioteca (lib.c) es la ÚNICA fuente de verdad; settings.career es solo su nombre, derivado (se conserva
+     por compatibilidad). Migración sin pérdidas: si solo había un nombre de carrera que coincide con la biblioteca, se deduce su id; si el id ya
+     estaba, el nombre se alinea con él; si el nombre es un texto libre que no existe en la biblioteca, se deja tal cual (no se borra nada). */
+  try{const nm=String(t.career||'').trim();
+   if(t.lib.c){const c=LIB.career(t.lib.c);if(c)t.career=c.name}
+   else if(nm){const k=noAcc(nm.toLowerCase());let m=LIB.careers().find(c=>noAcc(c.name.toLowerCase())===k);
+    /* texto parcial (p. ej. «arquitectura»): solo si identifica UNA sola carrera; si es ambiguo no se adivina */
+    if(!m&&k.length>=6){const cs=LIB.careers().filter(c=>noAcc(c.name.toLowerCase()).includes(k));if(cs.length===1)m=cs[0]}
+    if(m){t.lib.c=m.id;t.career=m.name}}}catch(e){}
   t.honors=h&&typeof h==='object'&&[h.cum,h.magna,h.summa].every(x=>typeof x==='number'&&x>0&&x<=4)?{cum:h.cum,magna:h.magna,summa:h.summa}:{cum:3.5,magna:3.7,summa:3.9};
   t.ppy=[2,3,4].includes(+t.ppy)?+t.ppy:3;t.load=Math.max(0,Math.min(60,+t.load||0));t.totCr=Math.max(0,Math.min(600,+t.totCr||0));
   {const c=t.scale;const ok=c&&typeof c==='object'&&[c.A,c.B,c.C,c.D].every(x=>Number.isInteger(+x))&&100>=+c.A&&+c.A>+c.B&&+c.B>+c.C&&+c.C>+c.D&&+c.D>0;t.scale=ok?{A:+c.A,B:+c.B,C:+c.C,D:+c.D}:null;t.passMin=+t.passMin>0&&+t.passMin<=100?Math.round(+t.passMin):70;t.absPerCr=+t.absPerCr>0&&+t.absPerCr<=10?Math.round(+t.absPerCr*2)/2:3}
@@ -1118,7 +1128,7 @@ function slotFromClick(e,col){const r=col.getBoundingClientRect(),h=r.height/NS;
 /* =========================================================
    Navegación y renderizado
    ========================================================= */
-const ROUTES={inicio:'Inicio',calendario:'Mi calendario',horario:'Mi horario',periodos:'Períodos académicos',materias:'Materias',notas:'Calculadora de notas',asistencia:'Asistencia',ayuda:'Recursos UNPHU',pensum:'Mi pensum',actividades:'Mis tareas',estudio:'Estudio',configuracion:'Configuración'};
+const ROUTES={inicio:'Inicio',calendario:'Mi calendario',horario:'Mi horario',periodos:'Períodos académicos',materias:'Materias',notas:'Calculadora de notas',asistencia:'Asistencia',ayuda:'Recursos UNPHU',pensum:'Mi pensum',actividades:'Mis tareas',estudio:'Estudio',configuracion:'Configuración',cuenta:'Mi cuenta'};
 let route='inicio';
 function go(){const h=location.hash.slice(1);route=ROUTES[h]?h:'inicio';render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',go);
@@ -1126,7 +1136,7 @@ function render(){
  document.querySelectorAll('#nav a').forEach(a=>{if(a.dataset.r===route)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  $('vTitle').textContent=ROUTES[route];
  document.body.dataset.route=route;if(window.moreSync)moreSync();
- $('navSub').textContent=S.settings.career?[S.settings.career,S.settings.university].filter(Boolean).join(' · '):'Tu vida universitaria, bajo control.';
+ navSubUpdate();
  {const g=$('gsBtn');if(g)g.style.display='none'}
  renderPerSel();
  $('psWrap').style.display=['inicio','horario','materias','asistencia'].includes(route)&&S.periods.length?'':'none';
@@ -1153,7 +1163,7 @@ function render(){
  nav.addEventListener('click',e=>{if(e.target.closest('a'))openMore(false)});
  window.addEventListener('hashchange',()=>openMore(false));
  window.moreSync=function(){
-  const secondary=['periodos','materias','notas','asistencia','pensum','estudio','ayuda','configuracion'];
+  const secondary=['periodos','materias','notas','asistencia','pensum','estudio','ayuda','configuracion','cuenta'];
   sh.querySelectorAll('a').forEach(a=>{if(a.dataset.r===route)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(secondary.includes(route))btn.setAttribute('aria-current','true');else btn.removeAttribute('aria-current');
  };
@@ -1561,20 +1571,62 @@ function libApply(pid){
  const old=S.pensum,c=LIB.career(LIB.pensum(pid).careerId);
  const go=()=>{makeBackup('Antes de elegir un pensum de la biblioteca',true);snapshot();penArchive('Cambio de pensum');
   if(old){const codes=new Set(np.subjects.map(x=>x.code));['passed','plan','conv','fail'].forEach(k=>{np[k]=(old[k]||[]).filter(x=>codes.has(x))});np.off={};Object.keys(old.off||{}).forEach(k=>{if(codes.has(k))np.off[k]=old.off[k]})}
-  np.meta={src:'biblioteca',file:'',at:Date.now(),review:'pendiente',obs:''};S.pensum=np;S.settings.lib={c:c.id,p:pid};S.settings.career=c.name;commit();toast(`Pensum de ${c.name} cargado (${np.subjects.length} materias).`,true)};
- if(old&&old.subjects.length)msg('Cambiar tu pensum',`<p style="margin:0 0 8px">Ya tienes un pensum (<b>${esc(old.name)}</b>). Si sigues, lo reemplazo por <b>${esc(c.name)}</b> y conservo las materias que marcaste como aprobadas y que también existan en el nuevo.</p><p class="muted" style="margin:0">Se crea una copia de seguridad antes del cambio.</p>`,[{t:'Cancelar'},{t:'Cambiar pensum',pri:true,fn:go}]);
+  np.meta={src:'biblioteca',file:'',at:Date.now(),review:'pendiente',obs:''};S.pensum=np;S.settings.lib={c:c.id,p:pid};S.settings.career=c.name;commit();acadNube();toast(`Pensum de ${c.name} cargado (${np.subjects.length} materias).`,true)};
+ if(old&&old.subjects.length){
+  const codes=new Set(np.subjects.map(x=>x.code)),ks=['passed','plan','conv','fail'],tot=ks.reduce((t,k)=>t+(old[k]||[]).length,0),kept=ks.reduce((t,k)=>t+(old[k]||[]).filter(x=>codes.has(x)).length,0),lost=tot-kept;
+  msg('Cambiar tu pensum',`<p style="margin:0 0 8px">Ya tienes un pensum (<b>${esc(old.name)}</b>). Si sigues, lo reemplazo por <b>${esc(c.name)}</b>.</p><p style="margin:0 0 8px">${tot?`De tus ${pl(tot,'materia marcada','materias marcadas')} (aprobadas, en plan, convalidadas o reprobadas) se conservan <b>${kept}</b> porque también existen en el nuevo pensum${lost?`; las otras ${lost} no existen allí y no cuentan en el nuevo, pero quedan guardadas en el historial de pensums y las puedes restaurar`:''}.`:'No tenías materias marcadas, así que no cambia tu avance.'} Tus materias del horario, notas y asistencia no se tocan, pero tus créditos y tu porcentaje de avance se recalculan con el nuevo pensum.</p><p class="muted" style="margin:0">Se crea una copia de seguridad antes del cambio.</p>`,[{t:'Cancelar'},{t:'Cambiar pensum',pri:true,fn:go}])}
  else go();
 }
-function libPickHTML(){
- const cs=LIB.careers(),cur=S.settings.lib&&S.settings.lib.c||'',cp=LIB.pensums(cur||(cs[0]&&cs[0].id));
- const pid=S.settings.lib&&S.settings.lib.p||'';
- return `<div class="libpick"><label>Mi carrera (biblioteca UNPHU)<select id="lpC"><option value="">Elegir…</option>${cs.map(c=>`<option value="${c.id}"${c.id===cur?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
- <label>Versión del pensum<select id="lpP">${cp.map(p=>`<option value="${p.id}"${p.id===pid?' selected':''}>${esc(p.label)}</option>`).join('')}</select></label>
- <button type="button" class="btn pri" id="lpGo">Usar este pensum</button></div>
- <p class="hint" style="margin:6px 0 0">${LIB.pensums().every(p=>LIB_OK.has(p.status))?'':'Los pensums de la biblioteca fueron extraídos de PDF y están pendientes de revisión; no son documentos oficiales verificados. Compáralos con UNPHUSIST. '}Si tu carrera no aparece todavía, sube tu pensum en PDF desde la sección Pensum.</p>`;
-}
-document.addEventListener('change',e=>{if(e.target&&e.target.id==='lpC'){const p=$('lpP');if(p)p.innerHTML=LIB.pensums(e.target.value).map(x=>`<option value="${x.id}">${esc(x.label)}</option>`).join('')}});
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#lpGo,[data-lu]');if(!b)return;const id=b.dataset.lu||($('lpP')&&$('lpP').value);if(!id){toast('Elige primero tu carrera.');return}libApply(id)});
+/* ---------- Perfil unificado: nombre, foto, universidad, carrera y pensum ----------
+   Un solo perfil para todo (Mi cuenta). La carrera es SIEMPRE una carrera de la biblioteca institucional (S.settings.lib.c); el nombre de la
+   carrera (S.settings.career) se deriva de ese id y se conserva solo por compatibilidad. La universidad es siempre UNPHU. Estas claves de
+   localStorage son nuevas y de este dispositivo: la foto (no se sube a ninguna nube) y la elección «con cuenta / sin cuenta» (para no repetir la
+   bienvenida). No se cambia ninguna clave existente. */
+const FOTO_KEY='planificador-universitario:foto-v1',ACCESO_KEY='planificador-universitario:acceso-v1';
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
+const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
+const acceso={leer(){try{const o=JSON.parse(lsGet(ACCESO_KEY)||'null');return o&&(o.modo==='local'||o.modo==='cuenta')?o.modo:''}catch(e){return ''}},guardar(m){lsSet(ACCESO_KEY,JSON.stringify({modo:m,at:Date.now()}))}};
+const carreraActual=()=>LIB.career(S.settings.lib&&S.settings.lib.c)||null;
+/* Elige la carrera por su id de biblioteca (única fuente de verdad); el pensum se conserva solo si es de esa misma carrera. */
+function setCarrera(cid){const c=LIB.career(cid);if(!c)return false;const st=S.settings,p=LIB.pensum(st.lib&&st.lib.p);st.lib={c:c.id,p:p&&p.careerId===c.id?p.id:''};st.career=c.name;return true}
+function perfilLocal(){const st=S.settings,c=carreraActual();return {name:st.name||'',email:(st.account&&st.account.email)||'',universidad:'UNPHU',carreraId:c?c.id:'',carrera:c?c.name:(st.career||''),pensumId:(st.lib&&st.lib.p)||''}}
+function cuentaSesion(){try{return window.UniTrackCloud?window.UniTrackCloud.sesion.instantanea():null}catch(e){return null}}
+/* Copia carrera y pensum al perfil de la nube SOLO si hay sesión iniciada; un fallo (sin conexión, reglas) nunca interrumpe nada local. */
+function acadNube(){try{const C=window.UniTrackCloud,s=cuentaSesion(),p=perfilLocal();if(!C||!s||!s.usuario||s.estado!=='listo'||!p.carreraId)return;C.sesion.guardarAcademico({carrera:p.carrera,carreraId:p.carreraId,pensumId:p.pensumId}).catch(()=>{})}catch(e){}}
+function navSubUpdate(){const n=$('navSub');if(n)n.textContent=S.settings.career?[S.settings.career,S.settings.university].filter(Boolean).join(' · '):'Tu vida universitaria, bajo control.'}
+const iniciales=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return w.length?(w[0][0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase():''};
+function avatarHTML(){const f=lsGet(FOTO_KEY);if(f&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(f))return `<img class="av-img" src="${f}" alt="Tu foto de perfil">`;const i=iniciales(S.settings.name);return `<span class="av-ini" role="img" aria-label="${i?'Avatar con tus iniciales':'Avatar sin foto'}">${i?esc(i):ic('user')}</span>`}
+/* La foto se reduce a un cuadrado de 192 px (JPEG) y se guarda SOLO en este dispositivo: no se usa Firebase Storage ni ningún servicio de pago. */
+function fotoProcesar(file){return new Promise((res,rej)=>{
+ if(!file||!/^image\/(jpeg|png|webp|gif)$/.test(file.type))return rej(new Error('Elige una imagen JPG, PNG o WebP.'));
+ if(file.size>12*1024*1024)return rej(new Error('La imagen pesa demasiado (máximo 12 MB).'));
+ const url=URL.createObjectURL(file),im=new Image();
+ im.onload=()=>{try{const L=192,c=document.createElement('canvas');c.width=c.height=L;const x=c.getContext('2d'),s=Math.min(im.width,im.height),sx=(im.width-s)/2,sy=(im.height-s)/2;x.fillStyle='#fff';x.fillRect(0,0,L,L);x.drawImage(im,sx,sy,s,s,0,0,L,L);const d=c.toDataURL('image/jpeg',.85);URL.revokeObjectURL(url);res(d)}catch(e){URL.revokeObjectURL(url);rej(new Error('No se pudo procesar la imagen.'))}};
+ im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('No se pudo leer la imagen.'))};im.src=url})}
+/* Selector académico (Mi cuenta): buscador + carrera + versión del pensum. Es el ÚNICO selector de carrera de la app. */
+function acadCareerOpts(q,cur){const k=noAcc((q||'').toLowerCase());return `<option value="">Selecciona tu carrera</option>`+LIB.faculties().map(f=>{const cs=LIB.careers(f.id).filter(c=>c.id===cur||!k||noAcc(c.name.toLowerCase()).includes(k));return cs.length?`<optgroup label="${esc(f.name)}">${cs.map(c=>`<option value="${esc(c.id)}"${c.id===cur?' selected':''}>${esc(c.name)}</option>`).join('')}</optgroup>`:''}).join('')}
+function acadPensumOpts(cid,pid){const ps=cid?LIB.pensums(cid):[];if(!ps.length)return `<option value="">Elige primero una carrera</option>`;return (ps.some(p=>p.id===pid)?'':`<option value="">Elige la versión</option>`)+ps.map(p=>`<option value="${esc(p.id)}"${p.id===pid?' selected':''}>Pensum ${esc(p.label)}${LIB_OK.has(p.status)?'':' · pendiente de revisión'}</option>`).join('')}
+function acadInfoHTML(cid,pid){const p=LIB.pensum(pid);if(!p||p.careerId!==cid)return 'Elige la versión de tu pensum para ver sus detalles.';
+ const S0=LIB.subjects(pid),cr=S0.reduce((t,x)=>t+(x.cr||0),0),np=new Set(S0.map(x=>x.period)).size;
+ return `${S0.length} materias · ${np} períodos · ${cr} créditos. ${LIB_OK.has(p.status)?'':'Este pensum fue extraído de un PDF y está pendiente de revisión: todavía no está verificado. Compáralo con UNPHUSIST. '}`}
+function acadPickHTML(){const st=S.settings,cur=st.lib.c,pid=st.lib.p;
+ return `<div class="row"><label>Universidad<input type="text" value="UNPHU" readonly aria-readonly="true"></label><label>Buscar carrera<input type="search" id="acQ" autocomplete="off" placeholder="Escribe parte del nombre…" aria-controls="acC"></label></div>
+ <div class="row"><label>Carrera<select id="acC">${acadCareerOpts('',cur)}</select></label><label>Versión del pensum<select id="acP">${acadPensumOpts(cur,pid)}</select></label></div>
+ <p class="hint" id="acInfo" role="status" style="margin:0 0 10px">${acadInfoHTML(cur,pid)}</p>
+ <div class="bar" style="margin:0"><button type="button" class="btn pri" id="acGo">Aplicar cambios académicos</button></div>
+ <p class="hint" style="margin:8px 0 0">Si cambias de carrera o de versión de pensum, antes de aplicar te digo qué pasa con tus materias marcadas, y se guarda una copia de seguridad. Si tu carrera no aparece todavía, sube tu pensum en PDF desde la sección Pensum.</p>
+ <p class="hint" style="margin:6px 0 0">Los pensums pendientes de revisión (así marcados en la lista) fueron extraídos de PDF y no son documentos oficiales verificados. Confírmalos siempre en UNPHUSIST o con tu escuela.</p>`}
+function acadAplicar(){const cid=($('acC')||{}).value,pid=($('acP')||{}).value;
+ if(!cid){toast('Elige primero tu carrera.');return}
+ const p=LIB.pensum(pid);if(!p){toast('Elige la versión de tu pensum.');return}
+ if(p.careerId!==cid){toast('Esa versión no es de esa carrera.');return}
+ if(S.settings.lib.p===pid&&S.pensum){toast('Ya estás usando ese pensum.');return}
+ libApply(pid)}
+document.addEventListener('input',e=>{if(e.target.id==='acQ'){const cs=$('acC');if(!cs)return;const cur=cs.value;cs.innerHTML=acadCareerOpts(e.target.value,cur)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='acC'){const p=$('acP');if(p)p.innerHTML=acadPensumOpts(t.value,'');const i=$('acInfo');if(i)i.textContent=acadInfoHTML(t.value,'')}
+ else if(t.id==='acP'){const i=$('acInfo');if(i)i.textContent=acadInfoHTML(($('acC')||{}).value,t.value)}});
+document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#acGo');if(g){acadAplicar();return}const b=e.target.closest&&e.target.closest('[data-lu]');if(!b)return;if(!b.dataset.lu){toast('Elige primero tu carrera.');return}libApply(b.dataset.lu)});
 /* calendario de la biblioteca → mi calendario */
 function libCalImport(cid){
  const c=LIB.calendars().find(x=>x.id===cid);if(!c)return;
@@ -1786,11 +1838,12 @@ const viewInicio0=()=>{
  el.innerHTML=h;
 };
 let obU='';
-function careerOpts(cur){const n=LIB.careers().map(c=>c.name);if(cur&&!n.includes(cur))n.push(cur);return `<option value="">Selecciona tu carrera</option>`+n.map(x=>`<option${x===cur?' selected':''}>${esc(x)}</option>`).join('')}
+/* Opciones de carrera para la tarjeta de bienvenida de Inicio: el valor es el id de la biblioteca (misma fuente que Mi cuenta). */
+function careerOpts(){return acadCareerOpts('',S.settings.lib&&S.settings.lib.c)}
 function obCard(){
  const st=S.settings;if(st.ob)return '';
- return `<div class="card obc" id="obCard"><h2 style="margin:0 0 4px;font-size:18px">¡Bienvenido! Cuéntame de ti</h2><p class="hint" style="margin:0 0 10px">Este planificador está hecho para la UNPHU: ya cargué su escala de notas, honores y reglamento. Lo cambias cuando quieras en Configuración.</p>
- <div class="row" style="margin-top:10px"><label>Tu nombre (opcional)<input type="text" id="obName" maxlength="60" autocomplete="off" value="${esc(st.name||'')}"></label><label>Tu carrera (opcional)<select id="obCareer">${careerOpts(st.career)}</select></label></div>
+ return `<div class="card obc" id="obCard"><h2 style="margin:0 0 4px;font-size:18px">¡Bienvenido! Cuéntame de ti</h2><p class="hint" style="margin:0 0 10px">Este planificador está hecho para la UNPHU: ya cargué su escala de notas, honores y reglamento. Lo cambias cuando quieras en Mi cuenta.</p>
+ <div class="row" style="margin-top:10px"><label>Tu nombre (opcional)<input type="text" id="obName" maxlength="60" autocomplete="off" value="${esc(st.name||'')}"></label><label>Tu carrera (opcional)<select id="obCareer">${careerOpts()}</select></label></div>
  <div class="bar" style="margin:12px 0 0"><button type="button" class="btn pri" data-ob="save">Guardar</button><button type="button" class="btn ol" data-ob="skip">Ahora no</button></div></div>`;
 }
 VIEWS.inicio=()=>{viewInicio0();const a=attToday();if(a){const w=$('v-inicio').querySelector('.wsum');if(w)w.insertAdjacentHTML('beforebegin',a);else $('v-inicio').insertAdjacentHTML('beforeend',a)}};
@@ -1800,7 +1853,7 @@ $('v-inicio').addEventListener('click',e=>{
  if(a==='skip'){S.settings.ob=1;S.updatedAt=Date.now();persist();push();render();return}
  if(a==='save'){
   const n=$('obName').value.trim(),c=$('obCareer').value.trim();
-  if(n)S.settings.name=n;if(c)S.settings.career=c;S.settings.ob=1;setUni('unphu');render();toast('Listo, ¡a organizarte!')}
+  if(n)S.settings.name=n;if(c)setCarrera(c);S.settings.ob=1;setUni('unphu');render();acadNube();toast('Listo, ¡a organizarte!')}
 });
 $('v-inicio').onclick=e=>{
  const b=e.target.closest('[data-a],[data-act],[data-sub],[data-per],[data-per-h],[data-day],[data-wk],[data-yr]');if(!b)return;
@@ -2708,7 +2761,7 @@ let penIO=null;
 VIEWS.pensum=()=>{
  const el=$('v-pensum'),P=S.pensum;
  if(!P){
-  el.innerHTML=`<div class="card" style="padding:22px;max-width:640px"><h2 style="font-size:20px">Elige tu carrera</h2><p class="muted" style="margin:0 0 10px">Ya tenemos los pensums de varias carreras de la UNPHU: elige el tuyo y no tendrás que subir nada.</p>${libPickHTML()}<hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h3 style="font-size:16px;margin:0 0 6px">¿Tu carrera no aparece? Sube tu pensum</h3><p class="muted">Descarga el pensum de tu carrera desde UNPHUSist (PDF) y súbelo aquí. La app lee las materias por período, sus créditos, prerrequisitos y correquisitos. Después tachas las que ya aprobaste y te avisa cuáles puedes cursar. El archivo se procesa en tu navegador.</p><div class="bar" style="margin:12px 0 0"><button class="btn pri" data-pa="up">Subir pensum (PDF)</button></div><p class="hint" id="penNote"></p></div>`;return;
+  el.innerHTML=`<div class="card" style="padding:22px;max-width:640px"><h2 style="font-size:20px">Elige tu carrera</h2><p class="muted" style="margin:0 0 10px">Ya tenemos los pensums de varias carreras de la UNPHU: elige el tuyo y no tendrás que subir nada.</p>${acadPickHTML()}<hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h3 style="font-size:16px;margin:0 0 6px">¿Tu carrera no aparece? Sube tu pensum</h3><p class="muted">Descarga el pensum de tu carrera desde UNPHUSist (PDF) y súbelo aquí. La app lee las materias por período, sus créditos, prerrequisitos y correquisitos. Después tachas las que ya aprobaste y te avisa cuáles puedes cursar. El archivo se procesa en tu navegador.</p><div class="bar" style="margin:12px 0 0"><button class="btn pri" data-pa="up">Subir pensum (PDF)</button></div><p class="hint" id="penNote"></p></div>`;return;
  }
  const I=penInfo(),tot=P.subjects.reduce((t,s)=>t+s.cr,0),ok=P.subjects.filter(s=>I.passed.has(s.code)).length,pct=tot?Math.round(I.cred/tot*100):Math.round(ok/P.subjects.length*100);
  const av=P.subjects.filter(s=>{const t=I.get(s).state;return t==='avail'||t==='plan'}).length;
@@ -3295,10 +3348,9 @@ const TOURS={
   {sel:'#thPrev',t:'Vista previa',d:'Ves cómo queda. La parte que estás editando parpadea.'},
   {sel:'#thEls',t:'Cada elemento',d:'Toca uno (acento, fondo, tarjetas, texto, menú o portada) para cambiarle el color.'},
   {sel:'.th-pick',t:'Rueda y código hex',d:'Arrastra en la rueda, ajusta el brillo, o escribe un código como #1d5fd6.'},
-  {sel:'#v-configuracion .cfg .card:nth-child(1)',t:'Perfil',d:'Tu nombre y tu carrera de la UNPHU.'},
-  {sel:'#v-configuracion .cfg .card:nth-child(2)',t:'Preferencias',d:'Formato de hora, inicio de semana y período por defecto.'},
-  {sel:'#v-configuracion .cfg .card:nth-child(3)',t:'Respaldos',d:'Exporta tus datos para no perderlos, impórtalos en otro equipo y consulta las copias automáticas.'},
-  {sel:'#v-configuracion .cfg .card:nth-child(4)',t:'Borrar todo',d:'Elimina tus datos de este navegador. Haz un respaldo antes.'}
+  {sel:'#v-configuracion .cfg .card:nth-child(1)',t:'Preferencias',d:'Formato de hora, inicio de semana y período por defecto.'},
+  {sel:'#v-configuracion .cfg .card:nth-child(2)',t:'Respaldos',d:'Exporta tus datos para no perderlos, impórtalos en otro equipo y consulta las copias automáticas.'},
+  {sel:'#v-configuracion .cfg .card:nth-child(3)',t:'Borrar todo',d:'Elimina tus datos de este navegador. Haz un respaldo antes.'}
  ]}
 };
 const attTourOpen=()=>{const d=$q('#v-asistencia .att details');if(d&&!d.open)d.open=true};
@@ -3324,7 +3376,7 @@ TOURS.estudio={route:'estudio',steps:[
  {sel:'#v-estudio .achc',t:'Logros',d:'Medallas de Bronce, Plata, Oro, Diamante y Platino según las horas que estudies cada día, semana, mes, cuatrimestre y año.'}
 ]};
 const tour={on:false,key:'',steps:[],i:0,dir:1,timer:0,skipped:[]};
-const MORE_KEYS=['periodos','materias','notas','asistencia','pensum','estudio','ayuda','configuracion'];
+const MORE_KEYS=['periodos','materias','notas','asistencia','pensum','estudio','ayuda','configuracion','cuenta'];
 const isMob=()=>matchMedia('(max-width:900px)').matches;
 const inMore=st=>!!(st&&typeof st.sel==='string'&&isMob()&&MORE_KEYS.some(k=>st.sel==='#nav a[data-r='+k+']'));
 function tourOrder(key,steps){
@@ -4462,12 +4514,6 @@ setInterval(tick,30000);
 VIEWS.configuracion=()=>{
  const st=S.settings,bk=getBackups();
  $('v-configuracion').innerHTML=`<div class="cfg">
- <div class="card"><h2>Perfil</h2><p class="d">Opcional. La aplicación funciona aunque dejes estos campos vacíos.</p>
-  <div class="row"><label style="grid-column:1/-1">Nombre del estudiante<input type="text" data-set="name" value="${esc(st.name)}" maxlength="60" autocomplete="off"></label></div>
-  <div class="row"><label style="grid-column:1/-1">Correo <small class="muted">(opcional, solo se guarda en este dispositivo)</small><input type="email" data-acct="email" value="${esc(st.account?st.account.email:'')}" maxlength="120" autocomplete="email" placeholder="tucorreo@ejemplo.com"></label></div>
-  <p class="hint" style="margin:0 0 8px">${st.account?'Perfil creado el '+esc(medDate(ds(new Date(st.account.createdAt))))+'. Es un perfil personal guardado en este dispositivo; no es una cuenta en la nube (para eso está «Cuenta UniTrack», más abajo).':'Perfil guardado solo en este dispositivo. '}<button type="button" class="btn sm" data-a="welcome" style="margin-left:6px">${st.account?'Repetir la bienvenida':'Crear mi perfil'}</button></p>
-  <div class="row"><label>Universidad<input type="text" value="UNPHU" readonly aria-readonly="true"></label><label>Carrera<select data-set="career">${careerOpts(st.career)}</select></label></div>${libPickHTML()}
-  <div class="row"><label>Créditos totales de la carrera <small class="muted">(solo si no cargas un pensum con créditos)</small><input type="number" min="0" max="600" step="1" data-num="totCr" value="${st.totCr||''}" placeholder="ej. 215"></label></div></div>
  <div class="card"><h2>Preferencias</h2><p class="d">Se aplican al calendario, al horario y a las exportaciones.</p>
   <div class="row"><label style="grid-column:1/-1">Período predeterminado al abrir<select data-set="defaultPeriodId"><option value="">Automático (el período activo de hoy)</option>${sortedPeriods().map(p=>`<option value="${esc(p.id)}"${p.id===st.defaultPeriodId?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label></div>
   <div class="row"><label>Primer día de la semana<select data-set="weekStart"><option value="1"${st.weekStart===1?' selected':''}>Lunes</option><option value="0"${st.weekStart===0?' selected':''}>Domingo</option><option value="6"${st.weekStart===6?' selected':''}>Sábado</option></select></label></div>
@@ -4477,14 +4523,13 @@ VIEWS.configuracion=()=>{
   <h3 style="font-size:14px;margin:16px 0 0">Copias de seguridad en este navegador</h3>
   ${bk.length?`<ul class="bk">${bk.map(b=>{const d=new Date(b.at);return `<li><div><b>${esc(b.label)}</b><br><span class="muted">${d.getDate()} ${MONTHS[d.getMonth()].slice(0,3)} ${d.getFullYear()}, ${fmt(d.getHours()*60+d.getMinutes())} · ${pl(b.counts?.p||0,'período','períodos')}, ${pl(b.counts?.s||0,'materia','materias')}, ${pl(b.counts?.a||0,'actividad','actividades')}</span></div><div><button class="btn sm" data-restore="${esc(b.id)}">Restaurar</button><button class="btn sm" data-dl="${esc(b.id)}">Descargar</button><button class="btn sm danger" data-rmb="${esc(b.id)}" aria-label="Eliminar copia">×</button></div></li>`}).join('')}</ul>`:ill('docs')+'<p class="muted" style="font-size:14px;margin:6px 0 0;text-align:center">Aún no hay copias. Se crea una automáticamente cada día que usas la aplicación.</p>'}</div>
  <div class="card"><h2>Borrar todos los datos</h2><p class="d">Elimina períodos, materias y actividades de este navegador. Antes se guarda una copia de seguridad.</p><button class="btn danger" data-a="wipe">Borrar todo</button></div>
- <div class="card" id="cfgCuenta" data-cuenta></div>
+ <p class="hint" style="margin:0">Tu nombre, foto, carrera, pensum y tu cuenta están en <a href="#cuenta">Mi cuenta</a>.</p>
  </div>`;
- try{cuentaMount()}catch(e){}
 };
 const cfg=$('v-configuracion');
 cfg.addEventListener('change',e=>{
  const k=e.target.dataset.set;
- if(k){let v=e.target.value;if(k==='weekStart')v=+v;S.settings[k]=typeof v==='string'?v.trim():v;S.updatedAt=Date.now();persist();push();$('navSub').textContent=S.settings.career?[S.settings.career,S.settings.university].filter(Boolean).join(' · '):'Tu vida universitaria, bajo control.';toast('Preferencia guardada.');return}
+ if(k){let v=e.target.value;if(k==='weekStart')v=+v;S.settings[k]=typeof v==='string'?v.trim():v;S.updatedAt=Date.now();persist();push();navSubUpdate();toast('Preferencia guardada.');return}
  if(e.target.name==='h12')setHour12(e.target.value==='1');
 });
 cfg.addEventListener('change',e=>{
@@ -4497,7 +4542,6 @@ cfg.addEventListener('change',e=>{
 });
 cfg.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.cu){if(window.UniTrackCloud)window.UniTrackCloud.accion(d.cu);return}
  if(d.acadreset){S.settings.scale=null;S.settings.passMin=70;S.settings.absPerCr=3;S.updatedAt=Date.now();persist();push();toast('Valores restablecidos.');render();return}
  if(d.a==='exp')saveFile(`Planificador universitario ${todayS()}.json`,JSON.stringify(exportObj(),null,1),'application/json');
  else if(d.a==='imp')$('impFile').click();
@@ -4808,8 +4852,8 @@ function ill(k){
  return w(`<rect x="18" y="16" width="84" height="52" rx="10" fill="${L}"/><path d="M34 42h52" stroke="${B}" stroke-width="4" stroke-linecap="round"/>`);
 }
 /* nombre de cada tarjeta de Configuración → icono */
-const CFG_IC={'Cuenta UniTrack':'user','Apariencia y colores':'palette','Perfil':'user','Universidad y honores':'award','Configuración académica':'grades','Preferencias':'cfg','Respaldos':'save','Borrar todos los datos':'trash'};
-const CFG_COL={'Cuenta UniTrack':'blue','Apariencia y colores':'teal','Perfil':'blue','Universidad y honores':'amber','Configuración académica':'teal','Preferencias':'blue','Respaldos':'green','Borrar todos los datos':'red'};
+const CFG_IC={'Apariencia y colores':'palette','Universidad y honores':'award','Configuración académica':'grades','Preferencias':'cfg','Respaldos':'save','Borrar todos los datos':'trash'};
+const CFG_COL={'Apariencia y colores':'teal','Universidad y honores':'amber','Configuración académica':'teal','Preferencias':'blue','Respaldos':'green','Borrar todos los datos':'red'};
 function inicioHub(){
  let pen=null;try{if(S.pensum){const I=penInfo(),tot=S.pensum.subjects.reduce((t,s)=>t+s.cr,0);pen=tot?Math.round(I.cred/tot*100):Math.round(S.pensum.subjects.filter(s=>I.passed.has(s.code)).length/Math.max(1,S.pensum.subjects.length)*100)}}catch(e){pen=null}
  const car=[pen!=null?tile({h:'#pensum',i:'pensum',c:'teal',t:'Pensum y avance',d:pen+'% de la carrera',p:pen}):tile({h:'#pensum',i:'pensum',c:'teal',t:'Elige tu carrera',d:'Carga tu pensum y mira tu avance'}),
@@ -4860,8 +4904,25 @@ window.uiAfter=()=>{
    Inicio de la aplicación
    ========================================================= */
 /* ---------- Bienvenida: cuenta, carrera y pensum ---------- */
-const wz={i:0,name:'',email:'',cid:'',pid:'',per:'',q:'',err:'',pq:null,py:0,ps:'',pe:'',pskip:false};
-const WZ_N=['Bienvenida','Tu perfil','Tu carrera','Tu pensum','Tu período','Listo'];
+/* Pasos: «acceso» (pantalla de bienvenida con las 3 opciones) y, según lo que elija la persona:
+     sin cuenta → perfil (solo nombre), carrera, pensum, período, listo
+     con cuenta → (el nombre y el correo ya vienen de la cuenta; no se piden otra vez) carrera, pensum, período, listo */
+const WZ_ALL=['acceso','perfil','carrera','pensum','periodo','fin'];
+const WZ_T={acceso:'Bienvenida',perfil:'Tu nombre',carrera:'Tu carrera',pensum:'Tu pensum',periodo:'Tu período',fin:'Listo'};
+const wz={i:0,steps:WZ_ALL.slice(),mode:'acceso',name:'',email:'',cid:'',pid:'',per:'',q:'',err:'',pq:null,py:0,ps:'',pe:'',pskip:false};
+const wzK=()=>wz.steps[wz.i]||'acceso';
+function wzReset(){Object.assign(wz,{i:0,steps:WZ_ALL.slice(),mode:'acceso',name:'',email:'',cid:'',pid:'',per:'',q:'',err:'',pq:null,py:0,ps:'',pe:'',pskip:false})}
+function wzModo(m){wz.mode=m;wz.steps=m==='local'?['perfil','carrera','pensum','periodo','fin']:['carrera','pensum','periodo','fin'];wz.i=0;wz.err=''}
+const cloudWeb=()=>/^https?:$/.test(location.protocol)&&!/(^|\.)claude\.(ai|com)$/.test(location.hostname);
+const cloudHint=()=>{try{const p=JSON.parse(lsGet('planificador-universitario:cuenta-v1')||'null');return p&&typeof p.uid==='string'&&p.uid?p:null}catch(e){return null}};
+/* Ejecuta fn cuando el servicio de cuentas esté listo; si no puede estarlo (archivo local, Claude, servicio caído) lo dice en la pantalla. */
+function cuentaCuando(fn){
+ if(window.UniTrackCloud){fn();return}
+ if(!cloudWeb()){wz.err='Las cuentas están disponibles cuando abres UniTrack desde su sitio web, no desde un archivo local. Puedes continuar sin cuenta y crearla después.';wzDraw();return}
+ if(window.UniTrackCloudError){wz.err='El servicio de cuentas no está disponible ahora. Puedes continuar sin cuenta y crearla después desde Mi cuenta.';wzDraw();return}
+ wz.err='Preparando el servicio de cuentas…';wzDraw();
+ document.addEventListener('unitrack:cloud-ready',()=>{wz.err='';wzDraw();fn()},{once:true});
+ document.addEventListener('unitrack:cloud-error',()=>{if(!window.UniTrackCloud){wz.err='El servicio de cuentas no está disponible ahora. Puedes continuar sin cuenta y crearla después desde Mi cuenta.';wzDraw()}},{once:true})}
 const WZ_Q=[['1.er cuatrimestre','Ene–Abr'],['2.º cuatrimestre','May–Ago'],['3.er cuatrimestre','Sep–Dic']];
 function wzPSet(q,y){wz.pq=q;wz.py=y;if(q!=='x'){const d=presetDates('cuatrimestre',q,y);wz.ps=d.start;wz.pe=d.end}}
 function wzPInit(){if(wz.pq!==null)return;const y=new Date().getFullYear(),t=todayS();let q=2;for(let i=0;i<3;i++){const d=presetDates('cuatrimestre',i,y);if(t<=d.end){q=i;break}}wzPSet(q,y)}
@@ -4900,7 +4961,7 @@ function wzOpen(){
   ${(()=>{if(!H.length)return '';const kb=Math.round(JSON.stringify(S.pensumHist).length/1024);return kb>1024?`<p class="warn" style="margin:10px 0 0">El historial ocupa unos ${(kb/1024).toFixed(1)} MB del almacenamiento del navegador (límite habitual: 5 MB en total). Nunca se borra solo: exporta un respaldo JSON desde Configuración. Si el navegador se llena, la app te avisará que no pudo guardar.</p>`:''})()}
   ${H.length?`<p class="hint" style="margin:10px 0 6px">Cuando cambias de carrera o importas otro pensum, el anterior se guarda aquí con tus materias aprobadas. Puedes restaurarlo cuando quieras.</p><ul class="sl">${H.map(x=>`<li><span><b>${esc(x.name)}</b><br><small class="muted">${esc(x.reason)} · ${esc(fd(x.at))} · ${x.passed}/${x.total} materias · ${x.cr} cr. aprobados</small></span><button type="button" class="btn sm" data-phr="${esc(x.id)}">Restaurar</button></li>`).join('')}</ul>`:''}</details>`)}}
 document.addEventListener('click',e=>{const r=e.target.closest('[data-pmrev]');if(r&&S.pensum){S.pensum.meta=Object.assign({src:'',file:'',at:0,obs:''},S.pensum.meta||{});S.pensum.meta.review=S.pensum.meta.review==='revisado'?'pendiente':'revisado';S.updatedAt=Date.now();commit();return}const b=e.target.closest('[data-phr]');if(!b)return;const x=(S.pensumHist||[]).find(y=>y.id===b.dataset.phr);if(!x)return;
- msg('Restaurar pensum',`<p style="margin:0 0 8px">Vuelvo a <b>${esc(x.name)}</b> con tus ${x.passed} materias aprobadas de entonces.</p><p style="margin:0" class="muted">Tu pensum actual no se pierde: queda guardado en el historial y se crea un respaldo.</p>`,[{t:'Cancelar'},{t:'Restaurar',pri:true,fn:()=>{makeBackup('Antes de restaurar un pensum',true);snapshot();penArchive('Antes de restaurar otra versión');S.pensum=JSON.parse(JSON.stringify(x.snap));if(S.pensum.lib)S.settings.lib={c:S.pensum.lib.c,p:S.pensum.lib.p};if(x.career)S.settings.career=x.career;S.updatedAt=Date.now();commit();toast('Pensum restaurado.',true)}}])});
+ msg('Restaurar pensum',`<p style="margin:0 0 8px">Vuelvo a <b>${esc(x.name)}</b> con tus ${x.passed} materias aprobadas de entonces.</p><p style="margin:0" class="muted">Tu pensum actual no se pierde: queda guardado en el historial y se crea un respaldo.</p>`,[{t:'Cancelar'},{t:'Restaurar',pri:true,fn:()=>{makeBackup('Antes de restaurar un pensum',true);snapshot();penArchive('Antes de restaurar otra versión');S.pensum=JSON.parse(JSON.stringify(x.snap));if(S.pensum.lib)S.settings.lib={c:S.pensum.lib.c,p:S.pensum.lib.p};{const cc=LIB.career(S.settings.lib&&S.settings.lib.c);if(S.pensum.lib&&cc)S.settings.career=cc.name;else if(x.career&&!cc)S.settings.career=x.career}S.updatedAt=Date.now();commit();acadNube();toast('Pensum restaurado.',true)}}])});
 /* --- MODO PRUEBA (temporal, se quitará al final): abre la bienvenida como primera vez sin tocar tus datos --- */
 function wzTestExit(){
  const b=$('wzTestBar');if(b)b.remove();wzClose();
@@ -4909,8 +4970,8 @@ function wzTestExit(){
 function wzTest(){
  if(demo||tour.on||$('wz'))return;
  demo={snap:JSON.stringify(S),nt:nt.pid,pm:penMode,cm:cal.mode,wztest:true};
- S.settings.name='';S.settings.account=null;S.settings.career='';
- Object.assign(wz,{i:0,name:'',email:'',cid:'',pid:'',per:'',q:'',err:'',pq:null,py:0,ps:'',pe:'',pskip:false});
+ S.settings.name='';S.settings.account=null;S.settings.career='';S.settings.lib={c:'',p:''};
+ wzReset();
  const bar=document.createElement('div');bar.id='wzTestBar';
  bar.innerHTML='<span><b>Modo prueba</b> · no se guarda nada de lo que hagas aquí.</span><button type="button" id="wzTestX">Salir y volver a mis datos</button>';
  document.body.appendChild(bar);$('wzTestX').onclick=wzTestExit;
@@ -4919,66 +4980,73 @@ function wzTest(){
 document.addEventListener('click',e=>{if(e.target.closest('[data-a=wztest]'))wzTest()});
 function wzClose(){const e=$('wz');if(e)e.remove();document.body.classList.remove('wzon')}
 function wzBody(){
- const i=wz.i;
- if(i===0)return `<div class="wzh"><span class="wzlogo">${ic('cal')}</span><h1 id="wzT">Bienvenido a UniTrack</h1><p class="wzl"><b>Tu vida universitaria, bajo control.</b> Organiza tus clases, notas, asistencia y tu pensum de la UNPHU en un solo lugar. Te toma menos de un minuto dejarlo listo.</p></div>
-  <ul class="wzf"><li>${ic('clock')}<span><b>Horario y materias</b> con comparador de secciones</span></li><li>${ic('chart')}<span><b>Notas e índice</b> con tu meta de honores</span></li><li>${ic('career')}<span><b>Tu pensum</b>: qué cursar y cuándo te gradúas</span></li></ul>`;
- if(i===1)return `<h1 id="wzT">Tu perfil</h1><p class="wzl">Tu nombre sirve para personalizar la app. El correo es opcional y por ahora solo se guarda aquí; quedará listo para una futura cuenta propia del planificador.</p>
+ const k=wzK();
+ if(k==='acceso')return `<div class="wzh"><span class="wzlogo">${ic('cal')}</span><h1 id="wzT">Bienvenido a UniTrack</h1><p class="wzl"><b>Tu vida universitaria, bajo control.</b></p></div>
+  <div class="accb" role="group" aria-label="Cómo quieres empezar">
+   <button type="button" class="acc acc-a" data-wz="login"><span class="ti sm t-blue">${ic('user')}</span><span><b>Iniciar sesión</b><small>Ya tengo una cuenta de UniTrack</small></span></button>
+   <button type="button" class="acc acc-b" data-wz="signup"><span class="ti sm t-blue">${ic('check')}</span><span><b>Crear cuenta</b><small>Soy nuevo: crea tu cuenta en un minuto</small></span></button>
+   <button type="button" class="acc acc-c" data-wz="local"><span class="ti sm t-teal">${ic('cfg')}</span><span><b>Continuar sin cuenta</b><small>Usa UniTrack solo en este dispositivo</small></span></button>
+  </div>
+  <p class="hint accn">La cuenta es opcional: sin ella tienes todas las funciones y tus datos quedan en este dispositivo. UniTrack es independiente de la UNPHU.</p>`;
+ if(k==='perfil')return `<h1 id="wzT">¿Cómo te llamas?</h1><p class="wzl">Tu nombre sirve para personalizar la app. Se guarda solo en este dispositivo: no pedimos contraseña ni correo.</p>
   <label class="wzfld">Tu nombre<input type="text" id="wzName" maxlength="60" autocomplete="name" value="${esc(wz.name)}" placeholder="Ej. María Pérez"></label>
-  <label class="wzfld">Correo <small class="muted">(opcional)</small><input type="email" id="wzMail" maxlength="120" autocomplete="email" value="${esc(wz.email)}" placeholder="tucorreo@ejemplo.com"></label>
-  <p class="hint">Es un perfil personal guardado en este dispositivo y no se pide ninguna contraseña. No uses aquí tus claves de UNPHUSIST ni de UNPHU Virtual.</p>`;
- if(i===2){const q=noAcc(wz.q.toLowerCase());
+  <p class="hint">No uses aquí tus claves de UNPHUSIST ni de UNPHU Virtual.</p>`;
+ if(k==='carrera'){const q=noAcc(wz.q.toLowerCase());
   const fs=LIB.faculties().map(f=>({f,cs:LIB.careers().filter(c=>c.facultyId===f.id&&(!q||noAcc(c.name.toLowerCase()).includes(q)))})).filter(x=>x.cs.length);
   return `<h1 id="wzT">¿Qué carrera estudias?</h1><p class="wzl">Con tu carrera cargo tu pensum completo.</p>
+  <label class="wzfld">Universidad<input type="text" value="UNPHU" readonly aria-readonly="true"></label>
   <input type="search" id="wzQ" class="wzq" placeholder="Buscar carrera…" value="${esc(wz.q)}" aria-label="Buscar carrera" autocomplete="off">
   <div class="wzcl">${fs.length?fs.map(x=>`<h3 class="wzfh">${esc(x.f.name)}</h3>${x.cs.map(c=>`<button type="button" class="wzc" data-wz="car" data-id="${c.id}" aria-pressed="${wz.cid===c.id}"><span class="ti sm t-teal">${ic(CAR_IC[c.id]||'career')}</span><b>${esc(c.name)}</b></button>`).join('')}`).join(''):'<p class="muted">No encontré esa carrera.</p>'}</div>`}
- if(i===3){const ps=LIB.pensums(wz.cid),c=LIB.career(wz.cid);
+ if(k==='pensum'){const ps=LIB.pensums(wz.cid),c=LIB.career(wz.cid);
   return `<h1 id="wzT">Tu pensum</h1><p class="wzl">${esc(c?c.name:'')}</p><div class="wzcl">${ps.map(p=>{const S0=LIB.subjects(p.id),cr=S0.reduce((t,x)=>t+(x.cr||0),0),np=new Set(S0.map(x=>x.period)).size;
    return `<button type="button" class="wzc wzp" data-wz="pen" data-id="${p.id}" aria-pressed="${wz.pid===p.id}"><span class="ti sm t-blue">${ic('subjects')}</span><span><b>Pensum ${esc(p.label)}</b><small>${S0.length} materias · ${np} períodos · ${cr} créditos</small></span></button>`}).join('')}</div>
-  <p class="hint">Después podrás marcar las materias que ya aprobaste.</p>`}
- if(i===4){wzPInit();const x=wz.pq==='x';
+  <p class="hint">${LIB.pensums(wz.cid).every(p=>LIB_OK.has(p.status))?'':'Estos pensums fueron extraídos de PDF y están pendientes de revisión: no son documentos oficiales verificados. Confírmalos en UNPHUSIST. '}Después podrás marcar las materias que ya aprobaste.</p>`}
+ if(k==='periodo'){wzPInit();const x=wz.pq==='x';
   return `<h1 id="wzT">¿En qué período estás?</h1><p class="wzl">Elige el cuatrimestre y el año, y ajusta de qué fecha a qué fecha va el tuyo. También puedes crearlo después.</p>
   <div class="wzq3" role="group" aria-label="Cuatrimestre">${WZ_Q.map((q,k)=>`<button type="button" class="wzc wzqc" data-wz="pq" data-id="${k}" aria-pressed="${!wz.pskip&&wz.pq===k}"><b>${q[0]}</b><small>${q[1]}</small></button>`).join('')}<button type="button" class="wzc wzqc" data-wz="pq" data-id="x" aria-pressed="${!wz.pskip&&x}"><b>Otro</b><small>Fechas propias</small></button></div>
   <div class="wzdt"><label class="wzfld">Año<input type="number" id="wzPY" min="2000" max="2100" step="1" inputmode="numeric" value="${wz.py}"></label><label class="wzfld">Desde<input type="date" id="wzPS" value="${esc(wz.ps)}"></label><label class="wzfld">Hasta<input type="date" id="wzPE" value="${esc(wz.pe)}"></label></div>
   <button type="button" class="wzc" data-wz="pskip" aria-pressed="${wz.pskip}"><span class="ti sm t-blue">${ic('clock')}</span><span><b>Lo creo después</b><small>Empiezo sin período; lo agrego en Períodos académicos</small></span></button>`}
  const c=LIB.career(wz.cid),p=LIB.pensum(wz.pid),pr=wzPeriod();
  return `<div class="wzh"><span class="wzlogo ok">${ic('check')}</span><h1 id="wzT">¡Todo listo, ${esc((wz.name||'').split(/\s+/)[0])}!</h1></div>
-  <ul class="wzf"><li>${ic('user')}<span><b>${esc(wz.name)}</b>${wz.email?' · '+esc(wz.email):''}</span></li><li>${ic(CAR_IC[wz.cid]||'career')}<span><b>${esc(c?c.name:'')}</b>${p?' · pensum '+esc(p.label):''}</span></li><li>${ic('periods')}<span><b>${pr?esc(pr.name):'Sin período por ahora'}</b></span></li></ul>
+  <ul class="wzf"><li>${ic('user')}<span><b>${esc(wz.name)}</b>${wz.mode==='cuenta'&&wz.email?' · '+esc(wz.email):''}</span></li><li>${ic(CAR_IC[wz.cid]||'career')}<span><b>${esc(c?c.name:'')}</b>${p?' · pensum '+esc(p.label):''}</span></li><li>${ic('periods')}<span><b>${pr?esc(pr.name):'Sin período por ahora'}</b></span></li></ul>
   <p class="wzl">Si quieres, te muestro un recorrido rápido por cada herramienta.</p>`;
 }
 function wzDraw(){
- const e=$('wz');if(!e)return;const i=wz.i,last=i===5;
- e.innerHTML=`<div class="wzin"><div class="wzd" aria-hidden="true">${WZ_N.map((_,k)=>`<i class="${k===i?'on':k<i?'dn':''}"></i>`).join('')}</div><p class="muted wzs">Paso ${i+1} de ${WZ_N.length} · ${WZ_N[i]}</p>
-  <div class="wzb">${wzBody()}</div>${wz.err?`<p class="wzerr" role="alert">${esc(wz.err)}</p>`:''}
-  <div class="wzbt">${i>0&&!last?'<button type="button" class="btn" data-wz="back">Atrás</button>':'<span></span>'}<span class="grow"></span>${last?'<button type="button" class="btn" data-wz="end">Empezar sin recorrido</button><button type="button" class="btn pri" data-wz="endt">Ver el recorrido</button>':`<button type="button" class="btn pri" data-wz="next">${i===0?'Comenzar':'Continuar'}</button>`}</div></div>`;
- const f=e.querySelector('input,.wzc[aria-pressed=true],button.pri');if(f&&i!==2)f.focus({preventScroll:true});
+ const e=$('wz');if(!e)return;const i=wz.i,k=wzK(),last=k==='fin',acc=k==='acceso',n=wz.steps.length;
+ e.innerHTML=`<div class="wzin">${acc?'':`<div class="wzd" aria-hidden="true">${wz.steps.map((_,j)=>`<i class="${j===i?'on':j<i?'dn':''}"></i>`).join('')}</div><p class="muted wzs">Paso ${i+1} de ${n} · ${WZ_T[k]}</p>`}
+  <div class="wzb">${wzBody()}</div>${wz.err?`<p class="wzerr" role="${/^Preparando/.test(wz.err)?'status':'alert'}">${esc(wz.err)}</p>`:''}
+  ${acc?'':`<div class="wzbt">${(i>0||wz.mode==='local')&&!last?'<button type="button" class="btn" data-wz="back">Atrás</button>':'<span></span>'}<span class="grow"></span>${last?'<button type="button" class="btn" data-wz="end">Empezar sin recorrido</button><button type="button" class="btn pri" data-wz="endt">Ver el recorrido</button>':`<button type="button" class="btn pri" data-wz="next">Continuar</button>`}</div>`}</div>`;
+ const f=e.querySelector('input,.wzc[aria-pressed=true],button.pri,button.acc');if(f&&k!=='carrera')f.focus({preventScroll:true});
 }
 function wzNext(){
- wz.err='';const i=wz.i;
- if(i===1){wz.name=($('wzName').value||'').trim();wz.email=($('wzMail').value||'').trim();
-  if(!wz.name){wz.err='Escribe tu nombre para continuar.';wzDraw();return}
-  if(wz.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(wz.email)){wz.err='Ese correo no parece válido. Corrígelo o déjalo vacío.';wzDraw();return}}
- if(i===2&&!wz.cid){wz.err='Elige tu carrera para continuar.';wzDraw();return}
- if(i===2){const ps=LIB.pensums(wz.cid);if(!ps.some(p=>p.id===wz.pid))wz.pid=ps.length?ps[ps.length-1].id:'';if(ps.length===1){wz.i=4;wzDraw();return}}
- if(i===3&&!wz.pid){wz.err='Elige un pensum para continuar.';wzDraw();return}
- if(i===4&&!wz.pskip){if(!pd(wz.ps)||!pd(wz.pe)){wz.err='Escribe las fechas de inicio y fin, o elige «Lo creo después».';wzDraw();return}if(wz.pe<wz.ps){wz.err='La fecha final debe ser posterior a la de inicio.';wzDraw();return}}
- wz.i=Math.min(5,i+1);wzDraw();
+ wz.err='';const k=wzK();
+ if(k==='perfil'){wz.name=($('wzName').value||'').replace(/\s+/g,' ').trim();
+  if(!wz.name){wz.err='Escribe tu nombre para continuar.';wzDraw();return}}
+ if(k==='carrera'&&!wz.cid){wz.err='Elige tu carrera para continuar.';wzDraw();return}
+ if(k==='carrera'){const ps=LIB.pensums(wz.cid);if(!ps.some(p=>p.id===wz.pid))wz.pid=ps.length?ps[ps.length-1].id:'';if(ps.length===1){wz.i=wz.steps.indexOf('periodo');wzDraw();return}}
+ if(k==='pensum'&&!wz.pid){wz.err='Elige un pensum para continuar.';wzDraw();return}
+ if(k==='periodo'&&!wz.pskip){if(!pd(wz.ps)||!pd(wz.pe)){wz.err='Escribe las fechas de inicio y fin, o elige «Lo creo después».';wzDraw();return}if(wz.pe<wz.ps){wz.err='La fecha final debe ser posterior a la de inicio.';wzDraw();return}}
+ wz.i=Math.min(wz.steps.length-1,wz.i+1);wzDraw();
 }
-function wzBack(){wz.err='';if(wz.i===4&&LIB.pensums(wz.cid).length===1)wz.i=2;else wz.i=Math.max(0,wz.i-1);wzDraw()}
+function wzBack(){wz.err='';const k=wzK();
+ if(wz.i===0){if(wz.mode==='local'){wzReset();wzDraw()}return}
+ if(k==='periodo'&&LIB.pensums(wz.cid).length===1)wz.i=wz.steps.indexOf('carrera');else wz.i=Math.max(0,wz.i-1);wzDraw()}
 function wzFinish(tour){
- const c=LIB.career(wz.cid),st=S.settings;
- st.name=wz.name;st.account={id:uid(),email:wz.email,createdAt:Date.now()};
- if(c){st.career=c.name;const np=wz.pid?LIB.toPersonal(wz.pid):null;if(np){if(S.pensum)penArchive('Bienvenida: nueva carrera');np.meta={src:'biblioteca',file:'',at:Date.now(),review:'pendiente',obs:''};S.pensum=np;st.lib={c:c.id,p:wz.pid}}}
+ const c=LIB.career(wz.cid),st=S.settings,real=!(demo&&demo.wztest);
+ if(wz.name)st.name=wz.name; /* con cuenta, el nombre ya viene del registro y no se vuelve a pedir */
+ if(c){setCarrera(c.id);const np=wz.pid?LIB.toPersonal(wz.pid):null;if(np){if(S.pensum)penArchive('Bienvenida: nueva carrera');np.meta={src:'biblioteca',file:'',at:Date.now(),review:'pendiente',obs:''};S.pensum=np;st.lib={c:c.id,p:wz.pid}}}
  const pr=wzPeriod();
  if(pr){const p={id:uid(),name:pr.name,type:'cuatrimestre',year:yearLabel(pr.start,pr.end),start:pr.start,end:pr.end,desc:'',color:PCOLORS[0]};S.periods.push(p);S.currentPeriodId=p.id;st.defaultPeriodId=p.id}
  st.ob=1;st.tutVisto=tour?st.tutVisto:true;S.updatedAt=Date.now();persist();push();wzClose();
- location.hash='#inicio';render();toast('Perfil guardado en este dispositivo. ¡A organizarte!');
+ if(real)acceso.guardar(wz.mode==='cuenta'?'cuenta':'local');
+ location.hash='#inicio';render();if(real&&wz.mode==='cuenta')acadNube();
+ toast(wz.mode==='cuenta'?'¡Listo! Tu perfil quedó guardado.':'Perfil guardado en este dispositivo. ¡A organizarte!');
  if(tour)setTimeout(()=>tourStart('general'),300);
 }
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.acct==='email'){const v=t.value.trim();if(v&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){toast('Ese correo no parece válido.');t.value=(S.settings.account||{}).email||'';return}
- if(!S.settings.account)S.settings.account={id:uid(),email:'',createdAt:Date.now()};S.settings.account.email=v;S.updatedAt=Date.now();persist();push();toast('Correo guardado.')}});
-document.addEventListener('click',e=>{if(e.target.closest('[data-a=welcome]')){wz.i=0;wz.name=S.settings.name||'';wz.email=(S.settings.account||{}).email||'';wz.cid=(S.settings.lib||{}).c||'';wz.pid=(S.settings.lib||{}).p||'';wz.pq=null;wz.pskip=false;wzOpen();return}});
 document.addEventListener('click',e=>{
  const b=e.target.closest('#wz [data-wz]');if(!b)return;const a=b.dataset.wz;
+ if(a==='login'||a==='signup'){wz.err='';cuentaCuando(()=>window.UniTrackCloud.abrir(a==='login'?'entrar':'registro'));return}
+ if(a==='local'){wzModo('local');if(!(demo&&demo.wztest))acceso.guardar('local');wzDraw();return}
  if(a==='car'){wz.cid=b.dataset.id;wz.pid='';wz.err='';document.querySelectorAll('#wz [data-wz=car]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.id===wz.cid?'true':'false'));return}
  if(a==='pen'){wz.pid=b.dataset.id;wz.err='';document.querySelectorAll('#wz [data-wz=pen]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.id===wz.pid?'true':'false'));return}
  if(a==='pq'){wz.pskip=false;wz.err='';const q=b.dataset.id==='x'?'x':+b.dataset.id;wzPSet(q,wz.py||new Date().getFullYear());wzDraw();return}
@@ -4987,7 +5055,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{const id=e.target.id;if(id==='wzPY'||id==='wzPS'||id==='wzPE'){wz.err='';wz.pskip=false;if(id==='wzPY'){const y=+e.target.value;if(y>=2000&&y<=2100){wz.py=y;if(wz.pq!=='x'){const d=presetDates('cuatrimestre',wz.pq,y);wz.ps=d.start;wz.pe=d.end;$('wzPS').value=wz.ps;$('wzPE').value=wz.pe}}}else{if(id==='wzPS')wz.ps=e.target.value;else wz.pe=e.target.value;if(wz.pq!=='x'){wz.pq='x';document.querySelectorAll('#wz .wzqc').forEach(x=>x.setAttribute('aria-pressed',x.dataset.id==='x'?'true':'false'))}}document.querySelectorAll('#wz [data-wz=pskip]').forEach(x=>x.setAttribute('aria-pressed','false'));return}
  if(e.target.id==='wzQ'){wz.q=e.target.value;wz.err='';const p=e.target.selectionStart;wzDraw();const q=$('wzQ');if(q){q.focus();try{q.setSelectionRange(p,p)}catch(x){}}}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&$('wz')&&e.target.matches('#wzName,#wzMail')){e.preventDefault();wzNext()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&$('wz')&&e.target.matches('#wzName')){e.preventDefault();wzNext()}});
 /* =========================================================
    Cuenta UniTrack (nube): puente mínimo hacia js/unitrack/*.js
    La nube es OPCIONAL: sin cuenta, sin conexión o sin cargar los módulos, todo sigue funcionando igual en este dispositivo.
@@ -4998,21 +5066,104 @@ window.UniTrackBridge=Object.freeze({
  getExport:()=>JSON.parse(JSON.stringify(exportObj())),
  makeBackup:label=>makeBackup(label),
  aplicarEstado:x=>{const m=migrate(x);if(!m)throw new Error('Datos no válidos');const hh=S.pensumHist;S=m;S.pensumHist=histMerge(hh,S.pensumHist);pickPeriod(true);commit()},
- semillaPerfil:()=>({displayName:S.settings.name||'',career:S.settings.career||''}),
+ /* lo que se sugiere al crear el perfil de la nube: el nombre y la carrera/pensum que la persona ya tiene en este dispositivo */
+ semillaPerfil:()=>{const p=perfilLocal();return {displayName:p.name,career:p.carrera,preferences:p.carreraId?{universidad:'UNPHU',carreraId:p.carreraId,pensumId:p.pensumId}:{}}},
+ perfil:()=>perfilLocal(),
+ alAutenticar:i=>alAutenticar(i),
+ alCerrarSesion:()=>{if(route==='cuenta')render()},
+ alCuentaEliminada:()=>{if(!(demo&&demo.wztest))acceso.guardar('local');if(route==='cuenta')render()},
+ irAMiCuenta:()=>{location.hash='#cuenta'},
  toast:m=>toast(m)
 });
-function cuentaMount(){
- const el=$('cfgCuenta');if(!el)return;
- const C=window.UniTrackCloud;
- if(C){C.pintarTarjeta(el);return}
- const web=/^https?:$/.test(location.protocol)&&!/(^|\.)claude\.(ai|com)$/.test(location.hostname);
- const txt=!web?'Las cuentas están disponibles cuando abres UniTrack desde su sitio web, no desde un archivo local ni desde Claude. Aquí todo sigue guardándose solo en este dispositivo.':window.UniTrackCloudError?'La cuenta no está disponible en este momento. UniTrack sigue funcionando con todos tus datos en este dispositivo.':'Preparando el servicio de cuentas…';
- el.innerHTML='<h2>Cuenta UniTrack</h2><p class="d">Opcional. UniTrack funciona igual sin cuenta.</p><p class="cu-estado" role="status">'+esc(txt)+'</p>';
+/* Al terminar un registro o un inicio de sesión (lo llama el diálogo de acceso). El nombre y el correo ya están en la cuenta: no se vuelven a pedir.
+   No se sube ni se sincroniza nada, y nada local se borra ni se pisa con valores vacíos. */
+function alAutenticar(info){
+ info=info||{};const st=S.settings,test=!!(demo&&demo.wztest);
+ if(info.nombre&&(info.tipo==='registro'||!st.name))st.name=info.nombre;
+ const pr=(info.perfil&&info.perfil.preferences)||{};
+ S.updatedAt=Date.now();persist();
+ if(!test)acceso.guardar('cuenta');
+ if($('wz')){ /* primera vez: sigue con carrera y pensum */
+  wzModo('cuenta');wz.name=st.name||info.nombre||'';wz.email=info.email||'';
+  const pc=LIB.career(pr.carreraId);if(pc){wz.cid=pc.id;const pp=LIB.pensum(pr.pensumId);if(pp&&pp.careerId===pc.id)wz.pid=pp.id}
+  wzDraw();return}
+ navSubUpdate();
+ toast(info.tipo==='registro'?'Cuenta creada. ¡Bienvenido a UniTrack! Tus datos siguen en este dispositivo.':'Sesión iniciada.');
+ if(!carreraActual()&&route!=='cuenta')location.hash='#cuenta';else if(route==='cuenta')render();
 }
-function cuentaListo(){const n=$('navCuenta');if(n&&window.UniTrackCloud)n.hidden=false;try{cuentaMount()}catch(e){}}
+
+/* ---------- Mi cuenta: perfil, información académica y cuenta (una sola pantalla) ---------- */
+function ctaEstado(){const s=cuentaSesion();
+ if(s&&s.usuario)return s.estado==='cargando'?['Conectando tu cuenta…','wait']:['Cuenta UniTrack activa','ok'];
+ if(s&&s.estado==='sin-servicio')return ['Cuenta no disponible ahora','wait'];
+ return ['Sin cuenta · tus datos están en este dispositivo','local']}
+const ctaConSesion=()=>{const s=cuentaSesion();return !!(s&&s.usuario)};
+const ctaNombre=()=>{const s=cuentaSesion();return (s&&s.usuario&&s.usuario.displayName)||S.settings.name||''};
+const ctaEmail=()=>{const s=cuentaSesion();return (s&&s.usuario&&s.usuario.email)||(S.settings.account&&S.settings.account.email)||''};
+function ctaHeadHTML(){const c=carreraActual(),p=LIB.pensum(S.settings.lib&&S.settings.lib.p),n=ctaNombre(),m=ctaEmail(),[et,ek]=ctaEstado();
+ return `<section class="card cta-head" id="ctaHead" aria-labelledby="ctaN"><div class="cta-av">${avatarHTML()}</div>
+  <div class="cta-id"><h2 id="ctaN">${esc(n||'Sin nombre todavía')}</h2>${m?`<p class="cta-mail">${esc(m)}</p>`:''}
+  <p class="cta-acad">UNPHU${c?' · '+esc(c.name):' · Sin carrera elegida'}${p?' · Pensum '+esc(p.label):''}</p>
+  <span class="cta-st cta-st-${ek}" id="ctaSt" role="status">${esc(et)}</span></div></section>`}
+function ctaHead(){const h=$('ctaHead');if(h)h.outerHTML=ctaHeadHTML()}
+function ctaPersonalHTML(){const reg=ctaConSesion(),m=ctaEmail(),f=lsGet(FOTO_KEY);
+ return `<section class="card" aria-labelledby="ctaPT"><h2 id="ctaPT">Información personal</h2>
+  <form id="ctaFN" class="cta-form" novalidate><label for="ctaNombre">Nombre completo</label>
+   <div class="cta-fila"><input type="text" id="ctaNombre" maxlength="60" autocomplete="name" value="${esc(ctaNombre())}" aria-describedby="ctaNe"><button type="submit" class="btn pri" id="ctaNG">Guardar nombre</button></div>
+   <p class="err" id="ctaNe" role="alert" hidden></p></form>
+  <div class="cta-campo"><label for="ctaCorreo">Correo</label><input type="email" id="ctaCorreo" value="${esc(m)}" readonly aria-readonly="true" placeholder="Sin correo" aria-describedby="ctaCorreoH">
+   <p class="hint" id="ctaCorreoH">${reg?'Es el correo de tu cuenta y no se edita aquí: cambiarlo exige un proceso seguro con verificación por correo, que todavía no está disponible en UniTrack.':m?'Correo guardado antes en este dispositivo (opcional). No se edita aquí.':'No necesitas correo para usar UniTrack sin cuenta. Si creas una cuenta, usarás un correo para iniciar sesión.'}</p></div>
+  <div class="cta-campo"><span class="cta-lbl" id="ctaFL">Foto de perfil</span><div class="cta-fila" role="group" aria-labelledby="ctaFL"><button type="button" class="btn" id="ctaFoto">${f?'Cambiar foto':'Subir foto'}</button>${f?'<button type="button" class="btn" id="ctaFotoQ">Quitar foto</button>':''}<input type="file" id="ctaFile" accept="image/jpeg,image/png,image/webp" hidden></div>
+   <p class="hint">La foto se guarda solo en este dispositivo: no se sube a ninguna nube ni se comparte, y no viaja con tu cuenta. Si usas otro dispositivo, tendrás que elegirla allí.</p></div>
+  <p class="cu-aviso cu-ok" id="ctaMsg" role="status" hidden></p></section>`}
+function ctaAcadHTML(){const st=S.settings;
+ return `<section class="card" aria-labelledby="ctaAT"><h2 id="ctaAT">Información académica</h2><p class="d">Tu carrera y tu pensum son los mismos en toda la app (horario, notas, avance).</p>
+  ${acadPickHTML()}
+  <div class="row" style="margin-top:12px"><label>Créditos totales de la carrera <small class="muted">(solo si no cargas un pensum con créditos)</small><input type="number" min="0" max="600" step="1" data-num="totCr" value="${st.totCr||''}" placeholder="ej. 215"></label></div></section>`}
+VIEWS.cuenta=()=>{
+ $('v-cuenta').innerHTML=`<div class="cta">${ctaHeadHTML()}${ctaPersonalHTML()}${ctaAcadHTML()}<div id="cuentaNube"></div></div>`;
+ try{cuentaMount()}catch(e){}
+};
+function ctaMsg(t){const m=$('ctaMsg');if(!m)return;m.textContent=t||'';m.hidden=!t}
+async function ctaGuardarNombre(){
+ const inp=$('ctaNombre'),err=$('ctaNe'),btn=$('ctaNG'),n=(inp.value||'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim();
+ const fallo=t=>{err.textContent=t;err.hidden=false;inp.setAttribute('aria-invalid','true');inp.focus()};
+ if(n.length<2)return fallo('Escribe tu nombre (al menos 2 letras).');
+ if(n.length>60)return fallo('El nombre es demasiado largo (máximo 60).');
+ err.hidden=true;inp.removeAttribute('aria-invalid');
+ let aviso='Nombre guardado en este dispositivo.';
+ btn.disabled=true;btn.setAttribute('aria-busy','true');
+ try{
+  if(ctaConSesion()&&window.UniTrackCloud){const r=await window.UniTrackCloud.sesion.cambiarNombre(n);S.settings.name=r.nombre;aviso=r.nube==='ok'?'Nombre actualizado en tu cuenta y en este dispositivo.':'Nombre actualizado en tu cuenta y en este dispositivo. Tu perfil en la nube quedó pendiente de actualizarse.'}
+  else S.settings.name=n;
+  S.updatedAt=Date.now();persist();push();render();ctaMsg(aviso);
+ }catch(e){fallo((e&&e.message)||'No se pudo guardar el nombre. Inténtalo de nuevo.');btn.disabled=false;btn.removeAttribute('aria-busy')}
+}
+$('v-cuenta').addEventListener('submit',e=>{if(e.target.id==='ctaFN'){e.preventDefault();ctaGuardarNombre()}});
+$('v-cuenta').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.id==='ctaFoto'){$('ctaFile').click();return}
+ if(b.id==='ctaFotoQ'){lsDel(FOTO_KEY);render();ctaMsg('Foto quitada.');return}
+});
+$('v-cuenta').addEventListener('change',e=>{const t=e.target;
+ if(t.id==='ctaFile'){const f=t.files&&t.files[0];t.value='';if(!f)return;
+  fotoProcesar(f).then(d=>{if(!lsSet(FOTO_KEY,d)){toast('No se pudo guardar la foto en este navegador (almacenamiento lleno o bloqueado).');return}render();ctaMsg('Foto actualizada. Se guarda solo en este dispositivo.')}).catch(x=>toast(x.message||'No se pudo usar esa imagen.'));return}
+ if(t.dataset&&t.dataset.num){S.settings[t.dataset.num]=Math.max(0,Math.min(600,Math.round(+t.value||0)));S.updatedAt=Date.now();persist();push();toast('Preferencia guardada.')}});
+
+function cuentaMount(){
+ const el=$('cuentaNube');if(!el)return;
+ const C=window.UniTrackCloud;
+ if(C){C.pintarCuenta(el);return}
+ const txt=!cloudWeb()?'Las cuentas están disponibles cuando abres UniTrack desde su sitio web, no desde un archivo local ni desde Claude. Aquí todo sigue guardándose solo en este dispositivo.':window.UniTrackCloudError?'La cuenta no está disponible en este momento. UniTrack sigue funcionando con todos tus datos en este dispositivo.':'Preparando el servicio de cuentas…';
+ el.innerHTML='<section class="card cu-pg"><h2>Cuenta UniTrack</h2><p class="d">Opcional. UniTrack funciona igual sin cuenta.</p><p class="cu-estado" role="status">'+esc(txt)+'</p></section>';
+}
+function cuentaListo(){
+ try{if(window.UniTrackCloud&&!cuentaListo.sub){cuentaListo.sub=1;window.UniTrackCloud.sesion.suscribir(()=>{if(route==='cuenta')ctaHead();navSubUpdate()})}}catch(e){}
+ try{cuentaMount()}catch(e){}
+ if(route==='cuenta')ctaHead();
+}
 document.addEventListener('unitrack:cloud-ready',cuentaListo);
 document.addEventListener('unitrack:cloud-error',()=>{try{cuentaMount()}catch(e){}});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-cu-open]');if(b&&window.UniTrackCloud)window.UniTrackCloud.abrir()});
 (function boot(){
  let d=migrate(readLS(KEY)),migrated=false;
  if(!d){const old=readLS(OLD_KEY);const m=migrate(old);if(m&&m.periods.length){makeBackup('Versión anterior (antes de migrar)',false,{app:'planificador-universitario',version:1,data:old});migrated=true}d=m}
@@ -5027,7 +5178,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-cu-open]')
  if(migrated)msg('Tus datos se actualizaron','<p style="margin:0 0 8px">El planificador ahora funciona por períodos académicos. Tus materias anteriores se guardaron en el período «'+esc(MIGRACION_V1.name)+'».</p><p style="margin:0;color:var(--muted);font-size:14px">Puedes ajustar sus fechas en Períodos académicos. También se guardó una copia de la versión anterior en Configuración → Respaldos.</p>');
  tick();
  if(!S.settings.ob&&(S.periods.length||S.pensum||S.subjects.length)){S.settings.ob=1;persist()}
- if(wzNeeded())wzOpen();
+ if(wzNeeded()){
+  /* Primera visita: pantalla de bienvenida. Quien ya inició sesión (o ya eligió «sin cuenta») no vuelve a ver las 3 opciones. */
+  wzReset();const hint=cloudHint(),modo=acceso.leer();
+  if(hint){wzModo('cuenta');wz.name=S.settings.name||hint.displayName||'';wz.email=hint.email||''}
+  else if(modo==='local')wzModo('local');
+  wzOpen()}
  else if(!S.settings.tutVisto&&!S.periods.length&&!navigator.webdriver&&S.settings.ob)setTimeout(()=>tourStart('general'),500);
  else if(!S.settings.tutVisto)$('tutTop').classList.add('pulse');
  /* calendario institucional: primer intento al abrir y al volver la conexión (sin dirección configurada no hace nada) */
@@ -5068,14 +5224,49 @@ try{
 #dCuenta{width:min(460px,calc(100vw - 24px))}
 .cu-cuerpo{display:flex;flex-direction:column;gap:12px}
 .cu-form{display:flex;flex-direction:column;gap:12px}
-.cu-campo{position:relative;display:flex;flex-direction:column;gap:4px}
+.cu-campo{display:flex;flex-direction:column;gap:4px;min-width:0}
 .cu-campo>label:not(.chk){display:flex;flex-direction:column;gap:2px;font-size:13px;font-weight:500;color:var(--ink2)}
-.cu-campo input[type=email],.cu-campo input[type=password],.cu-campo input[type=text]{min-height:42px;border:1px solid var(--bd);border-radius:8px;padding:0 10px;font-size:16px;background:var(--panel);width:100%;box-sizing:border-box}
-.cu-campo input[aria-invalid=true]{border-color:var(--red)}
-.cu-campo input:focus{border-color:var(--blue);outline:2px solid var(--blue-l)}
-.cu-conojo input{padding-right:84px}
-.cu-ojo{position:absolute;right:4px;top:23px}
-.cu-conojo:has(small) .cu-ojo{top:38px}
+/* El campo y su botón «Mostrar/Ocultar» viven juntos en un contenedor flexible (el borde es del contenedor): el botón nunca tapa el texto,
+   queda centrado en vertical y dentro del campo aunque cambie su altura, el ancho de la pantalla o el tamaño de la letra. */
+.cu-ctl{display:flex;align-items:center;gap:4px;min-height:44px;border:1px solid var(--bd);border-radius:8px;background:var(--panel);padding-right:4px;box-sizing:border-box;width:100%}
+.cu-ctl:focus-within{border-color:var(--blue);outline:2px solid var(--blue-l)}
+.cu-ctl:has(input[aria-invalid=true]){border-color:var(--red)}
+.cu-ctl input{flex:1 1 auto;min-width:0;width:auto;min-height:42px;border:0!important;outline:0!important;box-shadow:none!important;background:transparent;padding:0 10px;font-size:16px;color:inherit;border-radius:8px}
+.cu-ojo{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:36px;min-width:72px;padding:0 10px;border:1px solid var(--bd);border-radius:6px;background:var(--soft,#f1f3f7);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.cu-ojo:hover{border-color:var(--blue)}
+.cu-ojo:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.cu-ojo:disabled{opacity:.6;cursor:default}
+/* Mi cuenta */
+.cta{display:grid;gap:14px;max-width:760px}
+.cta .card{margin:0}
+.cta-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:18px}
+.cta-av{width:84px;height:84px;border-radius:50%;overflow:hidden;flex:none;background:var(--blue);color:var(--onacc,#fff);display:grid;place-items:center;box-shadow:0 0 0 3px var(--blue-l)}
+.av-img{width:100%;height:100%;object-fit:cover;display:block}
+.av-ini{font-size:30px;font-weight:700;letter-spacing:.02em;display:grid;place-items:center}.av-ini .ic{width:38px;height:38px}
+.cta-id{min-width:0;flex:1 1 220px}.cta-id h2{margin:0;font-size:22px;line-height:1.2;overflow-wrap:anywhere}
+.cta-mail{margin:2px 0 0;color:var(--muted);overflow-wrap:anywhere}.cta-acad{margin:4px 0 8px;font-size:14px;color:var(--ink2)}
+.cta-st{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--soft,#f1f3f7);color:var(--ink2)}
+.cta-st-ok{background:var(--green-l);color:var(--green)}.cta-st-wait{background:var(--amber-l,#fff4d6);color:var(--amber,#8a5a00)}
+.cta-form{display:grid;gap:6px;margin:0 0 12px}.cta-form label,.cta-campo>label,.cta-lbl{font-size:13px;font-weight:500;color:var(--ink2)}
+.cta-fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.cta-fila input{flex:1 1 220px;min-width:0;min-height:44px}.cta-fila .btn{min-height:44px}
+.cta-campo{display:grid;gap:4px;margin:0 0 12px}.cta-campo input[readonly]{min-height:44px;background:var(--soft,#f1f3f7)}
+.cta .hint{margin:0}.cta h3{font-size:15px;margin:0 0 4px}
+.cu-pg .bar{margin:12px 0 0}
+.cu-bloque{padding:12px 0;border-top:1px solid var(--line)}.cu-bloque:first-of-type{border-top:0;padding-top:0}
+.cu-zona-peligro{border-top:1px solid var(--red)}.cu-zona-peligro h3{color:var(--red)}
+.cu-panel{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--soft,#f7f8fa);margin-top:10px}
+.cu-peligro{border-color:var(--red)}
+#acQ{width:100%;box-sizing:border-box;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;background:var(--panel);color:var(--ink)}
+@media(max-width:560px){.cta .row,#v-pensum .row{display:grid;grid-template-columns:1fr;gap:10px}.cta .row label,#v-pensum .row label{min-width:0}.cta-head{padding:14px}.cta-av{width:68px;height:68px}.av-ini{font-size:24px}.cta-id h2{font-size:19px}.cta-fila .btn{flex:1 1 140px}}
+/* Pantalla de bienvenida: 3 opciones bien diferenciadas */
+.accb{display:grid;gap:10px;margin:6px 0 12px}
+.acc{display:flex;align-items:center;gap:14px;text-align:left;width:100%;min-height:64px;padding:12px 14px;border-radius:14px;cursor:pointer;font:inherit;color:var(--ink);background:var(--panel);border:1.5px solid var(--line)}
+.acc b{font-size:16px;display:block}.acc small{display:block;color:var(--muted);font-size:13px;font-weight:400}
+.acc:hover{border-color:var(--blue)}.acc:focus-visible{outline:3px solid var(--blue-l);outline-offset:2px}
+.acc-a{border-color:var(--blue)}
+.acc-b{background:var(--blue);border-color:var(--blue);color:var(--onacc,#fff)}.acc-b small{color:inherit;opacity:.85}.acc-b:hover{filter:brightness(1.08)}.acc-b .ti{background:rgba(255,255,255,.2);color:#fff}
+.acc-c{border-style:dashed;background:transparent}
+.accn{text-align:center;margin:0}
 .cu-err{margin:0}
 .cu-campo .chk{align-items:flex-start;line-height:1.35}.cu-campo .chk input{flex:none;margin-top:2px}
 .cu-aviso{margin:0;padding:10px 12px;border-radius:8px;font-size:14px;background:var(--red-l);color:var(--red)}

@@ -6,13 +6,17 @@
  *   leerEstado()     → estado actual S (solo lectura)
  *   aplicarEstado(x) → pasa un estado por migrate/normalize y lo guarda con las funciones de la app
  *   makeBackup(txt)  → crea una copia de seguridad local (la misma de Respaldos)
- *   semillaPerfil()  → {displayName, career} del perfil local, para sugerir el perfil de la nube
+ *   semillaPerfil()  → {displayName, career, preferences} del perfil local, para sugerir el perfil de la nube
+ *   perfil()         → {name, email, carreraId, carrera, pensumId} del perfil local (para prellenar formularios)
+ *   alAutenticar(i)  → se llama al terminar un registro o un inicio de sesión (la app sigue con carrera/pensum o con lo que estaba haciendo)
+ *   alCerrarSesion() / alCuentaEliminada() / irAMiCuenta() → la app actualiza su pantalla
  *   toast(msg)       → aviso en pantalla
  */
 import { FLAGS, STORAGE_KEYS } from './config.js';
 import { getFirebase } from './sdk.js';
 import { crearSesion } from './session.js';
 import { crearInterfaz } from './account-ui.js';
+import { crearPaginaCuenta } from './cuenta-pagina.js';
 import { metaEnAlmacen, metaVacia, sincronizar, vistaPrevia } from './sync-service.js';
 
 export function crearContextoSync(puente, almacen) {
@@ -31,13 +35,15 @@ export function start(puente, opciones = {}) {
   const almacen = opciones.almacen || globalThis.localStorage;
   const sesion = crearSesion({ cargarFirebase: () => getFirebase(opciones.importador), almacen, puente });
   const ui = crearInterfaz({ sesion, puente });
+  const pagina = crearPaginaCuenta({ sesion, puente, ui });
   const ctx = crearContextoSync(puente, almacen);
 
   const api = {
     sesion, ui,
     abrir: v => ui.abrir(v),
     accion: n => ui.accion(n),
-    pintarTarjeta: el => ui.pintarTarjeta(el),
+    /* Pinta en `el` la parte de «Mi cuenta» que depende de la nube (acceso, seguridad, administración). */
+    pintarCuenta: el => pagina.pintar(el),
     /* La sincronización de datos está preparada pero no se ofrece ni se ejecuta sola mientras FLAGS.sincronizacionAutomatica sea false. */
     sincronizacion: {
       habilitada: () => FLAGS.sincronizacionAutomatica === true,

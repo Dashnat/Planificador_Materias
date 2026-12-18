@@ -9,7 +9,7 @@ UniTrack sigue funcionando exactamente igual sin cuenta: los datos viven en este
 | | |
 |---|---|
 | Nuevo | `js/unitrack/*.js` (módulos ES), `firestore.rules`, esta guía, `tests/firebase/` |
-| Cambiado (lo mínimo) | `index.html` (diálogo `#dCuenta`, tarjeta «Cuenta UniTrack» al final de Configuración, botón «Cuenta UniTrack» en el menú lateral, puente `UniTrackBridge`, cargador del módulo, CSS `cu-*`), `sw.js` (versión `plan-v50`, módulos nuevos sin conexión, **Google/Firebase nunca se interceptan**), `.gitignore` |
+| Cambiado (lo mínimo) | `index.html` (diálogo `#dCuenta`, página «Mi cuenta» —ver §13—, puente `UniTrackBridge`, cargador del módulo, CSS `cu-*`), `sw.js` (versión `plan-v51`, módulos nuevos sin conexión, **Google/Firebase nunca se interceptan**), `.gitignore` |
 | Intacto | claves de `localStorage` (`planificador-universitario:v2`, `:respaldos`, `:inst-v1`, `planificador2027:v1`), formato de exportar/importar JSON, respaldos, `push()` de «copia en Claude», calendario institucional, todas las secciones |
 | Claves nuevas (solo si usas la cuenta) | `planificador-universitario:cuenta-v1` (pista de sesión: uid, correo, nombre) y `planificador-universitario:sync-v1` (huellas de lo ya sincronizado; sin datos del estudiante) |
 
@@ -158,3 +158,72 @@ Entorno: Temurin 21.0.13, Node 22.23.5, `firebase-tools` 15.40.0 (emulador de Fi
 - **Sensibilidad:** con cinco reglas debilitadas a propósito el emulador hizo fallar 17, 5, 268, 8 y 112 pruebas (con las reglas reales, 0).
 - **Problemas del montaje de pruebas corregidos:** `firebase-tools` rechaza reglas fuera de la carpeta del proyecto (ahora `npm test` copia `firestore.rules` antes de correr); y dos archivos de prueba en paralelo compartían proyecto y se borraban los datos entre sí (proyectos distintos y `--test-concurrency=1`).
 - **Límites:** no se probó Authentication real, ni cuotas, ni latencia; Firebase Console (Simulador de reglas) sigue siendo la comprobación previa a publicar.
+
+## 13. Rediseño del sistema de cuentas («Mi cuenta»)
+
+Objetivo: que el estudiante tenga **un solo perfil** (nombre, universidad, carrera, pensum) y **una sola cuenta opcional**, sin tarjetas duplicadas ni listas de carreras repetidas. Las reglas de Firestore **no cambiaron** (409/409 con el emulador oficial); la sincronización sigue **desactivada** (`FLAGS.sincronizacionAutomatica=false`) y no se usa Storage, Cloud Functions ni servicios de pago.
+
+### 13.1 Arquitectura
+
+```
+index.html (perfil local: nombre, foto, universidad UNPHU, carrera, pensum, «acceso»)
+   │  ├─ pantalla de bienvenida (asistente `wz`): Iniciar sesión · Crear cuenta · Continuar sin cuenta
+   │  ├─ página «Mi cuenta» (#cuenta): cabecera, información personal, información académica
+   │  └─ UniTrackBridge: perfil(), alAutenticar(), alCerrarSesion(), alCuentaEliminada(), irAMiCuenta(), semillaPerfil()
+   ▼
+js/unitrack/  account-ui.js (diálogo de acceso: entrar · registro · recuperar)
+              cuenta-pagina.js (seguridad y administración: contraseña, cerrar sesión, eliminar cuenta)
+              dom.js (campos con botón mostrar/ocultar contraseña, errores)
+              session.js (estados + registrar/entrar/cambiarNombre/guardarAcademico/cambiarClave/eliminarCuenta)
+              auth-service.js · firestore-service.js (eliminarDatosDeUsuario) · validators.js · auth-errors.js
+```
+
+- **Fuente única de la carrera:** `S.settings.lib.c` (id de la biblioteca institucional). `settings.career` es solo su nombre derivado (se conserva por compatibilidad). La universidad es siempre **UNPHU** (campo de solo lectura). Hay un único selector de carrera/pensum (`acadPickHTML`), usado en Mi cuenta, en la vista Pensum y como búsqueda en el asistente.
+- **Mi cuenta** es una ruta nueva (`#cuenta`, ítem «Mi cuenta» del menú, con icono de usuario y estado activo; en móvil vive en «Más»). Funciona con y sin cuenta. Se eliminaron el botón suelto «Cuenta UniTrack», la tarjeta «Perfil» y la tarjeta «Cuenta UniTrack» de Configuración (que conserva apariencia, preferencias, respaldos, importar/exportar y borrar datos locales).
+- **Claves de `localStorage` nuevas (solo de este dispositivo):** `planificador-universitario:foto-v1` (foto de perfil, JPEG de 192 px) y `planificador-universitario:acceso-v1` (`{modo:'local'|'cuenta'}`: recuerda la elección para no repetir la bienvenida). Las claves existentes no se tocan.
+
+### 13.2 Flujos
+
+| Flujo | Qué pasa |
+|---|---|
+| Primera visita | Pantalla «Bienvenido a UniTrack · Tu vida universitaria, bajo control.» con tres acciones. Quien ya inició sesión (pista `cuenta-v1`) o eligió «sin cuenta» (`acceso-v1`) no vuelve a verla. |
+| Crear cuenta | Nombre, correo, contraseña, repetir contraseña y aceptación → Firebase Authentication (el nombre se guarda con `updateProfile`) → perfil en Firestore con el UID → sigue **solo** con carrera y pensum (no se vuelve a pedir nombre ni correo). |
+| Continuar sin cuenta | Sin Firebase, sin contraseña, sin correo: nombre → carrera → pensum → período. Todo en este dispositivo. |
+| Crear cuenta después | Desde Mi cuenta. El nombre y la carrera ya existentes se reutilizan; no se borra nada ni se sobrescribe con valores vacíos; el perfil de la nube nace con la carrera/pensum actuales. **No se sube ni sincroniza ningún dato (materias, notas, horario…)** sin una acción explícita aparte. |
+| Iniciar sesión | Si hay un nombre local distinto al de la cuenta, no se pisa ninguno en silencio (el local se conserva; si está vacío se toma el de la cuenta). Si no hay carrera, se lleva a Mi cuenta. |
+| Cambiar nombre | Con cuenta: Firebase Auth + perfil de Firestore + local (si la nube falla, queda local y se avisa). Sin cuenta: local. |
+| Cambiar carrera/pensum | Pasa por `libApply`: explica cuántas materias marcadas se conservan, crea copia de seguridad, archiva el pensum anterior en el historial; horario, notas y asistencia no se tocan. Con sesión, copia carrera/pensum al perfil de la nube (`preferences.universidad/carreraId/pensumId`). |
+| Cambiar contraseña | Contraseña actual (reautenticación con `reauthenticateWithCredential`) → `updatePassword`. Si Firebase pide un inicio de sesión reciente, el mensaje en español dice cómo continuar. La contraseña nunca se guarda. |
+| Cerrar sesión | Solo termina la sesión; la cuenta y los datos locales siguen. Acción separada de «Eliminar cuenta». |
+| Eliminar cuenta | Advertencias, contraseña y casilla de confirmación → reautenticación → borra los documentos de las 8 colecciones del usuario y `users/{uid}` (verifica releyendo) → `deleteUser`. **Si la nube no puede borrarse (sin conexión, reglas que lo impiden), la cuenta NO se elimina y se informa.** Los datos locales se conservan. |
+
+### 13.3 Correcciones
+
+- **Botón mostrar/ocultar contraseña (`.cu-ojo`):** ya no se posiciona con `position:absolute; top:…`. El campo y el botón viven en un contenedor flexible (`.cu-ctl`) que tiene el borde; el botón queda dentro, centrado en vertical, sin tapar el texto, con área táctil ≥ 36×32 px, `aria-label`, `aria-pressed`, `aria-controls` y uso por teclado. Probado en escritorio (1280 px) y móvil (360 px) en registro, entrada y cambio de contraseña.
+- **Nombre «—» tras registrarse:** `onAuthStateChanged` llegaba con el nombre vacío antes de terminar `updateProfile`, y la semilla del perfil local pisaba el nombre escrito. Ahora la sesión conserva el nombre escrito (`nombrePendiente`), espera a quedar «lista» y la interfaz muestra el nombre sin recargar (probado con un `updateProfile` retrasado 700 ms).
+- **Duplicación de carrera:** había un selector libre (`career` de texto) y otro de biblioteca; ahora hay uno solo y el nombre se deriva del id.
+- Vista Pensum sin pensum: llamaba a `libPickHTML` (retirado); usa el selector único.
+
+### 13.4 Migración (compatibilidad con datos existentes)
+
+`normalize()` (al cargar, importar o restaurar) aplica, **sin borrar nada**:
+1. si ya existe `lib.c` → el nombre de la carrera se alinea con la biblioteca;
+2. si solo había un nombre de carrera que coincide con la biblioteca (sin importar mayúsculas/acentos, o un texto parcial que identifica **una sola** carrera) → se deduce `lib.c`;
+3. si es un texto libre que no existe en la biblioteca → se deja tal cual y Mi cuenta muestra «Sin carrera elegida» para que lo elijas;
+4. nombre, correo antiguo (`settings.account`), créditos, materias, horarios, tareas, notas y asistencia no se tocan; `blank()` ahora incluye `lib:{c:'',p:''}`.
+
+Los usuarios antiguos con datos no ven la bienvenida (el asistente solo aparece sin perfil ni datos). Los respaldos y la exportación JSON conservan su formato (no incluyen la foto ni datos de la cuenta).
+
+### 13.5 Pruebas
+
+- Node: 102 pruebas (`node --test tests/firebase/node/test_*.mjs`), incluidas 8 nuevas de servicios (nombre sin «—», cambio de nombre, datos académicos, cambio de contraseña, `requires-recent-login`, eliminación de datos y de cuenta con fallos honestos) y el SDK falso ampliado (`reauthenticateWithCredential`, `updatePassword`, `deleteUser`, `requires-recent-login`, lote con `delete`, `updateProfile` retrasado).
+- Navegador (Playwright + SDK falso, `tests/firebase/test_app_cuenta.py`): 40 pruebas — bienvenida (escritorio y móvil), registro (sin repetir nombre/correo), sin cuenta, crear cuenta después, iniciar sesión, recuperar contraseña, Mi cuenta (nombre, carrera, pensum, foto, contraseña, cerrar sesión, eliminar cuenta con confirmación y fallos honestos), botón de contraseña, accesibilidad básica, migraciones y compatibilidad.
+- Emulador oficial (Java 21): reglas sin cambios; **411/411** (las 409 anteriores + 2 nuevas con los módulos reales: carrera/pensum en `preferences` y cambio de nombre aceptados por las reglas, y `eliminarDatosDeUsuario` borrando las 8 colecciones y el perfil de una cuenta sin tocar a otra).
+
+### 13.6 Límites conocidos
+
+- **Cambio de correo no implementado:** el correo se muestra solo de lectura. Hacerlo bien exige `verifyBeforeUpdateEmail` (correo de verificación) y no se puede probar sin Firebase real.
+- **Foto de perfil solo local** (no hay Firebase Storage): no viaja con la cuenta ni a otros dispositivos.
+- **Eliminar cuenta con las reglas aún sin publicar:** mientras `firestore.rules` no esté publicada, Firestore deniega todo; el borrado de datos de la nube falla y, por diseño, la cuenta no se elimina (se informa). Tras publicar las reglas, el borrado es posible porque el dueño puede borrar sus 8 colecciones y `users/{uid}`.
+- Nada de esto se probó contra Firebase real (Authentication, envío de correos, límites del plan Spark): solo contra el SDK falso y el emulador de reglas.
+- El nombre local y el de la cuenta pueden diferir si se editan en dispositivos distintos; no hay sincronización automática (la elección se hace desde Mi cuenta).

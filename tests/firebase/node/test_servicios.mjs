@@ -218,6 +218,107 @@ test('sesión: perfil rechazado por reglas → «listo» con perfil pendiente y 
   const i = s.instantanea(); assert.equal(i.perfilPendiente, true); assert.match(i.aviso, /perfil/);
 });
 
+/* ---------- «Mi cuenta»: nombre, datos académicos, contraseña y eliminación ---------- */
+const NUEVA = 'Otra2027clave';
+const registroPrueba = { nombre: 'Ana Prueba', correo: 'ana@example.com', clave: CLAVE, confirmar: CLAVE, acepta: true };
+
+test('cuenta: registrar devuelve usuario con nombre, perfil listo y no queda «—» aunque updateProfile tarde', async () => {
+  reiniciar(); reiniciarSdkParaPruebas();
+  FB.opts.updateProfileDemora = 120;
+  const { s } = crearSesionDePrueba();
+  const nombres = []; s.suscribir(x => nombres.push(x.usuario ? x.usuario.displayName : null));
+  const r = await s.registrar(registroPrueba);
+  assert.equal(r.usuario.displayName, 'Ana Prueba'); assert.equal(r.perfil.displayName, 'Ana Prueba'); assert.equal(r.perfilPendiente, false);
+  await new Promise(res => setTimeout(res, 250)); // llega el updateProfile atrasado
+  assert.equal(s.instantanea().usuario.displayName, 'Ana Prueba');
+  assert.ok(!nombres.some(n => n === ''), 'nunca se mostró el nombre vacío: ' + JSON.stringify(nombres));
+});
+
+test('cuenta: cambiar nombre actualiza Authentication y el perfil; si la nube falla queda pendiente y se informa', async () => {
+  reiniciar(); reiniciarSdkParaPruebas();
+  const { s } = crearSesionDePrueba();
+  await s.registrar(registroPrueba);
+  const r = await s.cambiarNombre('Ana María Prueba');
+  assert.deepEqual(r, { nombre: 'Ana María Prueba', nube: 'ok' });
+  assert.equal(s.instantanea().usuario.displayName, 'Ana María Prueba');
+  assert.equal(s.instantanea().perfil.displayName, 'Ana María Prueba');
+  await assert.rejects(s.cambiarNombre(' '), e => e.code === 'validacion');
+  FB.opts.denyFirestore = true;
+  const r2 = await s.cambiarNombre('Ana M. Prueba');
+  assert.equal(r2.nube, 'pendiente'); assert.equal(r2.nombre, 'Ana M. Prueba');
+});
+
+test('cuenta: guardar datos académicos va a preferences (universidad fija UNPHU) sin tocar campos no permitidos', async () => {
+  reiniciar(); reiniciarSdkParaPruebas();
+  const { s } = crearSesionDePrueba();
+  await s.registrar(registroPrueba);
+  await s.guardarAcademico({ carrera: 'Ingeniería Civil', carreraId: 'ing-civil', pensumId: 'ing-civil-2020' });
+  const p = s.instantanea().perfil;
+  assert.equal(p.career, 'Ingeniería Civil');
+  assert.deepEqual({ ...p.preferences }, { universidad: 'UNPHU', carreraId: 'ing-civil', pensumId: 'ing-civil-2020' });
+  assert.ok(!('role' in p));
+});
+
+test('cuenta: cambiar contraseña exige la actual, usa updatePassword y la nueva reemplaza a la vieja', async () => {
+  const fb = await nuevo();
+  await auth.registrar(fb, registroPrueba);
+  await assert.rejects(auth.cambiarClave(fb, { actual: 'Mala12345', nueva: NUEVA, confirmar: NUEVA }), e => e.code === 'clave-incorrecta' && /actual no es correcta/.test(e.message));
+  await assert.rejects(auth.cambiarClave(fb, { actual: CLAVE, nueva: 'corta', confirmar: 'corta' }), e => e.code === 'validacion');
+  await assert.rejects(auth.cambiarClave(fb, { actual: CLAVE, nueva: NUEVA, confirmar: 'otra' }), e => e.code === 'validacion');
+  assert.deepEqual(await auth.cambiarClave(fb, { actual: CLAVE, nueva: NUEVA, confirmar: NUEVA }), { cambiada: true });
+  await auth.cerrarSesion(fb);
+  await assert.rejects(auth.iniciarSesion(fb, { correo: 'ana@example.com', clave: CLAVE }));
+  assert.ok((await auth.iniciarSesion(fb, { correo: 'ana@example.com', clave: NUEVA })).uid);
+  assert.ok(!JSON.stringify(FB).includes(NUEVA) && !JSON.stringify(FB).includes(CLAVE), 'ninguna contraseña en claro');
+});
+
+test('cuenta: «requires-recent-login» se resuelve reautenticando y, si no, se explica en español', async () => {
+  const fb = await nuevo();
+  await auth.registrar(fb, registroPrueba);
+  FB.opts.requiereLoginReciente = true;
+  // directo (sin reautenticar): Firebase lo rechaza y el mensaje dice qué hacer
+  await assert.rejects(auth.eliminarUsuario(fb), e => /confirmar que eres tú/.test(e.message));
+  // cambiar la contraseña reautentica primero: funciona aunque Firebase exija un inicio reciente
+  assert.deepEqual(await auth.cambiarClave(fb, { actual: CLAVE, nueva: NUEVA, confirmar: NUEVA }), { cambiada: true });
+});
+
+test('cuenta: eliminar datos de la nube borra las 8 colecciones y el perfil, y lo verifica', async () => {
+  const { fb, uid } = await conCuenta();
+  await datos.asegurarPerfil(fb, auth.usuarioActual(fb), {});
+  const A = dispositivo(estadoMuestra());
+  assert.equal((await sincronizar(fb, uid, A.ctx, { estrategia: 'fusionar' })).ok, true);
+  const docsDe = () => { const fs = (globalThis.localStorage && JSON.parse(globalThis.localStorage.getItem('fake:fs') || 'null')) || FB['mem:fs'] || {}; return Object.keys(fs).filter(k => k === 'users/' + uid || k.startsWith('users/' + uid + '/')); };
+  assert.ok(docsDe().length >= 6, 'hay documentos que borrar: ' + docsDe().length);
+  const r = await datos.eliminarDatosDeUsuario(fb, uid);
+  assert.ok(r.documentos >= 6);
+  assert.deepEqual(docsDe(), []);
+  assert.equal(await datos.leerPerfil(fb, uid), null);
+  // todas las rutas tocadas cuelgan del uid de la sesión
+  for (const x of FB.log) if (x.ruta) assert.ok(x.ruta === 'users/' + uid || x.ruta.startsWith('users/' + uid + '/'), x.ruta);
+});
+
+test('cuenta: si Firestore no permite borrar, la cuenta NO se elimina y el error es honesto', async () => {
+  reiniciar(); reiniciarSdkParaPruebas();
+  const { s } = crearSesionDePrueba();
+  await s.registrar(registroPrueba);
+  FB.opts.denyFirestore = true;
+  await assert.rejects(s.eliminarCuenta({ clave: CLAVE }), e => e.code === 'cuenta-no-eliminada' || e.code === 'permission-denied' || e.code === 'eliminacion-incompleta');
+  assert.ok(FB.auth.currentUser, 'la cuenta de acceso sigue existiendo');
+  assert.notEqual(s.estado(), ESTADOS.LOCAL);
+});
+
+test('cuenta: eliminar la cuenta con clave incorrecta no borra nada; con la correcta borra datos y cuenta y quita la pista', async () => {
+  reiniciar(); reiniciarSdkParaPruebas();
+  const { s, almacen } = crearSesionDePrueba();
+  await s.registrar(registroPrueba);
+  await assert.rejects(s.eliminarCuenta({ clave: 'Mala12345' }), e => e.code === 'clave-incorrecta');
+  assert.ok(FB.auth.currentUser);
+  await s.eliminarCuenta({ clave: CLAVE });
+  await esperar(() => s.estado() === ESTADOS.LOCAL);
+  assert.equal(almacen.getItem(STORAGE_KEYS.cuenta), null);
+  await assert.rejects(auth.iniciarSesion(await getFirebase(importador), { correo: 'ana@example.com', clave: CLAVE }));
+});
+
 /* ---------- sincronización de punta a punta (dos dispositivos, un solo Firestore) ---------- */
 function dispositivo(estado) {
   let Sx = copia(estado); const guardado = { m: null }; const respaldos = [];

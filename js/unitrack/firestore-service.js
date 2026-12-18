@@ -128,6 +128,43 @@ export async function actualizarPerfil(fb, uid, cambios) {
   try { await F.updateDoc(F.doc(fb.db, 'users', id), c); } catch (e) { throw aCloudError(e); }
 }
 
+/* ---------- eliminación de la información de una cuenta ---------- */
+
+/* Borra TODO lo que UniTrack guardó de esa cuenta en Firestore: los registros de las colecciones privadas y, al final, el perfil users/{uid}.
+ * Después lo VERIFICA volviendo a leer: si queda algo (o no se puede comprobar) lanza un error y NO da el borrado por hecho. Nunca toca datos
+ * locales ni documentos institucionales. Las reglas permiten a la persona borrar solo lo suyo. */
+export async function eliminarDatosDeUsuario(fb, uid) {
+  const id = uidActivo(fb, uid);
+  const F = fb.mods.fs;
+  const colecciones = Object.values(USER_COLLECTIONS);
+  const pendientes = [];
+  for (const c of colecciones) {
+    try {
+      const s = await F.getDocs(F.collection(fb.db, 'users', id, c));
+      s.forEach(d => pendientes.push([c, d.id]));
+    } catch (e) { throw aCloudError(e); }
+  }
+  let borrados = 0;
+  for (let i = 0; i < pendientes.length; i += TAM_LOTE) {
+    const trozo = pendientes.slice(i, i + TAM_LOTE);
+    const lote = F.writeBatch(fb.db);
+    trozo.forEach(([c, d]) => lote.delete(F.doc(fb.db, 'users', id, c, d)));
+    try { await lote.commit(); borrados += trozo.length; } catch (e) { const err = aCloudError(e); err.borrados = borrados; throw err; }
+  }
+  try { await F.deleteDoc(F.doc(fb.db, 'users', id)); } catch (e) { const err = aCloudError(e); err.borrados = borrados; throw err; }
+  // verificación: nada debe quedar
+  for (const c of colecciones) {
+    let quedan;
+    try { const s = await F.getDocs(F.collection(fb.db, 'users', id, c)); quedan = s.size; } catch (e) { throw aCloudError(e); }
+    if (quedan > 0) throw new CloudError('eliminacion-incompleta', 'Quedaron ' + quedan + ' registros en «' + c + '» después de borrar.');
+  }
+  try {
+    const p = await F.getDoc(F.doc(fb.db, 'users', id));
+    if (p.exists()) throw new CloudError('eliminacion-incompleta', 'El perfil de la cuenta sigue en la nube después de borrarlo.');
+  } catch (e) { throw aCloudError(e); }
+  return { documentos: borrados + 1 };
+}
+
 /* ---------- registros sincronizados: users/{uid}/<colección>/{id} ---------- */
 
 export async function leerColeccion(fb, uid, coleccion) {

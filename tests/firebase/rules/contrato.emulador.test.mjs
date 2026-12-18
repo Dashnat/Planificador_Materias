@@ -101,6 +101,34 @@ test('sincronización completa entre dos dispositivos con el SDK real y las regl
   assert.equal(A.S.subjects.some(s => s.id === 's2'), false); assert.equal(A.S.subjects.find(s => s.id === 's1').name, 'Editada');
 });
 
+test('Mi cuenta: carrera y pensum en preferences y cambio de nombre son aceptados por las reglas reales', async () => {
+  const fb = sesion('ana', 'ana@example.com');
+  await datos.asegurarPerfil(fb, fb.auth.currentUser, { displayName: 'Ana Prueba', career: 'Arquitectura', preferences: { universidad: 'UNPHU', carreraId: 'arq', pensumId: 'arq-2018' } });
+  await datos.actualizarPerfil(fb, 'ana', { career: 'Ingeniería Civil', preferences: { universidad: 'UNPHU', carreraId: 'ing-civil', pensumId: 'ing-civil-2020' } });
+  await datos.actualizarPerfil(fb, 'ana', { displayName: 'Ana María Prueba' });
+  const p = await datos.leerPerfil(fb, 'ana');
+  assert.equal(p.displayName, 'Ana María Prueba'); assert.equal(p.career, 'Ingeniería Civil');
+  assert.deepEqual({ ...p.preferences }, { universidad: 'UNPHU', carreraId: 'ing-civil', pensumId: 'ing-civil-2020' });
+  await assert.rejects(datos.actualizarPerfil(fb, 'ana', { email: 'otro@example.com' }), e => e.code === 'invalid-argument');
+});
+
+test('eliminar cuenta: eliminarDatosDeUsuario borra las 8 colecciones y el perfil de Ana, verifica, y no toca a Beto', async () => {
+  const fa = sesion('ana', 'ana@example.com'), fbeto = sesion('beto', 'beto@example.com');
+  for (const f of [fa, fbeto]) await datos.asegurarPerfil(f, f.auth.currentUser, {});
+  const regs = aRegistros(estadoMaximo()).registros;
+  const ops = [...regs].map(([ruta, d]) => { const [coleccion, ...resto] = ruta.split('/'); return { coleccion, id: resto.join('/'), data: d }; });
+  assert.deepEqual((await datos.escribirRegistros(fa, 'ana', ops)).rechazados, []);
+  await datos.escribirRegistros(fbeto, 'beto', [{ coleccion: 'subjects', id: 's1', data: { name: 'De Beto' } }]);
+  const r = await datos.eliminarDatosDeUsuario(fa, 'ana');
+  assert.equal(r.documentos, ops.length + 1);
+  assert.equal(await datos.leerPerfil(fa, 'ana'), null);
+  assert.deepEqual(await datos.leerTodo(fa, 'ana'), []);
+  assert.equal((await datos.leerColeccion(fbeto, 'beto', 'subjects')).length, 1, 'lo de Beto sigue ahí');
+  assert.ok(await datos.leerPerfil(fbeto, 'beto'));
+  // Beto no puede borrar lo de Ana (lo comprueba el cliente antes de llegar a las reglas)
+  await assert.rejects(datos.eliminarDatosDeUsuario(fbeto, 'ana'), e => e.code === 'permission-denied');
+});
+
 test('aislamiento: Beto no puede leer, listar ni escribir lo que UniTrack guardó para Ana', async () => {
   const fa = sesion('ana', 'ana@example.com');
   await datos.asegurarPerfil(fa, fa.auth.currentUser, {});

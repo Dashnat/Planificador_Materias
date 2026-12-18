@@ -27,7 +27,7 @@ const AUTH = {
   'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos antes de volver a intentarlo.',
   'auth/network-request-failed': 'No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo. Tus datos en este dispositivo no se tocan.',
   'auth/operation-not-allowed': 'El acceso con correo y contraseña no está habilitado todavía en este proyecto.',
-  'auth/requires-recent-login': 'Por seguridad, vuelve a iniciar sesión para hacer este cambio.',
+  'auth/requires-recent-login': 'Por seguridad necesitamos confirmar que eres tú. Cierra sesión, vuelve a iniciar sesión con tu contraseña e inténtalo de nuevo.',
   'auth/internal-error': 'Ocurrió un error interno del servicio de cuentas. Inténtalo de nuevo en unos minutos.',
   'auth/invalid-api-key': 'La configuración de la cuenta no es válida. Avisa a quien administra UniTrack.',
   'auth/app-deleted': 'El servicio de cuentas no está disponible.',
