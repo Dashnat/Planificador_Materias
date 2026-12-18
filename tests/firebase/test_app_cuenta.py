@@ -8,6 +8,7 @@ import functools
 import http.server
 import json
 import os
+import re
 import threading
 import unittest
 
@@ -57,7 +58,7 @@ class AppCuenta(unittest.TestCase):
         cls._pw.stop()
 
     # ---------- ayudas ----------
-    def abrir(self, seed=SEED, nube=None, sdk='fake', hash_='#cuenta', extra=None, viewport=None, esperar_nube=True):
+    def abrir(self, seed=SEED, nube=None, sdk='fake', hash_='#cuenta', extra=None, viewport=None, esperar_nube=True, transformar_html=None):
         """Contexto nuevo (almacenamiento propio). `nube`: copia de 'fake:*' de otro dispositivo. `extra`: {clave: valor} de localStorage ya existente."""
         ctx = self.browser.new_context(locale='es-DO', service_workers='block', accept_downloads=True, **({'viewport': viewport} if viewport else {}))
         self.addCleanup(ctx.close)
@@ -90,9 +91,18 @@ class AppCuenta(unittest.TestCase):
             ruta.abort()  # ninguna otra salida a internet (ni Google real)
         ctx.route('**/*', resto)
         ctx.route(GSTATIC + '*', gstatic)
+        if transformar_html:  # para probar con datos de biblioteca que la app real aún no trae (p. ej. una segunda versión de un pensum)
+            def pagina_modificada(ruta):
+                with open(INDEX, encoding='utf-8') as fh:
+                    html = fh.read()
+                ruta.fulfill(status=200, body=transformar_html(html).encode('utf-8'), headers={'content-type': 'text/html; charset=utf-8'})
+            ctx.route(re.compile(r'/index\.html(\?.*)?$'), pagina_modificada)
         pagina.goto(self.base + hash_, wait_until='load')
         if esperar_nube:
-            pagina.wait_for_function('window.UniTrackCloud!==undefined', timeout=15000)
+            try:
+                pagina.wait_for_function('window.UniTrackCloud!==undefined', timeout=30000)
+            except Exception as e:  # diagnóstico: por qué no cargó el módulo (error de carga, peticiones pendientes, errores de página)
+                raise AssertionError('UniTrackCloud no se definió: error=%r, sdk_pedido=%r, errores=%r' % (pagina.evaluate('window.UniTrackCloudError ? String(window.UniTrackCloudError) : null'), pagina.sdk_pedido, pagina.errores)) from e
         pagina.wait_for_timeout(150)
         return pagina
 
@@ -120,6 +130,26 @@ class AppCuenta(unittest.TestCase):
         p.evaluate("() => { location.hash = '#cuenta'; }")
         p.wait_for_selector('#ctaHead')
 
+    def carreras(self, p):
+        """[(id, nombre)] del desplegable de carrera (se abre y se cierra)."""
+        p.click('#acCbBtn')
+        ops = p.evaluate("() => [...document.querySelectorAll('#acCbList [role=option]')].map(o => [o.dataset.v, o.innerText.trim()])")
+        p.keyboard.press('Escape')
+        return ops
+
+    def elegir_carrera(self, p, cid=None, indice=0):
+        p.click('#acCbBtn')
+        if cid:
+            p.click('#acCbList [role=option][data-v="%s"]' % cid)
+        else:
+            p.locator('#acCbList [role=option]').nth(indice).click()
+        p.wait_for_selector('#acCbPop', state='hidden')
+
+    def cerrar_sesion(self, p):
+        p.click('#cp-salir')
+        p.wait_for_selector('#dMsg[open]')
+        p.click('#mFoot button:has-text("Cerrar sesión")')
+
     def llenar_registro(self, p, nombre='Ana Prueba', correo='ana@example.com', clave=CLAVE):
         p.wait_for_selector('#dCuenta[open] #cu-nombre')
         p.fill('#cu-nombre', nombre)
@@ -134,7 +164,7 @@ class AppCuenta(unittest.TestCase):
         self.ir_cuenta(p)
         p.click('#cuentaNube [data-cu=registro]')
         self.llenar_registro(p, nombre, correo, clave)
-        p.wait_for_selector('#cp-abrir', timeout=10000)
+        p.wait_for_selector('#cp-form', timeout=10000)
 
     def entrar(self, p, correo='ana@example.com', clave=CLAVE):
         self.ir_cuenta(p)
@@ -143,7 +173,7 @@ class AppCuenta(unittest.TestCase):
         p.fill('#cu-correo', correo)
         p.fill('#cu-clave', clave)
         p.click('#dCuenta form button[type=submit]')
-        p.wait_for_selector('#cp-abrir', timeout=10000)
+        p.wait_for_selector('#cp-form', timeout=10000)
 
     def elegir_carrera_en_asistente(self, p, texto='Arquitectura'):
         p.wait_for_selector('#wzQ')
@@ -281,7 +311,7 @@ class AppCuenta(unittest.TestCase):
         p.wait_for_function('window.__FAKE_FB__ && window.__FAKE_FB__.opts')
         p.evaluate('() => { window.__FAKE_FB__.opts.updateProfileDemora = 700; }')
         self.llenar_registro(p, nombre='Rosa Vargas')
-        p.wait_for_selector('#cp-abrir', timeout=15000)
+        p.wait_for_selector('#cp-form', timeout=15000)
         self.assertEqual(p.inner_text('#ctaN'), 'Rosa Vargas')
         self.assertNotIn('—', p.inner_text('#ctaHead'))
         p.wait_for_function('(k) => JSON.parse(localStorage.getItem(k)).settings.name === "Rosa Vargas"', arg=KEY, timeout=10000)
@@ -337,7 +367,7 @@ class AppCuenta(unittest.TestCase):
         p.fill('#cu-correo', 'luis@example.com')
         p.fill('#cu-clave', CLAVE); p.fill('#cu-confirmar', CLAVE); p.check('#cu-acepta')
         p.click('#dCuenta form button[type=submit]')
-        p.wait_for_selector('#cp-abrir', timeout=10000)
+        p.wait_for_selector('#cp-form', timeout=10000)
         despues = self.estado(p)
         self.assertEqual(despues['settings']['lib'], antes['settings']['lib'], 'la carrera y el pensum no se tocan')
         self.assertEqual(despues['settings']['career'], antes['settings']['career'])
@@ -372,7 +402,7 @@ class AppCuenta(unittest.TestCase):
         b.wait_for_function('window.UniTrackCloud&&window.UniTrackCloud.sesion.instantanea().usuario', timeout=10000)
         self.assertIsNone(b.query_selector('#wz'))
         self.ir_cuenta(b)
-        b.wait_for_selector('#cp-abrir')
+        b.wait_for_selector('#cp-form')
         self.assertIn('Sesión activa', b.inner_text('#cu-estado-sesion'))
 
     def test_recuperar_contrasena_responde_igual_exista_o_no(self):
@@ -443,9 +473,9 @@ class AppCuenta(unittest.TestCase):
         for k in self.claves(p):
             self.assertNotIn(CLAVE, self.ls(p, k) or '', k)
         p.reload(wait_until='load')
-        p.wait_for_selector('#cp-abrir', timeout=10000)
+        p.wait_for_selector('#cp-form', timeout=10000)
         self.assertEqual(self.fake(p, 'F.inits'), 1, 'una sola instancia de Firebase tras recargar')
-        p.click('#cp-salir')
+        self.cerrar_sesion(p)
         p.wait_for_selector('#cuentaNube [data-cu=entrar]', timeout=10000)
         self.assertIsNone(self.ls(p, CUENTA))
         self.assertEqual([m['id'] for m in self.estado(p)['subjects']], [m['id'] for m in antes['subjects']], 'cerrar sesión no borra datos locales')
@@ -482,15 +512,19 @@ class AppCuenta(unittest.TestCase):
     def test_mi_cuenta_cambiar_carrera_y_pensum_protege_los_datos(self):
         seed = json.loads(json.dumps(SEED_CON_DATOS))
         p = self.abrir(seed)
-        opciones = p.evaluate('() => [...document.querySelectorAll("#acC option")].map(o => [o.value, o.textContent]).filter(o => o[0])')
+        opciones = self.carreras(p)
         self.assertGreater(len(opciones), 3)
         self.assertEqual(p.input_value('#v-cuenta input[value=UNPHU]'), 'UNPHU')
-        # buscador sin segunda lista de carreras
-        p.fill('#acQ', 'arquitect')
-        filtradas = p.evaluate('() => [...document.querySelectorAll("#acC option")].filter(o => o.value).length')
+        # un solo componente: la búsqueda está DENTRO del desplegable (no hay un buscador y un selector sueltos)
+        self.assertEqual(p.locator('#acQ').count(), 0)
+        self.assertEqual(p.evaluate('() => [...document.querySelectorAll("#v-cuenta select")].map(s => s.id)'), ['acP'])
+        p.click('#acCbBtn')
+        p.fill('#acCbQ', 'arquitect')
+        filtradas = p.locator('#acCbList [role=option]').count()
+        self.assertGreaterEqual(filtradas, 1)
         self.assertLess(filtradas, len(opciones))
-        self.assertEqual(p.evaluate('() => document.querySelectorAll("select").length && [...document.querySelectorAll("#v-cuenta select")].map(s => s.id)'), ['acC', 'acP'])
-        p.select_option('#acC', index=1)
+        p.keyboard.press('Escape')
+        self.elegir_carrera(p, indice=1)
         pens = p.evaluate('() => [...document.querySelectorAll("#acP option")].map(o => [o.value, o.textContent]).filter(o => o[0])')
         self.assertTrue(pens)
         p.select_option('#acP', value=pens[-1][0])
@@ -509,7 +543,7 @@ class AppCuenta(unittest.TestCase):
         # segundo cambio (ya hay un pensum): avisa qué pasa con lo marcado, y cancelar no cambia nada
         ids_carreras = [o[0] for o in opciones]
         otra = [c for c in ids_carreras if c != e['settings']['lib']['c']][0]
-        p.select_option('#acC', value=otra)
+        self.elegir_carrera(p, cid=otra)
         pid2 = p.evaluate('() => [...document.querySelectorAll("#acP option")].filter(o => o.value).pop().value')
         p.select_option('#acP', value=pid2)
         p.click('#acGo')
@@ -531,7 +565,7 @@ class AppCuenta(unittest.TestCase):
         p = self.abrir(SEED_CON_DATOS)
         self.registrar(p)
         p.wait_for_function('() => window.UniTrackCloud.sesion.instantanea().estado === "listo"')
-        p.select_option('#acC', index=2)
+        self.elegir_carrera(p, indice=2)
         pid = p.evaluate('() => [...document.querySelectorAll("#acP option")].filter(o => o.value).pop().value')
         p.select_option('#acP', value=pid)
         p.click('#acGo')
@@ -563,7 +597,6 @@ class AppCuenta(unittest.TestCase):
     def test_cambiar_contrasena(self):
         p = self.abrir(SEED_CON_DATOS)
         self.registrar(p)
-        p.click('#cp-abrir')
         p.wait_for_selector('#cp-form')
         # contraseña actual incorrecta: error en el campo, sin cerrar nada
         p.fill('#cp-actual', 'Incorrecta99'); p.fill('#cp-nueva', NUEVA); p.fill('#cp-confirmar', NUEVA)
@@ -577,13 +610,13 @@ class AppCuenta(unittest.TestCase):
         # correcta
         p.fill('#cp-confirmar', NUEVA)
         p.click('#cp-form button[type=submit]')
-        p.wait_for_selector('#cp-form', state='detached', timeout=10000)
-        self.assertIn('Contraseña actualizada', p.inner_text('#v-cuenta'))
+        p.wait_for_selector('#v-cuenta :text("Contraseña actualizada")', timeout=10000)
+        self.assertEqual(p.input_value('#cp-actual'), '', 'los campos se vacían')
         for k in self.claves(p):
             v = self.ls(p, k) or ''
             self.assertNotIn(CLAVE, v, k); self.assertNotIn(NUEVA, v, k)
         # cerrar sesión y entrar con la nueva (la vieja ya no sirve)
-        p.click('#cp-salir')
+        self.cerrar_sesion(p)
         p.wait_for_selector('#cuentaNube [data-cu=entrar]')
         p.click('#cuentaNube [data-cu=entrar]')
         p.wait_for_selector('#dCuenta[open] #cu-correo')
@@ -593,14 +626,19 @@ class AppCuenta(unittest.TestCase):
         self.assertIn('incorrectos', p.inner_text('#cu-general'))
         p.fill('#cu-clave', NUEVA)
         p.click('#dCuenta form button[type=submit]')
-        p.wait_for_selector('#cp-abrir', timeout=10000)
+        p.wait_for_selector('#cp-form', timeout=10000)
         self.assertEqual(p.errores, [])
 
     def test_enlace_para_restablecer_contrasena_desde_mi_cuenta(self):
         p = self.abrir(SEED_CON_DATOS)
         self.registrar(p)
+        p.click('#cp-olvido-abrir')
+        p.wait_for_selector('#cp-olvido')
+        self.assertEqual(p.inner_text('#cp-olvido-correo'), 'ana@example.com', 'confirma el correo de la cuenta')
+        self.assertEqual(p.locator('#cp-olvido input[type=password]').count(), 0, 'no pide la contraseña actual')
+        self.assertEqual(self.fake(p, 'F.resets.length'), 0)
         p.click('#cp-recuperar')
-        p.wait_for_selector('#v-cuenta :text("Te enviamos un mensaje a ana@example.com")', timeout=10000)
+        p.wait_for_selector('#v-cuenta :text("Te enviamos un enlace para restablecer tu contraseña a ana@example.com")', timeout=10000)
         self.assertEqual(self.fake(p, 'F.resets.length'), 1)
 
     def test_eliminar_cuenta_pide_confirmacion_y_conserva_los_datos_locales(self):
@@ -662,7 +700,7 @@ class AppCuenta(unittest.TestCase):
         p.wait_for_selector('#ce-general:not([hidden])', timeout=10000)
         self.assertNotIn('se eliminó', p.inner_text('#v-cuenta'))
         self.assertIsNotNone(self.fake(p, 'F.auth.currentUser'), 'la cuenta sigue existiendo')
-        self.assertIn('cp-abrir', p.evaluate('() => document.body.innerHTML'))
+        self.assertIn('cp-form', p.evaluate('() => document.body.innerHTML'))
         self.assertEqual([m['name'] for m in self.estado(p)['subjects']], ['Diseño I'])
 
     def test_eliminar_cuenta_con_reglas_que_niegan_el_borrado_no_elimina_la_cuenta(self):
@@ -725,8 +763,7 @@ class AppCuenta(unittest.TestCase):
         self._probar_ojo(p, 'cu-confirmar', lambda: None)
         p.fill('#cu-nombre', 'Ana Prueba'); p.fill('#cu-correo', 'ana@example.com'); p.fill('#cu-clave', CLAVE); p.fill('#cu-confirmar', CLAVE); p.check('#cu-acepta')
         p.click('#dCuenta form button[type=submit]')
-        p.wait_for_selector('#cp-abrir', timeout=10000)
-        p.click('#cp-abrir')
+        p.wait_for_selector('#cp-form', timeout=10000)
         p.wait_for_selector('#cp-actual')
         for pref in ('cp-actual', 'cp-nueva', 'cp-confirmar'):
             self._probar_ojo(p, pref, lambda: None)
@@ -751,7 +788,7 @@ class AppCuenta(unittest.TestCase):
         self.registrar(p)
         ancho = p.evaluate('() => [document.documentElement.scrollWidth, window.innerWidth]')
         self.assertLessEqual(ancho[0], ancho[1])
-        for sel in ('#ctaNG', '#cp-abrir', '#cp-salir', '#ce-abrir', '#acGo'):
+        for sel in ('#ctaNG', '#cp-guardar', '#cp-salir', '#ce-abrir', '#acGo'):
             caja = p.query_selector(sel).bounding_box()
             self.assertGreaterEqual(caja['height'], 36, sel)
             self.assertLessEqual(caja['x'] + caja['width'], 361, sel)
@@ -837,7 +874,7 @@ class AppCuenta(unittest.TestCase):
         uid_a = self.fake(p, 'F.auth.currentUser.uid')
         r = p.evaluate('async () => { const x = await window.UniTrackCloud.sincronizacion.ejecutar({ estrategia: "fusionar" }); return x.ok; }')
         self.assertTrue(r)
-        p.click('#cp-salir')
+        self.cerrar_sesion(p)
         p.wait_for_selector('#cuentaNube [data-cu=registro]', timeout=10000)
         self.registrar(p, nombre='Beto Prueba', correo='beto@example.com')
         uid_b = self.fake(p, 'F.auth.currentUser.uid')
@@ -910,7 +947,7 @@ class AppCuenta(unittest.TestCase):
             exp = json.load(f)
         self.assertEqual(exp['app'], 'planificador-universitario')
         self.assertEqual(exp['version'], 2)
-        self.assertEqual(set(exp['data']), {'settings', 'study', 'comp', 'periods', 'subjects', 'activities', 'acad', 'pensum', 'pensumHist', 'trash', 'currentPeriodId', 'updatedAt'})
+        self.assertEqual(set(exp['data']), {'settings', 'study', 'comp', 'periods', 'subjects', 'activities', 'acad', 'pensum', 'pensumHist', 'progreso', 'progresoMig', 'trash', 'currentPeriodId', 'updatedAt'})
         texto = json.dumps(exp)
         uid = self.fake(p, 'F.auth.currentUser.uid')
         self.assertNotIn(uid, texto)

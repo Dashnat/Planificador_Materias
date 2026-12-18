@@ -59,18 +59,18 @@ export function crearPaginaCuenta({ sesion, puente, ui }) {
       h('div', { class: 'bar', style: 'margin:12px 0 0' }, boton('Reintentar', '', () => ui.accion('reintentar'), { 'data-cu': 'reintentar' })));
   }
 
-  /* ---------- seguridad ---------- */
+  /* ---------- seguridad: UN solo apartado «Cambiar contraseña» (la conozco → cambiarla; la olvidé → enlace oficial de Firebase) ---------- */
   function formClave() {
     const c = {
       actual: campo({ id: 'actual', prefijo: 'cp-', etiqueta: 'Contraseña actual', tipo: 'password', autocompletar: 'current-password', max: LIMITES.claveMax, alternar: true }),
-      nueva: campo({ id: 'nueva', prefijo: 'cp-', etiqueta: 'Contraseña nueva', tipo: 'password', autocompletar: 'new-password', max: LIMITES.claveMax, ayuda: ' mínimo ' + LIMITES.claveMin + ' caracteres, con letras y números', alternar: true }),
-      confirmar: campo({ id: 'confirmar', prefijo: 'cp-', etiqueta: 'Repite la contraseña nueva', tipo: 'password', autocompletar: 'new-password', max: LIMITES.claveMax, alternar: true }),
+      nueva: campo({ id: 'nueva', prefijo: 'cp-', etiqueta: 'Nueva contraseña', tipo: 'password', autocompletar: 'new-password', max: LIMITES.claveMax, ayuda: ' mínimo ' + LIMITES.claveMin + ' caracteres, con letras y números', alternar: true }),
+      confirmar: campo({ id: 'confirmar', prefijo: 'cp-', etiqueta: 'Repetir nueva contraseña', tipo: 'password', autocompletar: 'new-password', max: LIMITES.claveMax, alternar: true }),
     };
     const fuerza = medidorDeFuerza();
     c.nueva.input.addEventListener('input', () => fuerza.setAttribute('data-n', String(fortalezaDeClave(c.nueva.input.value))));
     const aviso = avisoGeneral('cp-general');
-    const guardar = h('button', { type: 'submit', class: 'btn pri', text: 'Guardar contraseña' });
-    return h('form', { class: 'cu-form cu-panel', id: 'cp-form', novalidate: true, 'aria-label': 'Cambiar contraseña', onsubmit: ev => {
+    const guardar = h('button', { type: 'submit', class: 'btn pri', id: 'cp-guardar', text: 'Guardar nueva contraseña' });
+    return h('form', { class: 'cu-form', id: 'cp-form', novalidate: true, 'aria-label': 'Cambiar contraseña', onsubmit: ev => {
       ev.preventDefault();
       const v = validarCambioClave({ actual: c.actual.input.value, nueva: c.nueva.input.value, confirmar: c.confirmar.input.value });
       mostrarErrores(c, v.errores);
@@ -89,9 +89,25 @@ export function crearPaginaCuenta({ sesion, puente, ui }) {
         pintarAhora();
       });
     } },
-      h('p', { class: 'hint', text: 'Por seguridad te pedimos tu contraseña actual. Si no la recuerdas, usa «Enviar enlace para restablecerla».' }),
       c.actual.fila, c.nueva.fila, fuerza, c.confirmar.fila, aviso,
-      h('div', { class: 'cu-acciones' }, guardar, h('button', { type: 'button', class: 'btn', text: 'Cancelar', onclick: () => { panel = ''; pintarAhora(); } })));
+      h('div', { class: 'cu-acciones' }, guardar));
+  }
+
+  /* «¿Olvidaste tu contraseña?»: confirma el correo de la cuenta y envía el enlace OFICIAL de Firebase. No pide la contraseña actual. */
+  function panelOlvido(s) {
+    const aviso = h('p', { class: 'cu-aviso', role: 'status', hidden: true });
+    const enviar = boton('Enviar enlace', 'pri', () => conCarga(enviar, 'Enviando…', aviso, async () => {
+      await sesion.recuperarPropia();
+      panel = '';
+      mensajeClave = { texto: 'Te enviamos un enlace para restablecer tu contraseña a ' + s.usuario.email + '. Ábrelo desde tu correo (revisa también la carpeta de correo no deseado) y elige una contraseña nueva.', tipo: 'ok' };
+      pintarAhora();
+    }), { id: 'cp-recuperar' });
+    return h('div', { class: 'cu-panel', id: 'cp-olvido', role: 'group', 'aria-label': 'Restablecer la contraseña por correo' },
+      h('p', { text: 'Te enviaremos un enlace oficial de restablecimiento al correo de tu cuenta:' }),
+      h('p', { class: 'cu-correo-conf', id: 'cp-olvido-correo' }, h('b', { text: s.usuario.email })),
+      h('p', { class: 'hint', text: 'No necesitas tu contraseña actual. Con el enlace eliges una contraseña nueva en la página segura de Firebase.' }),
+      aviso,
+      h('div', { class: 'cu-acciones' }, enviar, h('button', { type: 'button', class: 'btn', id: 'cp-olvido-cancelar', text: 'Cancelar', onclick: () => { panel = ''; pintarAhora(); } })));
   }
 
   function bloqueSeguridad(s) {
@@ -100,19 +116,19 @@ export function crearPaginaCuenta({ sesion, puente, ui }) {
     const aviso = h('p', { class: 'cu-aviso', role: 'status', hidden: true });
     if (mensajeClave) ponerAviso(aviso, mensajeClave.texto, mensajeClave.tipo);
     mensajeClave = null;
-    const rec = boton('Enviar enlace para restablecerla', '', () => conCarga(rec, 'Enviando…', aviso, async () => {
-      await sesion.recuperarPropia();
-      ponerAviso(aviso, 'Te enviamos un mensaje a ' + s.usuario.email + ' para elegir una contraseña nueva. Revisa también la carpeta de correo no deseado.', 'ok');
-    }), { id: 'cp-recuperar' });
+    const olvido = h('button', { type: 'button', class: 'cu-enlace', id: 'cp-olvido-abrir', text: '¿Olvidaste tu contraseña?', 'aria-expanded': panel === 'olvido' ? 'true' : 'false', 'aria-controls': 'cp-olvido', onclick: () => { panel = panel === 'olvido' ? '' : 'olvido'; pintarAhora(); } });
     return h('section', { class: 'card cu-pg', 'aria-labelledby': 'cu-h-seg' },
       h('h2', { id: 'cu-h-seg', text: 'Seguridad' }),
       h('p', { class: 'd', text: 'Tu contraseña la guarda Firebase Authentication; UniTrack nunca la guarda ni la ve.' }),
       h('dl', { class: 'info' }, h('dt', { text: 'Estado de la sesión' }), h('dd', { id: 'cu-estado-sesion', text: estadoTxt }), h('dt', { text: 'Correo de acceso' }), h('dd', { text: s.usuario.email }), h('dt', { text: 'Inicio de sesión' }), h('dd', { text: 'Correo y contraseña' })),
       s.aviso ? h('p', { class: 'cu-aviso', role: 'status', text: s.aviso }) : null,
-      aviso,
-      panel === 'clave' ? formClave() : h('div', { class: 'bar', style: 'margin:12px 0 0' }, boton('Cambiar contraseña', '', () => { panel = 'clave'; mensajeFinal = null; pintarAhora(); }, { id: 'cp-abrir', 'aria-expanded': 'false' }), rec));
+      h('div', { class: 'cu-bloque' },
+        h('h3', { id: 'cp-titulo', text: 'Cambiar contraseña' }),
+        aviso,
+        formClave(),
+        h('p', { class: 'cu-olvido' }, olvido),
+        panel === 'olvido' ? panelOlvido(s) : null));
   }
-
   /* ---------- administrar la cuenta ---------- */
   function formEliminar(s) {
     const clave = campo({ id: 'clave', prefijo: 'ce-', etiqueta: 'Tu contraseña', tipo: 'password', autocompletar: 'current-password', max: LIMITES.claveMax, alternar: true });
@@ -153,11 +169,15 @@ export function crearPaginaCuenta({ sesion, puente, ui }) {
 
   function bloqueAdministrar(s) {
     const aviso = h('p', { class: 'cu-aviso err', role: 'alert', hidden: true });
-    const salir = boton('Cerrar sesión', '', () => conCarga(salir, 'Cerrando…', aviso, async () => {
+    const cerrar = () => conCarga(salir, 'Cerrando…', aviso, async () => {
       await sesion.salir();
       puente.toast('Sesión cerrada. Tus datos siguen en este dispositivo.');
       if (puente.alCerrarSesion) puente.alCerrarSesion();
-    }), { id: 'cp-salir' });
+    });
+    /* Nunca se cierra la sesión directamente: primero se pide confirmación (Volver no cambia nada). */
+    const salir = boton('Cerrar sesión', '', () => puente.dialogo('¿Quieres cerrar tu sesión?',
+      'Se cerrará tu sesión actual de UniTrack. Tu cuenta seguirá existiendo y podrás volver a entrar cuando quieras.',
+      [{ t: 'Volver' }, { t: 'Cerrar sesión', pri: true, fn: cerrar }]), { id: 'cp-salir' });
     return h('section', { class: 'card cu-pg', 'aria-labelledby': 'cu-h-adm' },
       h('h2', { id: 'cu-h-adm', text: 'Administrar cuenta' }),
       h('div', { class: 'cu-bloque' },
@@ -184,7 +204,8 @@ export function crearPaginaCuenta({ sesion, puente, ui }) {
     const s = sesion.instantanea();
     firma = firmaDe(s);
     host.replaceChildren(...contenido(s));
-    if (panel) { const f = host.querySelector('form input'); if (f) f.focus(); }
+    if (panel === 'eliminar') { const f = host.querySelector('#ce-form input'); if (f) f.focus(); }
+    else if (panel === 'olvido') { const f = host.querySelector('#cp-recuperar'); if (f) f.focus(); }
   }
 
   /* Pinta el bloque dentro de `el` (index.html lo llama cada vez que dibuja «Mi cuenta»). */

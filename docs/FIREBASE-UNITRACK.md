@@ -227,3 +227,61 @@ Los usuarios antiguos con datos no ven la bienvenida (el asistente solo aparece 
 - **Eliminar cuenta con las reglas aún sin publicar:** mientras `firestore.rules` no esté publicada, Firestore deniega todo; el borrado de datos de la nube falla y, por diseño, la cuenta no se elimina (se informa). Tras publicar las reglas, el borrado es posible porque el dueño puede borrar sus 8 colecciones y `users/{uid}`.
 - Nada de esto se probó contra Firebase real (Authentication, envío de correos, límites del plan Spark): solo contra el SDK falso y el emulador de reglas.
 - El nombre local y el de la cuenta pueden diferir si se editan en dispositivos distintos; no hay sincronización automática (la elección se hace desde Mi cuenta).
+
+## 14. Segunda fase: avance por carrera, selector único y pensums de solo consulta
+
+### 14.1 Avance académico independiente por carrera y versión de pensum
+
+**Modelo anterior (la causa del problema).** El avance (aprobadas `passed`, en plan `plan`, convalidadas `conv`, reprobadas `fail`, letras `lit`, semestre ofrecido `off`) vive dentro del pensum personal `S.pensum`. Al cambiar de carrera se creaba un pensum nuevo y se copiaba **automáticamente** lo que coincidía por código; el resto solo quedaba como una copia suelta en `pensumHist`. Al volver a Arquitectura se partía otra vez desde cero + lo que coincidiera con Medicina, así que parte del avance original «desaparecía».
+
+**Modelo nuevo.** `S.progreso` (en `planificador-universitario:v2`, local; **no** se sube a Firestore) guarda **una entrada por combinación `carrera|pensum`** de la biblioteca institucional (`car-arq|pen-arq-1`):
+
+```
+progreso["car-arq|pen-arq-1"] = {
+  c, p, at, name, origen,               // origen: '' | 'actual' | 'historial' (solo lo marca la migración)
+  passed[], plan[], conv[], fail[],      // códigos de materia
+  lit{código: 'A'|'B'|'C'}, off{código: 1..4},
+  eq{código: {c, p, n, at}},             // origen de cada equivalencia aceptada
+  meta                                   // origen/estado de revisión del pensum
+}
+```
+
+No se inventaron campos: son exactamente los que ya tenía el pensum personal. Los créditos obtenidos, los períodos completados y el porcentaje de avance **se calculan** desde ese avance y la estructura del pensum, igual que antes. Las notas, el horario y la asistencia son de los períodos académicos y no dependen del pensum.
+
+**Reglas.** `penArchive()` (que ya se llamaba en todo reemplazo o retiro del pensum) ahora también guarda el avance de la combinación activa (`progGuardarActivo`). Al elegir una combinación (`libApply`): si ya tiene avance guardado se **restaura tal cual**; si no, empieza en blanco. Nunca se sobrescribe el avance de otra combinación; `pensumHist` y las copias de seguridad se siguen creando como antes.
+
+**Equivalencias.** Las materias que coinciden por código con el avance de la carrera anterior ya no se copian solas: el diálogo de cambio las **propone** (casilla opcional, desmarcada por defecto). Si se aceptan, se marcan como *convalidadas* y se anota su origen en `eq`; la entrada original de la carrera de origen no se modifica. «Información de mi pensum» muestra cuántas materias se reconocieron y desde dónde.
+
+**Mi cuenta → «Avance guardado por carrera»** lista las combinaciones guardadas (solo lectura).
+
+### 14.2 Migración desde el modelo anterior
+
+`normalize()` (carga, importación, restauración) ejecuta `progMigrar()` **una sola vez** por dato (marca `progresoMig = {v:1, claves[], revertida?}`):
+1. crea la primera entrada de la combinación activa a partir de `S.pensum` (`origen:'actual'`);
+2. rescata además, para cada combinación de la biblioteca que aparezca en `pensumHist`, la copia más reciente (`origen:'historial'`): así el avance que se «perdía» al cambiar de carrera se recupera;
+3. no toca `S.pensum` ni `S.pensumHist`, no pisa entradas existentes ni duplica (idempotente), y si algo falla no deja nada a medias;
+4. antes de persistir, el arranque guarda una copia de seguridad con los datos tal como estaban («Antes de crear el historial de avance por carrera»);
+5. **reversible:** Mi cuenta → Avance guardado → «Deshacer la migración inicial» elimina solo las entradas creadas por la migración que nadie volvió a guardar; los datos originales nunca se modificaron y la migración revertida no se vuelve a hacer sola.
+
+Funciona igual sin cuenta Firebase y con ella; no se sube nada y la sincronización automática sigue desactivada. Importar/sincronizar con «reemplazar» fusiona `progreso` (`progMerge`) en vez de descartar el local; la exportación JSON incluye `progreso` y `progresoMig`.
+
+### 14.3 Otros cambios
+
+- **Selector único de carrera** (Mi cuenta): un solo desplegable con búsqueda integrada (filtra sin tildes, resalta coincidencias, estado sin resultados, ↑/↓/Home/End/Enter/Esc, `aria-activedescendant`, lista desplazable, móvil). Lee la biblioteca institucional (`LIB`); no hay un catálogo duplicado. Si la carrera tiene una sola versión, queda elegida.
+- **Cambiar contraseña** es un único apartado: contraseña actual, nueva, repetir (fortaleza validada, reautenticación si Firebase la exige) y, debajo, «¿Olvidaste tu contraseña?», que confirma el correo de la cuenta y envía el enlace oficial de Firebase sin pedir la contraseña actual. No se guardan contraseñas en ningún almacenamiento propio.
+- **Cerrar sesión** pide confirmación (modal «¿Quieres cerrar tu sesión?», Volver / Cerrar sesión); Volver y Escape no cambian nada; los datos locales y la cuenta se conservan.
+- **Recursos UNPHU = solo consulta.** Se quitó «Usar como mi pensum»; solo se consulta (carreras, versiones, períodos, materias, créditos, requisitos) y se remite a Mi cuenta. Mirar la biblioteca no modifica el perfil ni el avance. La vista Pensum sin pensum también remite a Mi cuenta (el selector vive solo allí).
+- **Presentación de pensums:** nombres claros («Pensum 2024-1»; «Pensum sin año» cuando el nombre de la versión no trae año: no se inventa) y sin avisos internos («pendiente de revisión», «extraído de un PDF», «compáralo con UNPHUSIST»…). **Solo es presentación**: `status`, `file`, `chk`, `added` y `meta.review` siguen intactos. El control de revisión previo al lanzamiento está en `docs/REVISION-PENSMUS-PRELANZAMIENTO.md` (0 de 25 pensums verificados).
+- **Tarjetas del pensum** (Materias · Períodos · Créditos) en Mi cuenta y Recursos, con los datos del pensum elegido (si no trae créditos se muestra «—»). El campo «Créditos totales» manual solo aparece si el pensum no trae créditos.
+- `sw.js`: `plan-v52`.
+
+### 14.4 Pruebas de la segunda fase
+
+- `tests/firebase/test_app_fase2.py` (navegador + SDK falso): Arquitectura→Medicina→Arquitectura, Arquitectura→Ing. Civil→Arquitectura, versiones 2024-1/2026-1 de una misma carrera (se inyecta una segunda versión en la biblioteca **solo en la prueba**), equivalencias opcionales con origen registrado, usuario sin cuenta y con cuenta (nada se sube), recarga y cierre/reapertura, migración (con historial rescatado, copia previa, idempotencia y reversión), datos corruptos, exportación; selector (filtro, resaltado, teclado, ARIA, móvil); contraseña (un apartado, débil, reautenticación, «olvidé» sin pedir contraseña); cierre de sesión con modal; Recursos de solo consulta; etiquetas y ausencia de avisos internos; tarjetas y créditos manuales.
+
+### 14.5 Límites conocidos
+
+- Cada carrera de la biblioteca tiene hoy **una sola** versión de pensum; el soporte de varias versiones por carrera está probado inyectando una segunda en la prueba, pero la biblioteca real aún no las trae.
+- El avance por carrera es **local a cada dispositivo** (como el resto de los datos, mientras no haya sincronización automática).
+- Los pensums siguen **sin verificar** (extraídos de PDF): el checklist previo al lanzamiento está pendiente y no se corrigió ningún dato de materias, créditos o períodos.
+- Nada se probó contra Firebase real.

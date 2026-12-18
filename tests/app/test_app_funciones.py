@@ -5,7 +5,7 @@ Se comprueba con la app abierta y manejada desde su propia página (sus funcione
 - horario: choques de horario (terminar justo cuando empieza otra clase no es choque);
 - notas: suma de las cuatro evaluaciones, letra según la escala, índice ponderado por créditos y la nota que falta;
 - asistencia: horas de falta contra el límite, estados y que un día sin clase no cuente;
-- pensum: los pensums de la biblioteca se presentan como pendientes de revisión, no como oficiales;
+- pensum: los pensums de la biblioteca se muestran con nombres claros, sin avisos internos, y su estado de revisión se conserva en los datos;
 - móvil: ninguna sección desborda a 375 px y los botones pequeños son tocables;
 - ninguna sección lanza errores de JavaScript.
 Se omiten si no hay Playwright o un navegador."""
@@ -171,13 +171,20 @@ class AppReal(unittest.TestCase):
         self.assertIn('1 conflicto de horario', self.texto(s, 'inicio'))
 
     # ---- pensum ----
-    def test_pensum_de_la_biblioteca_se_presenta_como_pendiente_de_revision(self):
+    def test_pensum_de_la_biblioteca_no_muestra_avisos_internos_pero_conserva_su_estado_de_revision(self):
+        """El estudiante ve nombres claros («Pensum 2024-1»), sin «pendiente de revisión» ni avisos de PDF; el estado interno de cada pensum sigue en los datos."""
         s = self.abrir()
-        self.ir(s, 'pensum')
-        t = s.page.inner_text('#v-pensum')
-        self.assertIn('pendientes de revisión', t)
-        self.assertIn('no son documentos oficiales verificados', t)
-        self.assertNotRegex(t, r'(?i)documento oficial|verificado por')
+        prohibidos = ('pendiente de revisión', 'pendientes de revisión', 'Extraído', 'extraído', 'no está verificado', 'Compáralo', 'Confirma siempre', 'documentos oficiales verificados')
+        for ruta in ('pensum', 'cuenta', 'ayuda'):
+            self.ir(s, ruta)
+            t = s.page.inner_text('#v-' + ruta)
+            for frag in prohibidos:
+                self.assertNotIn(frag, t, '%s: %s' % (ruta, frag))
+            self.assertNotRegex(t, r'(?i)documento oficial|verificado por')
+        # el estado de revisión NO se borró: sigue en la biblioteca (informe interno)
+        info = s.page.evaluate('() => ({pend: window.__libReport.pending, total: window.__libReport.pensums})')
+        self.assertGreater(info['pend'], 0)
+        self.assertEqual(info['pend'], info['total'], 'ningún pensum se declara verificado sin comprobarlo')
 
     # ---- móvil y errores ----
     def recorrer(self, s):
