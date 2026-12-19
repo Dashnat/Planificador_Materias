@@ -23,7 +23,7 @@ export function calcularEstado(e = {}) {
   const base = { pendientes, errores, decisiones };
   if (!e.activo) return { estado: ESTADOS_SYNC.DESACTIVADO, etiqueta: 'Desactivada', detalle: 'La sincronización de datos está apagada en este dispositivo.', ...base };
   if (decisiones > 0) return { estado: ESTADOS_SYNC.DECISION, etiqueta: 'Necesita tu decisión', detalle: plural(decisiones, 'cambio necesita', 'cambios necesitan') + ' que elijas qué versión conservar. No se pierde nada mientras tanto.', ...base };
-  if (errores > 0 || e.limitado) return { estado: ESTADOS_SYNC.ERROR, etiqueta: 'Error', detalle: e.limitado ? 'Este navegador no permite guardar la copia de control (¿modo privado?). Tus datos siguen intactos.' : plural(errores, 'cambio no se pudo', 'cambios no se pudieron') + ' enviar. Se reintentará solo; tus datos están a salvo en este dispositivo.', ...base };
+  if (errores > 0 || e.limitado) return { estado: ESTADOS_SYNC.ERROR, etiqueta: 'Error', detalle: e.mensajeError ? e.mensajeError : e.limitado ? 'Este navegador no permite guardar la copia de control (¿modo privado?). Tus datos siguen intactos.' : plural(errores, 'cambio no se pudo', 'cambios no se pudieron') + ' enviar. Se reintentará solo; tus datos están a salvo en este dispositivo.', ...base };
   if (e.soloObservacion) {
     return { estado: ESTADOS_SYNC.OBSERVACION, etiqueta: 'Observación local', detalle: pendientes ? plural(pendientes, 'cambio registrado', 'cambios registrados') + ' en este dispositivo. Todavía no se envía nada a la nube.' : 'Sin cambios nuevos. Todavía no se envía nada a la nube.', ...base };
   }
@@ -38,7 +38,7 @@ export function crearAlmacenEstado(inicial = {}) {
   let entrada = { activo: false, enLinea: true, ...inicial };
   let actual = calcularEstado(entrada);
   const oyentes = new Set();
-  const firma = s => [s.estado, s.pendientes, s.errores, s.decisiones].join('|');
+  const firma = s => [s.estado, s.pendientes, s.errores, s.decisiones, s.detalle].join('|');
   return {
     actual: () => actual,
     entrada: () => ({ ...entrada }),

@@ -57,6 +57,13 @@ class ModulosNode(unittest.TestCase):
     def test_fase0_infraestructura(self):
         self._correr('test_fase0_infra.mjs', 14)
 
+    # ---- Fase 1 (nube de Firestore con revisiones, recuperación, historial por carrera, conflictos): Firebase SIMULADO, no real ----
+    def test_fase1_nube_y_dispositivos(self):
+        self._correr('test_fase1_nube.mjs', 18)
+
+    def test_fase1_modelo_fusion_textos(self):
+        self._correr('test_fase1_modelo_texto.mjs', 8)
+
     def test_contrato_cliente_reglas(self):
         # lo que UniTrack escribe de verdad (perfil, registros, borrados lógicos) es aceptado por las reglas reales
         self._correr('test_contrato.mjs', 8)

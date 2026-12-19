@@ -12,7 +12,7 @@ import { fortalezaDeClave, validarCambioClave, validarEliminacion } from './vali
 import { ESTADOS } from './session.js';
 import { avisoGeneral, campo, h, medidorDeFuerza, mostrarErrores, ponerAviso } from './dom.js';
 
-export function crearPaginaCuenta({ sesion, puente, ui, sync }) {
+export function crearPaginaCuenta({ sesion, puente, ui, sync, decisiones }) {
   let host = null;
   let firma = '';
   let panel = '';          // '', 'clave' o 'eliminar': qué panel está abierto
@@ -130,14 +130,16 @@ export function crearPaginaCuenta({ sesion, puente, ui, sync }) {
         h('p', { class: 'cu-olvido-nota', id: 'cp-olvido-nota' }, h('i', { class: 'cu-ic', 'aria-hidden': 'true', text: 'i' }), h('span', {}, h('b', { text: 'Importante: ' }), 'después de solicitar el enlace de recuperación, revisa también tu carpeta de spam o correo no deseado. En ocasiones, los mensajes automáticos de Firebase pueden llegar allí.')),
         panel === 'olvido' ? panelOlvido(s) : null));
   }
-  /* ---------- sincronización de datos (beta, Fase 0: solo observa) ---------- */
+  /* ---------- sincronización de datos (beta, Fase 1: sincroniza de verdad, solo si la persona la activa) ---------- */
   function pintarEstadoSync() {
-    const chip = document.getElementById('sy-chip'), det = document.getElementById('sy-detalle'), cuerpo = document.getElementById('sy-cuerpo');
+    const chip = document.getElementById('sy-chip'), det = document.getElementById('sy-detalle'), cuerpo = document.getElementById('sy-cuerpo'), rev = document.getElementById('sy-revisar'), ahora = document.getElementById('sy-ahora');
     if (!chip || !sync) return;
     const e = sync.estado.actual();
     chip.textContent = e.etiqueta; chip.setAttribute('data-estado', e.estado);
     if (det) det.textContent = e.detalle;
-    if (cuerpo) cuerpo.hidden = !e.pendientes && e.estado === 'desactivado';
+    if (cuerpo) cuerpo.hidden = e.estado === 'desactivado';
+    if (rev) rev.hidden = !e.decisiones;
+    if (ahora) ahora.disabled = e.estado === 'sincronizando';
   }
   function bloqueSincronizacion(s) {
     const uid = s.usuario.uid;
@@ -148,22 +150,30 @@ export function crearPaginaCuenta({ sesion, puente, ui, sync }) {
     casilla.addEventListener('change', async () => {
       casilla.disabled = true; ponerAviso(aviso, '', 'err');
       try {
-        if (casilla.checked) { await sync.activar(uid); puente.toast('Prueba beta activada: solo se registran los cambios en este dispositivo.'); }
-        else { await sync.desactivar(uid); puente.toast('Prueba beta desactivada. Se quitó la copia de control de este dispositivo.'); }
-      } catch (err) { casilla.checked = !casilla.checked; ponerAviso(aviso, (err && err.message) || 'No se pudo cambiar la prueba beta.', 'err'); }
+        if (casilla.checked) {
+          ponerAviso(aviso, 'Haciendo una copia de seguridad y sincronizando…', 'ok');
+          await sync.activar(uid);
+          ponerAviso(aviso, '', 'ok');
+          const est = sync.estado.actual();
+          if (est.estado === 'error') ponerAviso(aviso, est.detalle, 'err');
+          else puente.toast(est.estado === 'decision' ? 'Sincronización activada. Hay cambios que necesitan tu decisión.' : 'Sincronización activada.');
+        } else { await sync.desactivar(uid); ponerAviso(aviso, '', 'ok'); puente.toast('Sincronización apagada. Tus datos siguen en este dispositivo y en tu cuenta.'); }
+      } catch (err) { casilla.checked = !casilla.checked; ponerAviso(aviso, (err && err.message) || 'No se pudo cambiar la sincronización.', 'err'); }
       finally { casilla.disabled = false; pintarEstadoSync(); }
     });
     return h('section', { class: 'card cu-pg', id: 'sy-seccion', 'aria-labelledby': 'cu-h-sync' },
       h('h2', { id: 'cu-h-sync', text: 'Sincronización de datos · beta' }),
-      h('p', { class: 'd', text: 'Prueba opcional, apagada por defecto. Todavía no se envía ni se cambia nada: tus materias, notas, horario y demás datos siguen guardados solo en este dispositivo.' }),
-      h('label', { class: 'chk', for: 'sy-beta' }, casilla, h('span', { text: 'Registrar los cambios de este dispositivo (prueba beta)' })),
-      h('p', { class: 'hint', text: 'Guarda en este navegador una copia de control para saber qué cambió. No sube nada a la nube y puedes apagarla cuando quieras.' }),
+      h('p', { class: 'd', text: 'Prueba opcional, apagada por defecto. Al activarla, tus materias, notas, asistencia, horarios, tareas, períodos, carrera y pensum (con el avance de cada carrera) se guardan en tu cuenta y se recuperan al iniciar sesión en otro dispositivo.' }),
+      h('label', { class: 'chk', for: 'sy-beta' }, casilla, h('span', { text: 'Sincronizar mis datos con mi cuenta (prueba beta)' })),
+      h('p', { class: 'hint', text: 'Antes de activarla se crea una copia de seguridad en este dispositivo. Nada se borra por faltar en otro dispositivo y, si dos dispositivos cambian lo mismo de forma distinta, te preguntamos qué conservar. Puedes apagarla cuando quieras: tus datos no se tocan.' }),
       aviso,
       h('div', { id: 'sy-cuerpo', hidden: !activa },
         h('p', { class: 'cu-estado' }, h('span', { class: 'sy-chip', id: 'sy-chip', role: 'status', 'data-estado': e.estado, text: e.etiqueta })),
-        h('p', { class: 'hint', id: 'sy-detalle', text: e.detalle })));
+        h('p', { class: 'hint', id: 'sy-detalle', text: e.detalle }),
+        h('div', { class: 'bar', style: 'margin:8px 0 0' },
+          h('button', { type: 'button', class: 'btn', id: 'sy-ahora', text: 'Sincronizar ahora', onclick: () => { sync.sincronizarAhora(); } }),
+          h('button', { type: 'button', class: 'btn pri', id: 'sy-revisar', text: 'Revisar y decidir', hidden: !e.decisiones, onclick: () => { if (decisiones) decisiones.abrir(); } }))));
   }
-
   /* ---------- administrar la cuenta ---------- */
   function formEliminar(s) {
     const clave = campo({ id: 'clave', prefijo: 'ce-', etiqueta: 'Tu contraseña', tipo: 'password', autocompletar: 'current-password', max: LIMITES.claveMax, alternar: true });
@@ -185,6 +195,7 @@ export function crearPaginaCuenta({ sesion, puente, ui, sync }) {
         }
         clave.input.value = '';
         panel = '';
+        if (sync && sync.olvidar) await sync.olvidar(uidActual);
         mensajeFinal = { texto: 'Tu cuenta se eliminó. Tus datos de este dispositivo (materias, notas, horario…) siguen intactos y puedes seguir usando UniTrack sin cuenta.', tipo: 'ok', uid: uidActual };
         if (puente.alCuentaEliminada) puente.alCuentaEliminada();
         puente.toast('Cuenta eliminada. Tus datos locales siguen en este dispositivo.');

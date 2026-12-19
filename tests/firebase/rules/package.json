@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "pretest": "node copiar-reglas.mjs",
-    "test": "firebase emulators:exec --only firestore --project demo-unitrack \"node --test --test-concurrency=1 firestore.rules.test.mjs contrato.emulador.test.mjs\""
+    "test": "firebase emulators:exec --only firestore --project demo-unitrack \"node --test --test-concurrency=1 firestore.rules.test.mjs contrato.emulador.test.mjs sync.emulador.test.mjs\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",

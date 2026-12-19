@@ -243,6 +243,16 @@ export function crearSesion(deps) {
       if (st.perfil) poner({ perfil: { ...st.perfil, career, preferences } });
       return { ok: true };
     },
+    /* Interruptor de la sincronización de datos de ESTA cuenta (beta, Fase 1). Vive en el perfil (dentro de «preferences», que las reglas ya
+     * admiten) para que otro dispositivo sepa que la cuenta tiene datos sincronizados y los recupere al iniciar sesión. No guarda datos académicos. */
+    async guardarSincronizacion(activa) {
+      const { fb: f, uid } = requerirSesion();
+      const previas = (st.perfil && st.perfil.preferences && typeof st.perfil.preferences === 'object') ? st.perfil.preferences : {};
+      const preferences = { ...previas, sincronizacion: { activa: !!activa, desde: Date.now() } };
+      await conLimite(D.actualizarPerfil(f, uid, { preferences }));
+      if (st.perfil) poner({ perfil: { ...st.perfil, preferences } });
+      return { ok: true };
+    },
     async cambiarClave(d) { const { fb: f } = requerirSesion(); return A.cambiarClave(f, d); },
     async recuperarPropia() { const { fb: f } = requerirSesion(); return A.recuperarContrasena(f, { correo: st.usuario.email }); },
     /* Elimina la cuenta de verdad o NO la elimina y lo dice: 1) reautentica, 2) borra y verifica la información de la nube, 3) elimina el acceso.

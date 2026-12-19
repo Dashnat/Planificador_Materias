@@ -160,6 +160,24 @@ for (const col of COLECCIONES) {
   c(`${col} · updatedAt del cliente`, 'ana', 'create', r('s1'), false, { datos: sobre('s1', { updatedAt: '@fecha0' }) });
   c(`${col} · actualizar sin renovar updatedAt`, 'ana', 'update', r('s1'), false, { siembra: [s1], cambios: { data: { n: 4 } } });
   c(`${col} · NO se puede cambiar el id en una actualización`, 'ana', 'update', r('s1'), false, { siembra: [s1], cambios: { id: 'otro', updatedAt: '@ts' } });
+  /* «comparar y cambiar» del motor v2: rev (revisión) y device (dispositivo) */
+  const r1 = { ruta: `users/ana/${col}/s1`, datos: sobre('s1', { rev: 1, device: 'd-aaaaaaaaaaaa' }) };
+  c(`${col} · v2: crea con rev 1 y device`, 'ana', 'create', r('s1'), true, { datos: sobre('s1', { rev: 1, device: 'd-aaaaaaaaaaaa' }) });
+  c(`${col} · v2: crea con rev 2 (no es la primera revisión)`, 'ana', 'create', r('s1'), false, { datos: sobre('s1', { rev: 2, device: 'd-a' }) });
+  c(`${col} · v2: crea con rev 0`, 'ana', 'create', r('s1'), false, { datos: sobre('s1', { rev: 0, device: 'd-a' }) });
+  c(`${col} · v2: rev como texto`, 'ana', 'create', r('s1'), false, { datos: sobre('s1', { rev: '1', device: 'd-a' }) });
+  c(`${col} · v2: rev decimal`, 'ana', 'create', r('s1'), false, { datos: sobre('s1', { rev: 1.5, device: 'd-a' }) });
+  c(`${col} · v2: device vacío`, 'ana', 'create', r('s1'), false, { datos: sobre('s1', { rev: 1, device: '' }) });
+  c(`${col} · v2: device de 41 caracteres`, 'ana', 'create', r('s1'), false, { datos: sobre('s1', { rev: 1, device: 'x'.repeat(41) }) });
+  c(`${col} · v2: device como número`, 'ana', 'create', r('s1'), false, { datos: sobre('s1', { rev: 1, device: 5 }) });
+  c(`${col} · v2: actualiza con la revisión siguiente (2 sobre 1)`, 'ana', 'set', r('s1'), true, { siembra: [r1], datos: sobre('s1', { rev: 2, device: 'd-b', data: { n: 2 } }) });
+  c(`${col} · v2: actualiza repitiendo la revisión (otro dispositivo escribió antes)`, 'ana', 'set', r('s1'), false, { siembra: [r1], datos: sobre('s1', { rev: 1, device: 'd-b', data: { n: 2 } }) });
+  c(`${col} · v2: actualiza saltando una revisión`, 'ana', 'set', r('s1'), false, { siembra: [r1], datos: sobre('s1', { rev: 3, device: 'd-b' }) });
+  c(`${col} · v2: la lápida también sube de revisión`, 'ana', 'set', r('s1'), true, { siembra: [r1], datos: sobre('s1', { rev: 2, device: 'd-b', deleted: true, data: {} }) });
+  c(`${col} · v2: la lápida repitiendo la revisión se rechaza`, 'ana', 'set', r('s1'), false, { siembra: [r1], datos: sobre('s1', { rev: 1, device: 'd-b', deleted: true, data: {} }) });
+  c(`${col} · v2: un documento anterior al motor (sin rev) acepta rev 1`, 'ana', 'set', r('s1'), true, { siembra: [s1], datos: sobre('s1', { rev: 1, device: 'd-b' }) });
+  c(`${col} · v2: un documento anterior al motor (sin rev) NO acepta rev 2`, 'ana', 'set', r('s1'), false, { siembra: [s1], datos: sobre('s1', { rev: 2, device: 'd-b' }) });
+  c(`${col} · v2: beto NO escribe revisiones en el árbol de ana`, 'beto', 'set', r('s1'), false, { siembra: [r1], datos: sobre('s1', { rev: 2, device: 'd-b' }) });
   c(`${col} · id de 80 caracteres (límite)`, 'ana', 'create', r('x'.repeat(80)), true, { datos: sobre('x'.repeat(80)) });
   c(`${col} · id de 81 caracteres`, 'ana', 'create', r('x'.repeat(81)), false, { datos: sobre('x'.repeat(81)) });
   c(`${col} · id con punto`, 'ana', 'create', r('a.b'), false, { datos: sobre('a.b') });

@@ -397,6 +397,67 @@ En «Mi cuenta» (con sesión), entre «Información académica» y «Seguridad�
 ### 16.4 Pruebas
 
 - Node (sin red): `test_fase0_modelo.mjs` (11), `test_fase0_fusion.mjs` (19), `test_fase0_motor.mjs` (26: escenarios + **10 semillas de convergencia** con 3 dispositivos, desconexiones y decisiones; `FUZZ_N=300` ejecuta 300 más), `test_fase0_infra.mjs` (14).
-- Navegador (app real + Firebase falso): `tests/firebase/test_app_sync_fase0.py` (13): posición de la tarjeta, oculta sin cuenta, actualización con Service Worker, apagada sin rastro, activar no envía nada, cola derivada y persistente, desactivar limpia, cerrar sesión, otra cuenta no hereda, sin IndexedDB, móvil.
-- `sw.js`: `plan-v56` (módulos nuevos en la lista; los módulos `js/…` se piden «red primero»: antes, con «copia primero», la primera recarga tras una actualización seguía usando el módulo viejo y la tarjeta tardaba una recarga más en verse. Prueba: `ActualizacionConServiceWorker`).
+- Navegador (app real + Firebase falso): `test_app_sync_fase0.py` (13; **sustituido en la Fase 1** por `test_app_sync_fase1.py`, que conserva posición de la tarjeta, apagada sin rastro, otra cuenta no hereda, móvil y Service Worker, y cambia lo demás porque ahora sí se sincroniza): posición de la tarjeta, oculta sin cuenta, actualización con Service Worker, apagada sin rastro, activar no envía nada, cola derivada y persistente, desactivar limpia, cerrar sesión, otra cuenta no hereda, sin IndexedDB, móvil.
+- `sw.js`: `plan-v56` (Fase 1: `plan-v57`; módulos nuevos en la lista; los módulos `js/…` se piden «red primero»: antes, con «copia primero», la primera recarga tras una actualización seguía usando el módulo viejo y la tarjeta tardaba una recarga más en verse. Prueba: `ActualizacionConServiceWorker`).
 - Si una actualización no se ve: recarga la página **dos veces** (la primera instala el Service Worker nuevo) o, en DevTools → Application → Service Workers, marca «Update on reload» / «Unregister».
+
+---
+
+## 17. Sincronización de datos — Fase 1 (recuperar la cuenta en otro dispositivo; beta por cuenta)
+
+Primera fase en la que los datos **sí** viajan a la cuenta, y solo si la persona activa «Sincronización de datos · beta» en Mi cuenta (apagada por defecto, por cuenta). `FLAGS.sincronizacionAutomatica` (el interruptor global) **sigue en `false`**. Sin cuenta, sin activarla o sin conexión, la app se comporta como antes. **Las reglas de Firestore NO están publicadas** (ver 17.6): contra el Firebase real, hoy la nube negaría todo y la tarjeta mostraría un aviso amable sin tocar los datos locales.
+
+### 17.1 Qué se sincroniza y cómo se recupera
+
+| Se sincroniza (colección `users/{uid}/…`) | Detalle |
+|---|---|
+| `userTools/academic` (nuevo) | carrera (`career`), carrera y pensum activos (`lib`), universidad. **No** lleva nombre, `ob` ni la cuenta local (el nombre ya vive en el perfil). |
+| `pensumProgress/current` + `prog-{carrera}__{pensum}` | pensum activo y **un avance independiente por cada combinación carrera+pensum** usada. El avance de la carrera activa se publica siempre al día (`leerEstadoSync` en el puente). Cambiar de carrera nunca borra el avance de otra. |
+| `pensumProgress/hist-…` | historial de pensums (inmutable, se une por id). |
+| `subjects`, `schedules`, `grades`, `attendance`, `tasks`, `academicPeriods`, `userTools` (ajustes, registro de estudio por mes, comparador) | como en la Fase 0 (modelo v2). |
+
+**Primer inicio de sesión en un dispositivo nuevo** (flujo): abrir UniTrack → «Iniciar sesión» → pantalla «Recuperando tu información...» (el asistente de bienvenida no se muestra mientras tanto) → la cuenta se lee y se aplica en el dispositivo → se va a Inicio. Si la cuenta nunca se configuró, se muestra el asistente de siempre. Resultados posibles de `recuperarCuenta()`: `recuperado`, `recuperado-basico` (cuenta que aún no sincroniza datos pero tiene carrera y pensum en el perfil: se restauran desde la biblioteca y no se pide el asistente), `decisiones` (se abre «Revisar y decidir»), `sin-configurar`, `error` (diálogo con «Reintentar» / «Continuar sin recuperar»; nada se borra) y `sin-sesion`. También ocurre al abrir la app cuando ya hay una cuenta conocida pero el dispositivo está vacío.
+
+Dispositivo **con datos propios** que inicia sesión en una cuenta que ya sincroniza: se pregunta «¿Unir los datos de este dispositivo con los de tu cuenta?» (nunca se unen solos). «No sincronizar aquí» se recuerda (`…:sync-rechazo-v1`, clave nueva) y no vuelve a preguntar.
+
+### 17.2 Módulos (`js/unitrack/`)
+
+| Módulo | Qué hace |
+|---|---|
+| `sincronizador.js` | Orquesta: motor de la Fase 0 + nube de Firestore + sombra (IndexedDB, aislada por uid) + app. Pasadas serializadas, espera tras cada cambio (1,5 s), escucha en vivo de otros dispositivos, «online/offline», reintentos con espera creciente, copia de seguridad antes de activar (`puente.makeBackup`), interruptor por cuenta guardado en el perfil (`preferences.sincronizacion`), `recuperarCuenta()`, decisiones y `olvidar(uid)` al eliminar la cuenta. Reemplaza a `observador.js` en `cloud.js` (el observador y sus pruebas se conservan). |
+| `nube-firestore.js` | Implementa la «nube» abstracta del motor sobre Firestore: lectura incremental por `updatedAt` (hora del **servidor**), escritura «comparar y cambiar» (`rev`), escucha `onSnapshot`. Un `permission-denied` se distingue de un conflicto releyendo el documento. Rechaza antes de enviar lo que Firestore no admite (listas anidadas, ~1 MB). |
+| `conflictos-texto.js` / `decisiones-ui.js` | Traducen las decisiones a frases («Notas de «Cálculo I» · Nota 2: este dispositivo 55, tu cuenta 70») y ofrecen la ventana «Revisar y decidir» (elegir cada una o todas; «Decidir después» no pierde nada). |
+| `modelo.js` / `fusion.js` / `motor.js` (cambios) | registro `userTools/academic`; dos pensums activos distintos = **una** decisión («Pensum que queda activo») y el avance de cada carrera se conserva con cualquier elección; `at` del avance = el más reciente (nunca conflicto); opción `nubePrimero` (dispositivo vacío: gana la cuenta sin preguntas). |
+| `session.js` | `guardarSincronizacion(activa)` (interruptor en el perfil; conserva el resto de `preferences`). |
+
+Puente (`window.UniTrackBridge`, `index.html`): `leerEstadoSync`, `aplicarSync` (aplica exactamente lo decidido por el motor; ya no mezcla historiales a ciegas), `dispositivoVacio`, `recuperarBasico`, `ofrecerUnion`.
+
+### 17.3 Protección de los datos
+
+- Copia de seguridad (la de «Respaldos») antes de activar y antes de que el motor cambie datos locales. Faltar en la nube **nunca** se interpreta como borrar; un dispositivo vacío trae la cuenta en lugar de vaciarla; si un dispositivo perdió casi todo, se pide confirmación («Restaurar desde mi cuenta» es la opción recomendada).
+- Notas, asistencia, materias, períodos y avance académico: si el mismo campo cambió distinto en dos dispositivos, **se pregunta**; mientras tanto ese registro no se envía ni se cambia.
+- Desactivar la sincronización o cerrar sesión no borra nada (ni local ni en la nube). Eliminar la cuenta borra solo su información en la nube (como antes) y la copia de control de este dispositivo.
+- Aislamiento por uid: ruta de Firestore, sombra, interruptor beta y copia de control; probado que dos cuentas nunca se mezclan.
+- Compatibilidad: no cambia ninguna clave de localStorage existente; claves nuevas solo con cuenta y sincronización: `…:dispositivo-v1`, `…:sync-beta-v1` (Fase 0) y `…:sync-rechazo-v1`. Documentos de Firestore anteriores (sin `rev`) se leen como revisión 0.
+
+### 17.4 Reglas (`firestore.rules`) — modificadas, **NO publicadas**
+
+El sobre admite dos campos opcionales: `rev` (entero ≥ 1) y `device` (texto 1–40). Crear: `rev` ausente o `1`. Actualizar: `rev == rev anterior + 1` (si el documento anterior no tenía, `1`). Eso hace que dos dispositivos no puedan pisarse: el que escribe con una revisión vieja recibe `permission-denied`, relee y fusiona. Los sobres sin `rev` (la sincronización manual antigua) siguen siendo válidos.
+
+### 17.5 Pruebas (qué es simulado y qué es el emulador oficial)
+
+| Nivel | Qué prueba | Archivos |
+|---|---|---|
+| **Simulado** (Node, SDK de Firestore falso que ejecuta las reglas reales con un intérprete propio) | nube con revisiones, recuperación sin repetir el asistente, Arquitectura→Medicina→Arquitectura, conflictos y elección, desconexión, dos cuentas, textos, interruptor | `tests/firebase/node/test_fase1_nube.mjs` (18), `test_fase1_modelo_texto.mjs` (8); reglas: casos nuevos de `rev`/`device` en `tests/firebase/rules/casos.mjs` + 3 mutaciones nuevas en `test_reglas_ejecutadas.mjs` |
+| **Simulado** (app real en Chromium + Firebase falso, dos «dispositivos») | recuperar en un dispositivo nuevo con «Recuperando tu información...» y sin asistente, cuenta conocida al abrir, historial por carrera entre dispositivos, ventana de decisiones (nube / este dispositivo / decidir después), unir un dispositivo con datos, sin conexión, fallos de la nube, permisos denegados, cuentas distintas, móvil, actualización con Service Worker | `tests/firebase/test_app_sync_fase1.py` |
+| **Emulador oficial de Firestore** (SDK real 13.5.1, reglas reales) | `rev` como «comparar y cambiar», doc anterior sin `rev`, lectura incremental con hora del servidor, dos dispositivos con conflicto, escucha en vivo real, aislamiento entre cuentas, 128 casos nuevos de reglas | `tests/firebase/rules/sync.emulador.test.mjs` (8) + `casos.mjs` vía `firestore.rules.test.mjs`; `cd tests/firebase/rules; npm test` → 579 |
+| **Firebase real** | **Nada se probó contra Firebase real**: ni Authentication, ni las reglas publicadas, ni la red real. | — |
+
+### 17.6 Pendiente / límites conocidos
+
+- Hay que publicar las reglas revisadas (tú, en Firebase Console) y probar con dos dispositivos reales antes de ofrecer la beta.
+- Cada registro se sube con una escritura propia (secuencial): suficiente para el volumen de un estudiante; se puede pasar a lotes después.
+- La hora del dispositivo solo desempata colecciones automáticas (ajustes, tareas); nunca notas, asistencia o avance.
+- El interruptor de la cuenta vive en `preferences.sincronizacion` del perfil (no hay un documento aparte).
+- `S.progreso` de la carrera activa se refresca solo al sincronizar (vista `leerEstadoSync`), no en `localStorage`; la app lo guarda como siempre al cambiar de carrera.
+- Una cuenta sin sincronización de datos que solo tiene carrera/pensum en el perfil se restaura desde la biblioteca; si el pensum que usó era importado desde PDF (no de la biblioteca) no se puede restaurar sin sincronización.

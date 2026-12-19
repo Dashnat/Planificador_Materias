@@ -73,6 +73,8 @@ export function planificarRonda(e) {
     // cambió en los dos lados
     if (L !== undefined && vivoR) {
       if (huella(R.datos) === hL) { accion({ ruta, tipo: 'adoptar', datos: L, rev: R.rev }); continue; }
+      // Dispositivo recién abierto (sin materias, períodos ni carrera): lo que hay aquí son solo valores por defecto. La cuenta manda y no se pregunta.
+      if (e.primera && e.nubePrimero) { accion({ ruta, tipo: 'bajar', datos: R.datos, rev: R.rev, recuperado: true }); continue; }
       // Sin base (primera vinculación) no se sabe cuándo se tocó lo local: la cuenta es la fuente central y NO se pisa con valores por defecto.
       const opciones = { coleccion, id, tLocal: tocados[ruta] || (e.primera ? 0 : ahora), tRemoto: R.actualizadoEn, dispLocal: e.dispositivo, dispRemoto: R.dispositivo };
       const fr = fusionarRegistro({ base: vivoS ? S.datos : undefined, local: L, remoto: R.datos }, opciones);
@@ -150,11 +152,11 @@ export function crearMotor({ sombra, nube, local, dispositivo, ahora = () => Dat
         const extra = new Set([...forzadas, ...(meta.decisiones || [])]);
         if (extra.size) (await nube.leerRutas([...extra])).forEach((v, k) => leidos.cambios.set(k, v));
       } catch (err) {
-        informe.ok = false; informe.errores.push({ ruta: '', mensaje: String(err && err.message || err).slice(0, 200) });
+        informe.ok = false; informe.errores.push({ ruta: '', mensaje: String(err && err.message || err).slice(0, 200), codigo: String(err && err.code || '') });
         return informe;
       }
       const t = ahora();
-      const plan = planificarRonda({ local: L, sombra: S, cambiosRemotos: leidos.cambios, primera, tocados: meta.tocados, ahora: t, dispositivo, resoluciones: opciones.resoluciones, permitirBorradoMasivo: !!opciones.confirmado, restaurar: !!opciones.restaurar, errores: meta.errores });
+      const plan = planificarRonda({ local: L, sombra: S, cambiosRemotos: leidos.cambios, primera, tocados: meta.tocados, ahora: t, dispositivo, resoluciones: opciones.resoluciones, permitirBorradoMasivo: !!opciones.confirmado, restaurar: !!opciones.restaurar, nubePrimero: !!opciones.nubePrimero, errores: meta.errores });
       informe.plan = plan;
       if (plan.necesitaConfirmacion && !opciones.confirmado) { informe.ok = false; informe.requiereConfirmacion = true; informe.motivo = plan.motivo; return informe; }
 
@@ -191,7 +193,7 @@ export function crearMotor({ sombra, nube, local, dispositivo, ahora = () => Dat
           const datos = a.tipo === 'subir' ? a.datos : null;
           let r;
           try { r = await nube.escribir(a.ruta, datos, a.revEsperada, { dispositivo }); }
-          catch (err) { errores = registrarError(errores, a.ruta, err && err.message || err, t); informe.errores.push({ ruta: a.ruta, mensaje: String(err && err.message || err).slice(0, 200) }); continue; }
+          catch (err) { errores = registrarError(errores, a.ruta, err && err.message || err, t); informe.errores.push({ ruta: a.ruta, mensaje: String(err && err.message || err).slice(0, 200), codigo: String(err && err.code || '') }); continue; }
           if (!r || !r.ok) { hayConflictoRev = true; forzadas.add(a.ruta); continue; }
           cambiosSombra.set(a.ruta, a.tipo === 'subir' ? { datos: a.datos, rev: r.rev } : { datos: null, rev: r.rev, borrado: true });
           subidos.push(a.ruta);

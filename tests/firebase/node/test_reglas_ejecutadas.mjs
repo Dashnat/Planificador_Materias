@@ -54,7 +54,10 @@ test('TODOS los casos de seguridad dan el resultado esperado con las reglas real
 /* Las pruebas deben ser sensibles: si se debilita una regla, alguna tiene que fallar. */
 const MUTACIONES = [
   ['el dueño ya no se comprueba en los registros', t => t.replace('allow get, list: if isOwner(uid) && collAllowed();', 'allow get, list: if signedIn() && collAllowed();')],
-  ['escritura de registros abierta a cualquiera con sesión', t => t.replace(/allow create, update: if isOwner\(uid\)\n\s+&& collAllowed\(\)/, 'allow create, update: if signedIn()\n          && collAllowed()')],
+  ['escritura de registros abierta a cualquiera con sesión', t => t.replace(/allow create: if isOwner\(uid\)\n\s+&& collAllowed\(\)/, 'allow create: if signedIn()\n          && collAllowed()')],
+  ['la actualización de registros abierta a cualquiera con sesión', t => t.replace(/allow update: if isOwner\(uid\)\n\s+&& collAllowed\(\)/, 'allow update: if signedIn()\n          && collAllowed()')],
+  ['«comparar y cambiar» deja de comprobarse al actualizar', t => t.replace('&& revUpdate(request.resource.data, resource.data)', '')],
+  ['la revisión inicial deja de comprobarse al crear', t => t.replace('&& revCreate(request.resource.data)', '')],
   ['se acepta cualquier id', t => t.replace('&& idValid(docId)', '')],
   ['se acepta cualquier colección', t => t.replace('function collAllowed() {\n          return coll in', 'function collAllowed() {\n          return true || coll in')],
   ['el sobre ya no es validado', t => t.replace('envelopeValid(request.resource.data, docId)', 'true')],

@@ -20,7 +20,8 @@ import { crearInterfaz } from './account-ui.js';
 import { crearPaginaCuenta } from './cuenta-pagina.js';
 import { metaEnAlmacen, metaVacia, sincronizar, vistaPrevia } from './sync-service.js';
 import { FOTO, comprimirImagen, dataUrlDeFoto, fotoDesdeDataUrl, validarFoto } from './foto.js';
-import { crearObservador } from './observador.js';
+import { crearSincronizador } from './sincronizador.js';
+import { crearDecisionesUI } from './decisiones-ui.js';
 
 export function crearContextoSync(puente, almacen) {
   const meta = metaEnAlmacen(almacen);
@@ -38,9 +39,15 @@ export function start(puente, opciones = {}) {
   const almacen = opciones.almacen || globalThis.localStorage;
   const sesion = crearSesion({ cargarFirebase: () => getFirebase(opciones.importador), almacen, puente });
   const ui = crearInterfaz({ sesion, puente });
-  /* Fase 0 de la sincronización: observación local opcional (beta). No envía nada, no migra nada y está apagada por defecto. */
-  const observador = crearObservador({ sesion, puente, almacen, indexedDB: opciones.indexedDB === undefined ? globalThis.indexedDB : opciones.indexedDB });
-  const pagina = crearPaginaCuenta({ sesion, puente, ui, sync: observador });
+  /* Fase 1 de la sincronización: OPCIONAL, por cuenta y apagada por defecto (interruptor «prueba beta» en Mi cuenta). Con ella activa, los datos de la
+     persona se sincronizan entre sus dispositivos con el motor de la Fase 0 (fusión de tres vías, decisiones ante conflictos, copias de seguridad). */
+  const sincronizador = crearSincronizador({
+    sesion, puente, almacen, indexedDB: opciones.indexedDB === undefined ? globalThis.indexedDB : opciones.indexedDB,
+    ...(opciones.sincronizador || {}),
+    alOfrecer: uid => { if (puente.ofrecerUnion) puente.ofrecerUnion(uid); },
+  });
+  const decisiones = crearDecisionesUI({ sincronizador, puente });
+  const pagina = crearPaginaCuenta({ sesion, puente, ui, sync: sincronizador, decisiones });
   const ctx = crearContextoSync(puente, almacen);
 
   const api = {
@@ -58,8 +65,11 @@ export function start(puente, opciones = {}) {
       ejecutar: o => { const { fb, uid } = sesion.requerirSesion(); return sincronizar(fb, uid, ctx, o); },
     },
     /* La app avisa (desde persist()) de que sus datos cambiaron; solo hace algo si la prueba beta está activa en esta cuenta. */
-    cambioLocal: () => observador.cambioLocal(),
-    sincronizacionBeta: observador,
+    cambioLocal: () => sincronizador.cambioLocal(),
+    sincronizacionBeta: sincronizador,
+    /* Primer inicio de sesión en un dispositivo: recupera lo de la cuenta (ver sincronizador.js). */
+    recuperarCuenta: () => sincronizador.recuperarCuenta(),
+    abrirDecisiones: () => decisiones.abrir(),
     claves: STORAGE_KEYS,
   };
   sesion.iniciar().catch(() => {});

@@ -11,6 +11,7 @@
  *   users/{uid}/pensumProgress/prog-{c}__{p}    ← S.progreso[«c|p»]  NUEVO: avance independiente de CADA carrera|pensum utilizada
  *   users/{uid}/pensumProgress/hist-{id}        ← S.pensumHist[]  (historial permanente; se guarda completo, nunca se resume)
  *   users/{uid}/userTools/settings              ← S.settings SIN la identidad (nombre, carrera, lib, ob…: eso vive en el perfil central)
+ *   users/{uid}/userTools/academic              ← universidad, carrera y pensum activos (S.settings.university/uni/career/lib)  NUEVO (Fase 1)
  *   users/{uid}/userTools/study                 ← configuración de estudio; study-AAAA-MM ← registros de ese mes (documentos acotados)
  *   users/{uid}/userTools/planner               ← S.comp
  *   users/{uid}/userTools/view                  ← período seleccionado (S.currentPeriodId)  NUEVO
@@ -27,6 +28,10 @@ export const MAX_BYTES_REGISTRO = 900000; // Firestore admite ~1 MiB por documen
 
 /* Campos de S.settings que son de la IDENTIDAD de la cuenta: viven en el perfil central (users/{uid}), no en userTools/settings. */
 export const IDENTIDAD = Object.freeze(['name', 'career', 'lib', 'university', 'uni', 'ob', 'account']);
+/* De esa identidad, lo ACADÉMICO (universidad, carrera y pensum activos) sí viaja a la cuenta en su propio registro `userTools/academic`
+ * (Fase 1): así un dispositivo nuevo sabe en qué carrera está la persona sin volver a preguntarlo. El nombre, la marca de «asistente
+ * terminado» (ob) y la cuenta local son del dispositivo / del perfil y nunca se sincronizan aquí. */
+export const ACADEMICO = Object.freeze(['career', 'lib', 'university', 'uni']);
 const CAMPOS_ESTUDIO_REGISTRO = 'log';
 
 const copia = v => JSON.parse(JSON.stringify(v));
@@ -97,6 +102,15 @@ export function aRegistros(S) {
     const resto = {};
     Object.keys(S.settings).forEach(k => { if (!IDENTIDAD.includes(k)) resto[k] = S.settings[k]; });
     poner(C.userTools, 'settings', resto);
+    // configuración académica activa (solo si hay algo: un dispositivo recién abierto, sin carrera, no escribe un registro vacío)
+    const ac = {};
+    ACADEMICO.forEach(k => {
+      const v = S.settings[k];
+      if (v === undefined || v === null || v === '') return;
+      if (k === 'lib' && !(esObjeto(v) && (v.c || v.p))) return;
+      ac[k] = v;
+    });
+    if (Object.keys(ac).length) poner(C.userTools, 'academic', ac);
   }
   if (esObjeto(S.study)) {
     const { [CAMPOS_ESTUDIO_REGISTRO]: log, ...config } = S.study;
@@ -153,7 +167,11 @@ export function aEstado(registros, base) {
   const sc = get(C.userTools, 'settings');
   const origen = sc ? copia(sc) : copia(B.settings || {});
   Object.keys(origen).forEach(k => { if (!IDENTIDAD.includes(k)) settings[k] = origen[k]; });
-  IDENTIDAD.forEach(k => { if (B.settings && B.settings[k] !== undefined) settings[k] = copia(B.settings[k]); });
+  const academico = get(C.userTools, 'academic');
+  IDENTIDAD.forEach(k => {
+    if (ACADEMICO.includes(k) && esObjeto(academico) && academico[k] !== undefined) settings[k] = copia(academico[k]); // lo académico viene de la cuenta
+    else if (B.settings && B.settings[k] !== undefined) settings[k] = copia(B.settings[k]);
+  });
 
   const cfg = get(C.userTools, 'study');
   const log = de(C.userTools).filter(x => /^study-\d{4}-\d{2}$/.test(x.id)).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))

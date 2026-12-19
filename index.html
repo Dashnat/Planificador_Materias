@@ -5180,8 +5180,90 @@ window.UniTrackBridge=Object.freeze({
  alCuentaEliminada:()=>{if(!(demo&&demo.wztest))acceso.guardar('local');if(route==='cuenta')render()},
  irAMiCuenta:()=>{location.hash='#cuenta'},
  dialogo:(titulo,texto,botones)=>msg(String(titulo),'<p style="margin:0">'+esc(String(texto))+'</p>',botones),
+ leerEstadoSync:()=>leerEstadoSync(),
+ aplicarSync:x=>aplicarSync(x),
+ dispositivoVacio:()=>dispositivoVacio(),
+ recuperarBasico:p=>recuperarBasico(p),
+ ofrecerUnion:u=>ofrecerUnion(u),
  toast:m=>toast(m)
 });
+/* =========================================================
+   Sincronización de datos (Fase 1): lo que la app le entrega y le pide al motor (js/unitrack/sincronizador.js).
+   Todo es opcional: sin cuenta o con la sincronización apagada, nada de esto se ejecuta.
+   ========================================================= */
+/* Estado para sincronizar: es S, pero con el avance de la carrera ACTIVA al día en S.progreso (la app lo guarda al cambiar de carrera). Así lo que
+   se estudió en la carrera activa viaja a los otros dispositivos aunque aún no se haya cambiado de carrera. No toca S: devuelve una copia superficial. */
+let _ovl=null;
+function leerEstadoSync(){
+ const k=progClaveActiva();if(!k||!S.pensum||!S.pensum.subjects||!S.pensum.subjects.length)return S;
+ const prev=S.progreso&&S.progreso[k],cmp=x=>JSON.stringify(Object.assign({},x,{at:0,origen:''}));
+ const e=progEntrada(S.pensum,'',1);
+ if(prev&&cmp(prev)===cmp(e))return S;
+ if(_ovl&&_ovl.k===k&&_ovl.c===cmp(e))e.at=_ovl.at;else{e.at=Date.now();_ovl={k,c:cmp(e),at:e.at}}
+ return Object.assign({},S,{progreso:Object.assign({},S.progreso,{[k]:e})});
+}
+/* Aplica EXACTAMENTE el estado que decidió el motor (ya fusionado): no vuelve a mezclar historiales ni avance. */
+function aplicarSync(x){const m=migrate(x);if(!m)throw new Error('Datos no válidos');delete m._migrated;S=m;pickPeriod(true);commit()}
+/* ¿Este dispositivo no tiene nada de la persona (solo valores por defecto)? Entonces puede recuperar su cuenta sin preguntar. */
+function dispositivoVacio(){
+ const st=S.settings||{},lib=st.lib||{};
+ return !(S.periods&&S.periods.length)&&!(S.subjects&&S.subjects.length)&&!(S.activities&&S.activities.length)&&!(S.acad&&S.acad.length)&&!S.pensum&&!(S.pensumHist&&S.pensumHist.length)&&!Object.keys(S.progreso||{}).length&&!(S.study&&S.study.log&&S.study.log.length)&&!(S.trash&&S.trash.length)&&!lib.c&&!lib.p&&!st.career&&!st.university&&!st.uni}
+/* Cuenta que aún no sincroniza datos pero ya tiene carrera y pensum guardados en su perfil: se recuperan desde la biblioteca (sin pedir el asistente). */
+function recuperarBasico(p){
+ const pr=(p&&p.preferences)||{},c=LIB.career(pr.carreraId),pp=LIB.pensum(pr.pensumId);
+ if(!c||!pp||pp.careerId!==c.id||!dispositivoVacio())return false;
+ setCarrera(c.id);const np=LIB.toPersonal(pp.id);if(!np)return false;
+ np.meta={src:'biblioteca',file:'',at:Date.now(),review:'pendiente',obs:''};progAplicarEn(np,progClave(c.id,pp.id));S.pensum=np;S.settings.lib={c:c.id,p:pp.id};progGuardarActivo();
+ S.settings.ob=1;S.updatedAt=Date.now();persist();return true}
+/* Si la cuenta ya sincroniza y este dispositivo tiene datos propios: se ofrece unirlos (nunca se unen solos). */
+const SYNC_RECHAZO_KEY='planificador-universitario:sync-rechazo-v1';
+const syncRechazados=()=>{try{const a=JSON.parse(lsGet(SYNC_RECHAZO_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}};
+function ofrecerUnion(uid){
+ const C=window.UniTrackCloud;if(!C||dispositivoVacio()||syncRechazados().includes(uid))return;
+ msg('¿Unir los datos de este dispositivo con los de tu cuenta?','<p style="margin:0 0 8px">Tu cuenta tiene la sincronización activada. Si unes, se combinan lo que tienes aquí y lo que hay en tu cuenta: <b>no se borra nada</b> y, si algo no coincide, te preguntamos qué conservar. Antes se crea una copia de seguridad en este dispositivo.</p>',
+  [{t:'No sincronizar aquí',fn:()=>{lsSet(SYNC_RECHAZO_KEY,JSON.stringify(syncRechazados().concat([uid]).slice(-20)))}},{t:'Unir mis datos',pri:true,fn:()=>{C.sincronizacionBeta.activar(uid).then(()=>toast('Sincronización activada.')).catch(e=>toast((e&&e.message)||'No se pudo activar la sincronización.'))}}])}
+
+/* ---------- Recuperar la cuenta en un dispositivo nuevo («Recuperando tu información...») ---------- */
+let recBusy=false;
+function recMostrar(){
+ let e=$('rec');
+ if(!e){e=document.createElement('div');e.id='rec';e.setAttribute('role','status');e.setAttribute('aria-live','polite');e.setAttribute('aria-busy','true');
+  e.innerHTML='<div class="recin"><div class="recsp" aria-hidden="true"></div><h2 id="recT">Recuperando tu información...</h2><p id="recP">Estamos trayendo tus carreras, pensums, materias y avance desde tu cuenta. No cierres esta ventana.</p></div>';
+  document.body.appendChild(e)}
+ document.body.classList.add('wzon')}
+function recOcultar(){const e=$('rec');if(e)e.remove();if(!$('wz'))document.body.classList.remove('wzon')}
+function nubeLista(ms){return new Promise(res=>{
+ if(window.UniTrackCloud)return res(window.UniTrackCloud);
+ let t;const fin=v=>{clearTimeout(t);document.removeEventListener('unitrack:cloud-ready',ok);document.removeEventListener('unitrack:cloud-error',no);res(v)};
+ const ok=()=>fin(window.UniTrackCloud||null),no=()=>fin(null);
+ document.addEventListener('unitrack:cloud-ready',ok);document.addEventListener('unitrack:cloud-error',no);t=setTimeout(no,ms)})}
+/* o: {wizard:true si el asistente ya estaba abierto, inicio:true si se llama al abrir la app} */
+async function recuperarUI(o){
+ o=o||{};if(recBusy)return;recBusy=true;recMostrar();
+ let r;
+ try{const C=await nubeLista(9000);r=C&&C.recuperarCuenta?await C.recuperarCuenta():{estado:'error',mensaje:'No se pudo conectar con tu cuenta. Revisa tu conexión e inténtalo de nuevo.'}}
+ catch(e){r={estado:'error',mensaje:(e&&e.message)||'No se pudo recuperar tu información.'}}
+ recOcultar();recBusy=false;recFin(r,o)}
+function recAsistente(o){ /* la cuenta existe pero aún no se configuró: sigue el asistente de siempre */
+ const h=cloudHint(),info=o.info||{};
+ if($('wz')){wzModo('cuenta');wz.name=S.settings.name||info.nombre||(h&&h.displayName)||'';wz.email=info.email||(h&&h.email)||'';
+  const pr=(info.perfil&&info.perfil.preferences)||{},pc=LIB.career(pr.carreraId);if(pc){wz.cid=pc.id;const pp=LIB.pensum(pr.pensumId);if(pp&&pp.careerId===pc.id)wz.pid=pp.id}
+  wzDraw();return}
+ if(!wzNeeded())return;
+ wzReset();if(h){wzModo('cuenta');wz.name=S.settings.name||h.displayName||'';wz.email=h.email||''}else if(acceso.leer()==='local')wzModo('local');wzOpen()}
+function recFin(r,o){
+ const st=r&&r.estado,test=!!(demo&&demo.wztest);
+ if(st==='recuperado'||st==='recuperado-basico'||st==='decisiones'){
+  S.settings.ob=1;if(S.settings.tutVisto===undefined)S.settings.tutVisto=true;S.updatedAt=Date.now();persist();
+  if(!test)acceso.guardar('cuenta');
+  wzClose();navSubUpdate();location.hash='#inicio';render();
+  toast(st==='recuperado-basico'?'Recuperamos tu carrera y tu pensum. Agrega tu período para empezar.':st==='decisiones'?'Recuperamos tu información. Hay cambios que necesitan tu decisión.':'¡Listo! Recuperamos tu información.');
+  if(st==='decisiones'&&window.UniTrackCloud&&window.UniTrackCloud.abrirDecisiones)setTimeout(()=>window.UniTrackCloud.abrirDecisiones(),400);
+  return}
+ if(st==='error'){
+  msg('No pudimos recuperar tu información','<p style="margin:0 0 8px">'+esc((r&&r.mensaje)||'No se pudo leer tu cuenta.')+'</p><p style="margin:0;color:var(--muted);font-size:14px">Tu cuenta y tus datos están a salvo; no se borró nada. Puedes reintentar o continuar sin recuperar por ahora.</p>',
+   [{t:'Continuar sin recuperar',fn:()=>recAsistente(o)},{t:'Reintentar',pri:true,fn:()=>recuperarUI(o)}]);return}
+ recAsistente(o)}
 /* Al terminar un registro o un inicio de sesión (lo llama el diálogo de acceso). El nombre y el correo ya están en la cuenta: no se vuelven a pedir.
    No se sube ni se sincroniza nada, y nada local se borra ni se pisa con valores vacíos. */
 function alAutenticar(info){
@@ -5190,6 +5272,7 @@ function alAutenticar(info){
  const pr=(info.perfil&&info.perfil.preferences)||{};
  S.updatedAt=Date.now();persist();
  if(!test)acceso.guardar('cuenta');
+ if(info.tipo!=='registro'&&!test&&dispositivoVacio()){recuperarUI({wizard:!!$('wz'),info});return}
  if($('wz')){ /* primera vez: sigue con carrera y pensum */
   wzModo('cuenta');wz.name=st.name||info.nombre||'';wz.email=info.email||'';
   const pc=LIB.career(pr.carreraId);if(pc){wz.cid=pc.id;const pp=LIB.pensum(pr.pensumId);if(pp&&pp.careerId===pc.id)wz.pid=pp.id}
@@ -5334,10 +5417,12 @@ document.addEventListener('unitrack:cloud-error',()=>{try{cuentaMount()}catch(e)
  if(!S.settings.ob&&(S.periods.length||S.pensum||S.subjects.length)){S.settings.ob=1;persist()}
  if(wzNeeded()){
   /* Primera visita: pantalla de bienvenida. Quien ya inició sesión (o ya eligió «sin cuenta») no vuelve a ver las 3 opciones. */
+  if(cloudHint()&&!(demo&&demo.wztest)){recuperarUI({inicio:true})}
+  else{
   wzReset();const hint=cloudHint(),modo=acceso.leer();
   if(hint){wzModo('cuenta');wz.name=S.settings.name||hint.displayName||'';wz.email=hint.email||''}
   else if(modo==='local')wzModo('local');
-  wzOpen()}
+  wzOpen()}}
  else if(!S.settings.tutVisto&&!S.periods.length&&!navigator.webdriver&&S.settings.ob)setTimeout(()=>tourStart('general'),500);
  else if(!S.settings.tutVisto)$('tutTop').classList.add('pulse');
  /* calendario institucional: primer intento al abrir y al volver la conexión (sin dirección configurada no hace nada) */
@@ -5479,6 +5564,16 @@ try{
 .sy-chip[data-estado="error"],.sy-chip[data-estado="decision"]{background:var(--red-l);color:var(--red)}
 .sy-chip[data-estado="observacion"]{background:var(--blue-l);color:var(--blue-d)}
 #cfgCuenta .bar{margin:0}
+#rec{position:fixed;inset:0;z-index:420;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,var(--hero,#0f2c78),var(--hero2,#1d5fd6))}
+.recin{background:var(--card,#fff);color:var(--ink,#111);border-radius:16px;padding:28px 26px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.recin h2{margin:14px 0 8px;font-size:20px}.recin p{margin:0;color:var(--ink2,#444);font-size:15px}
+.recsp{width:42px;height:42px;margin:0 auto;border-radius:50%;border:4px solid var(--soft,#e5e7eb);border-top-color:var(--blue,#1d5fd6);animation:recgira 0.9s linear infinite}
+@keyframes recgira{to{transform:rotate(360deg)}}
+.sy-dlg{width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;border:0;border-radius:14px;padding:20px;background:var(--card,#fff);color:var(--ink,#111);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.sy-dlg::backdrop{background:rgba(0,0,0,.5)}.sy-dlg h2{margin:0 0 8px;font-size:19px}.sy-dlg h3{margin:14px 0 6px;font-size:16px}
+.sy-atajos{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.sy-conf{border:1px solid var(--line,#d6dae1);border-radius:10px;margin:8px 0;padding:8px 10px;display:grid;gap:6px}.sy-conf legend{font-weight:600;padding:0 4px}
+.sy-op{display:flex;gap:10px;align-items:flex-start;padding:8px;border-radius:8px;cursor:pointer}.sy-op:hover{background:var(--soft,#f3f4f6)}.sy-op input{margin-top:4px}.sy-val{color:var(--ink2,#444);word-break:break-word}
+@media(prefers-reduced-motion:reduce){.recsp{animation:none}}
 @media(prefers-reduced-motion:reduce){#dCuenta *{transition:none!important;animation:none!important}}
 </style>
 <style>

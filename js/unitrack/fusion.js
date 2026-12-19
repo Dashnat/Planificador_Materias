@@ -31,6 +31,7 @@ export const POLITICA = Object.freeze({
 });
 export function politicaDe(coleccion, id) {
   if (coleccion === 'pensumProgress' && /^hist-/.test(String(id || ''))) return 'automatica'; // el historial es inmutable: no hay conflictos reales
+  if (coleccion === 'userTools' && id === 'academic') return 'preguntar'; // universidad/carrera/pensum activos: se pregunta (nada se pierde: cada carrera conserva su avance)
   return POLITICA[coleccion] || 'preguntar';
 }
 
@@ -135,6 +136,8 @@ function fusionarValor(b, l, r, camino, ctx) {
   if (eq(l, r)) return l;
   if (eq(l, b)) return r;
   if (eq(r, b)) return l;
+  // «at» (cuándo se guardó/aceptó algo) en el avance académico es solo una hora: nunca es un conflicto, gana la más reciente
+  if (ctx.maxAt && camino.length && camino[camino.length - 1] === 'at' && typeof l === 'number' && typeof r === 'number') return Math.max(l, r);
   // los dos lados cambiaron y de forma distinta
   if (esObj(l) && esObj(r)) {
     const bo = esObj(b) ? b : {};
@@ -197,7 +200,14 @@ export function fusionarRegistro(datos, opciones = {}) {
     politica: opciones.politica || politicaDe(coleccion, id),
     ganaLocal: tL > tR || (tL === tR && dL > dR),
     conflictos: [],
+    maxAt: coleccion === 'pensumProgress',
   };
+  // El pensum ACTIVO («current») de dos dispositivos es de carreras/pensums distintos: mezclarlos materia por materia daría un pensum que no
+  // existe. Se pregunta cuál queda activo; el avance de cada carrera|pensum vive en su propio registro (prog-…) y no se pierde con ninguna elección.
+  if (coleccion === 'pensumProgress' && id === 'current' && esObj(local) && esObj(remoto) && !eq(local.lib === undefined ? null : local.lib, remoto.lib === undefined ? null : remoto.lib)) {
+    const c = { ruta: [], tipo: 'pensum-activo', base: copia(base), local: copia(local), remoto: copia(remoto), ganador: null, pendiente: true };
+    return { valor: copia(local), conflictos: [c], pendientes: [c], cambiaLocal: false, cambiaRemoto: true };
+  }
   let valor = fusionarValor(copia(base), copia(local), copia(remoto), [], ctx);
   if (coleccion === 'pensumProgress' && /^(prog-|current$)/.test(id)) valor = exclusividad(base, local, remoto, valor, ctx);
   const pendientes = ctx.conflictos.filter(c => c.pendiente);

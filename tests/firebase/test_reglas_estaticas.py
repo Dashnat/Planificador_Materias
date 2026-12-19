@@ -97,7 +97,10 @@ class ReglasEstaticas(unittest.TestCase):
         self.assertIn('envelopeValid(request.resource.data, docId)', sub)
         self.assertIn('idValid(docId)', sub)
         env = _bloque(self.t, 'function envelopeValid')
-        self.assertRegex(env, r"hasOnly\(\['id', 'schemaVersion', 'updatedAt', 'deleted', 'data'\]\)")
+        self.assertRegex(env, r"hasOnly\(\['id', 'schemaVersion', 'updatedAt', 'deleted', 'data', 'rev', 'device'\]\)")
+        self.assertRegex(env, r"hasAll\(\['id', 'schemaVersion', 'updatedAt', 'deleted', 'data'\]\)", 'rev y device son opcionales: los sobres anteriores al motor siguen siendo válidos')
+        self.assertIn('revCreate(request.resource.data)', sub, 'crear: la primera revisión es 1')
+        self.assertIn('revUpdate(request.resource.data, resource.data)', sub, 'actualizar: «comparar y cambiar» (rev anterior + 1)')
         self.assertIn('d.updatedAt == request.time', env)
 
     def test_instituciones_solo_lectura(self):

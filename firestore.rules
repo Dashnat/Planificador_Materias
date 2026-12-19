@@ -66,15 +66,27 @@ service cloud.firestore {
         && d.updatedAt == request.time;
     }
 
-    // «Sobre» de cada registro sincronizado.
+    // «Sobre» de cada registro sincronizado. `rev` (revisión, entero que sube de 1 en 1) y `device` (identificador aleatorio del dispositivo
+    // que escribió) los usa el motor de sincronización v2; son opcionales para no romper al sincronizador manual anterior (apagado).
     function envelopeValid(d, docId) {
-      return d.keys().hasOnly(['id', 'schemaVersion', 'updatedAt', 'deleted', 'data'])
+      return d.keys().hasOnly(['id', 'schemaVersion', 'updatedAt', 'deleted', 'data', 'rev', 'device'])
         && d.keys().hasAll(['id', 'schemaVersion', 'updatedAt', 'deleted', 'data'])
         && d.id == docId
         && d.schemaVersion is int && d.schemaVersion >= 1 && d.schemaVersion <= 100
         && d.updatedAt == request.time
         && d.deleted is bool
-        && d.data is map;
+        && d.data is map
+        && (!('rev' in d) || (d.rev is int && d.rev >= 1))
+        && (!('device' in d) || (d.device is string && d.device.size() >= 1 && d.device.size() <= 40));
+    }
+
+    // «Comparar y cambiar»: si el sobre trae `rev`, solo se acepta la revisión SIGUIENTE a la guardada (1 si el documento no existe o es anterior
+    // al motor v2). Si otro dispositivo escribió antes, la escritura se rechaza y el motor vuelve a leer y a fusionar: nadie pisa a nadie en silencio.
+    function revCreate(d) {
+      return !('rev' in d) || d.rev == 1;
+    }
+    function revUpdate(d, prev) {
+      return !('rev' in d) || (('rev' in prev) ? d.rev == prev.rev + 1 : d.rev == 1);
     }
 
     function idValid(docId) {
@@ -106,10 +118,17 @@ service cloud.firestore {
 
         allow get, list: if isOwner(uid) && collAllowed();
 
-        allow create, update: if isOwner(uid)
+        allow create: if isOwner(uid)
           && collAllowed()
           && idValid(docId)
-          && envelopeValid(request.resource.data, docId);
+          && envelopeValid(request.resource.data, docId)
+          && revCreate(request.resource.data);
+
+        allow update: if isOwner(uid)
+          && collAllowed()
+          && idValid(docId)
+          && envelopeValid(request.resource.data, docId)
+          && revUpdate(request.resource.data, resource.data);
 
         allow delete: if isOwner(uid) && collAllowed();
       }

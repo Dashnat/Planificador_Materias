@@ -25,6 +25,22 @@ export const serverTimestamp = () => MARCA;
 export const doc = (db, ...seg) => ({ tipo: 'doc', ruta: seg.join('/'), id: seg[seg.length - 1] });
 export const collection = (db, ...seg) => ({ tipo: 'col', ruta: seg.join('/') });
 
+/* Consultas mínimas (Fase 1): query(coleccion, where(campo, op, valor)). Basta para pedir solo lo que cambió desde una hora del servidor. */
+export class Timestamp {
+  constructor(ms) { this._ms = ms; }
+  static fromMillis(ms) { return new Timestamp(ms); }
+  static now() { return new Timestamp(Date.now()); }
+  toMillis() { return this._ms; }
+}
+export const where = (campo, op, valor) => ({ tipo: 'where', campo, op, valor });
+export const query = (col, ...filtros) => ({ ...col, filtros: (col.filtros || []).concat(filtros.filter(f => f && f.tipo === 'where')) });
+const valorDe = (d, campo) => { const v = d && d[campo]; return v && typeof v === 'object' && Object.keys(v).length === 1 && typeof v.__ms === 'number' ? v.__ms : v; };
+const comoNumero = v => (v && typeof v.toMillis === 'function' ? v.toMillis() : v);
+const cumple = (d, f) => {
+  const a = valorDe(d, f.campo), b = comoNumero(f.valor);
+  return f.op === '>' ? a > b : f.op === '>=' ? a >= b : f.op === '<' ? a < b : f.op === '<=' ? a <= b : f.op === '==' ? a === b : false;
+};
+
 const almacen = () => cargar('fs', {});
 const ahoraNuevo = () => Date.now() + (++reloj);
 
@@ -63,6 +79,8 @@ function emailDe(uid) {
 function decidir(op, ruta, { existente = null, nuevo, ahora } = {}) {
   if (S.opts.offline) throw error('unavailable');
   if (S.opts.denyFirestore) throw error('permission-denied'); // simula las reglas actuales del proyecto: niegan todo
+  // denyData: solo se niegan las colecciones de DATOS de la persona (users/<uid>/<colección>/…); el perfil sigue accesible. Simula «reglas sin publicar» sin romper el inicio de sesión.
+  if (S.opts.denyData && ruta.split('/').length > 3 && ruta.startsWith('users/')) throw error('permission-denied');
   const auth = S.current ? { uid: S.current, token: { email: emailDe(S.current) } } : null;
   if (auth && auth.token.email === undefined) delete auth.token.email;
   S.log.push({ op, ruta, uid: S.current || null });
@@ -84,18 +102,46 @@ export async function getDoc(ref) {
 
 /* ---------- escucha en vivo (onSnapshot) ---------- */
 const oyentes = [];
+function docsDeColeccion(o) {
+  const fs = almacen(), n = o.ruta.split('/').length;
+  return Object.keys(fs).filter(r => r.startsWith(o.ruta + '/') && r.split('/').length === n + 1 && (o.filtros || []).every(f => cumple(fs[r], f)))
+    .map(r => ({ id: r.split('/').pop(), data: () => aLeible(fs[r]) }));
+}
 function emitir(o, local) {
+  if (o.col) { // escucha de una colección (o consulta): entrega lo que cumple el filtro; «docChanges» lista solo lo que cambió desde el aviso anterior
+    const docs = docsDeColeccion(o);
+    const previo = o.previo || (o.previo = new Map());
+    const cambios = [];
+    const ahora = new Map(docs.map(d => [d.id, JSON.stringify(almacen()[o.ruta + '/' + d.id])]));
+    docs.forEach(d => { if (!previo.has(d.id)) cambios.push({ type: 'added', doc: d }); else if (previo.get(d.id) !== ahora.get(d.id)) cambios.push({ type: 'modified', doc: d }); });
+    previo.forEach((v, id) => { if (!ahora.has(id)) cambios.push({ type: 'removed', doc: { id, data: () => ({}) } }); });
+    if (!local) o.previo = ahora; // el aviso «con escrituras pendientes» no consume los cambios: los entrega el siguiente, ya confirmado por el servidor
+    const snap = { size: docs.length, empty: docs.length === 0, docs, forEach: cb => docs.forEach(cb), docChanges: () => cambios, metadata: { hasPendingWrites: !!local, fromCache: false } };
+    setTimeout(() => { if (oyentes.includes(o)) o.alDato(snap); }, 0);
+    return;
+  }
   const d = almacen()[o.ruta];
   const snap = { id: o.ruta.split('/').pop(), exists: () => d !== undefined, data: () => (d === undefined ? undefined : aLeible(d)), metadata: { hasPendingWrites: !!local, fromCache: false } };
   setTimeout(() => { if (oyentes.includes(o)) o.alDato(snap); }, 0); // asíncrono, como el real
 }
 function notificar(ruta, local) {
   if (S.opts.offline) return; // sin red nadie se entera; al volver (reconectar) cada oyente recibe lo último
-  for (const o of oyentes.slice()) if (o.ruta === ruta) emitir(o, local);
+  for (const o of oyentes.slice()) {
+    if (o.col ? ruta.startsWith(o.ruta + '/') && ruta.split('/').length === o.ruta.split('/').length + 1 : o.ruta === ruta) emitir(o, local);
+  }
 }
 export function onSnapshot(ref, ...args) {
   const cb = typeof args[0] === 'function' ? args : args.slice(1);
   const [alDato, alError] = cb;
+  if (ref.tipo === 'col') {
+    try { decidir('list', ref.ruta, { ahora: ahoraNuevo() }); }
+    catch (e) { setTimeout(() => { if (alError) alError(e); }, 0); return () => {}; }
+    const oc = { ruta: ref.ruta, col: true, filtros: ref.filtros || [], alDato, alError };
+    oyentes.push(oc);
+    S.escuchasAbiertas = (S.escuchasAbiertas || 0) + 1;
+    if (!S.opts.offline) emitir(oc, false);
+    return () => { const i = oyentes.indexOf(oc); if (i >= 0) { oyentes.splice(i, 1); S.escuchasAbiertas--; } };
+  }
   const d = almacen()[ref.ruta];
   try { decidir('get', ref.ruta, { existente: d === undefined ? null : d, ahora: ahoraNuevo() }); }
   catch (e) { setTimeout(() => { if (alError) alError(e); }, 0); return () => {}; }
@@ -151,7 +197,7 @@ export async function getDocs(col) {
   decidir('list', col.ruta, { ahora: ahoraNuevo() });
   const fs = almacen();
   const n = col.ruta.split('/').length;
-  const docs = Object.keys(fs).filter(r => r.startsWith(col.ruta + '/') && r.split('/').length === n + 1).map(r => ({ id: r.split('/').pop(), data: () => aLeible(fs[r]) }));
+  const docs = Object.keys(fs).filter(r => r.startsWith(col.ruta + '/') && r.split('/').length === n + 1 && (col.filtros || []).every(f => cumple(fs[r], f))).map(r => ({ id: r.split('/').pop(), data: () => aLeible(fs[r]) }));
   return { size: docs.length, forEach: cb => docs.forEach(cb) };
 }
 
