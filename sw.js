@@ -1,6 +1,6 @@
 /* Service worker del Planificador universitario.
    Guarda la app para que abra sin internet. Cambia VERSION al publicar una actualización. */
-const VERSION = 'plan-v53';
+const VERSION = 'plan-v54';
 // 'reload' ignora la caché HTTP del servidor: así una versión nueva nunca guarda archivos viejos.
 // Archivos sin los que la app no abre: si falta alguno, la instalación falla (y se reintenta).
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
@@ -8,7 +8,7 @@ const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png',
 const OPCIONALES = ['./pdf.min.js', './pdf.worker.min.js',
   // Cuenta UniTrack (Firebase): módulos propios, para que la app abra igual sin internet.
   './js/unitrack/cloud.js', './js/unitrack/config.js', './js/unitrack/sdk.js', './js/unitrack/session.js', './js/unitrack/auth-service.js',
-  './js/unitrack/auth-errors.js', './js/unitrack/validators.js', './js/unitrack/account-ui.js', './js/unitrack/firestore-service.js',
+  './js/unitrack/auth-errors.js', './js/unitrack/foto.js', './js/unitrack/validators.js', './js/unitrack/account-ui.js', './js/unitrack/firestore-service.js',
   './js/unitrack/data-model.js', './js/unitrack/sync-core.js', './js/unitrack/sync-service.js', './js/unitrack/dom.js', './js/unitrack/cuenta-pagina.js'];
 // Servicios de Google/Firebase (inicio de sesión y Firestore): NUNCA se interceptan ni se guardan (llevan sesiones y datos de la persona).
 const SIN_INTERCEPTAR = new Set(['firestore.googleapis.com', 'identitytoolkit.googleapis.com', 'securetoken.googleapis.com', 'www.googleapis.com', 'apis.google.com', 'firebaseinstallations.googleapis.com', 'unitrack-8e9ff.firebaseapp.com']);

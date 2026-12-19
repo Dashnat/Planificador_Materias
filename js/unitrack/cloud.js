@@ -9,6 +9,7 @@
  *   semillaPerfil()  → {displayName, career, preferences} del perfil local, para sugerir el perfil de la nube
  *   perfil()         → {name, email, carreraId, carrera, pensumId} del perfil local (para prellenar formularios)
  *   alAutenticar(i)  → se llama al terminar un registro o un inicio de sesión (la app sigue con carrera/pensum o con lo que estaba haciendo)
+ *   alPerfilNube(p)  → llegó el perfil de la nube (al iniciar sesión o porque otro dispositivo lo cambió): la app actualiza nombre y pantalla
  *   alCerrarSesion() / alCuentaEliminada() / irAMiCuenta() → la app actualiza su pantalla
  *   toast(msg)       → aviso en pantalla
  */
@@ -18,6 +19,7 @@ import { crearSesion } from './session.js';
 import { crearInterfaz } from './account-ui.js';
 import { crearPaginaCuenta } from './cuenta-pagina.js';
 import { metaEnAlmacen, metaVacia, sincronizar, vistaPrevia } from './sync-service.js';
+import { FOTO, comprimirImagen, dataUrlDeFoto, fotoDesdeDataUrl, validarFoto } from './foto.js';
 
 export function crearContextoSync(puente, almacen) {
   const meta = metaEnAlmacen(almacen);
@@ -40,6 +42,8 @@ export function start(puente, opciones = {}) {
 
   const api = {
     sesion, ui,
+    /* Foto de perfil de la cuenta: validación, compresión en el navegador y conversión a data URL (sin red). */
+    foto: Object.freeze({ LIMITES: FOTO, comprimirImagen, dataUrlDeFoto, fotoDesdeDataUrl, validarFoto }),
     abrir: v => ui.abrir(v),
     accion: n => ui.accion(n),
     /* Pinta en `el` la parte de «Mi cuenta» que depende de la nube (acceso, seguridad, administración). */

@@ -38,7 +38,7 @@ index.html ──(solo http/https, fuera de Claude)──▶ js/unitrack/cloud.j
 ## 3. Estructura de Firestore
 
 ```
-users/{uid}                                  perfil: schemaVersion, displayName, email, career, studentId?, createdAt, updatedAt, preferences, onboarding
+users/{uid}                                  perfil: schemaVersion, displayName, email, career, studentId?, createdAt, updatedAt, preferences, onboarding, photo? (§15)
 users/{uid}/academicPeriods/{id}             ← periodos
 users/{uid}/subjects/{id}                    ← materia (sin horario, notas ni asistencia)
 users/{uid}/schedules/{subjectId}            ← sesiones (horario) de esa materia
@@ -291,3 +291,72 @@ Funciona igual sin cuenta Firebase y con ella; no se sube nada y la sincronizaci
 - **Casilla de equivalencias** del diálogo «Cambiar tu pensum»: casilla de 28 px dentro de una fila completa (`label.eqf`, mínimo 64 px de alto, borde y fondo suave) que se marca o desmarca con un clic en cualquier parte; el texto está asociado con `label for` y un solo `change` por clic. Nace **desmarcada**. Debajo, un aviso en rojo («Debes marcar esta opción…») que pasa a verde («¡Perfecto! Se reconocerán…») al marcarla (`role=status`, `aria-live=polite`). La lógica de equivalencias y de progreso no cambió.
 - **Nota sobre spam** bajo «¿Olvidaste tu contraseña?» (Mi cuenta → Seguridad), discreta y con un icono «i» en CSS. No cambia el envío del correo ni la configuración de Firebase Authentication.
 - Pruebas: clase `MejorasDeUso` en `tests/firebase/test_app_fase2.py` (8 pruebas).
+
+## 15. Perfil sincronizado entre dispositivos (nombre y foto)
+
+> Estado: implementado en el repositorio y probado **solo** con el Firebase falso y el emulador de reglas. Las reglas modificadas **NO están publicadas** y nada se probó contra Firebase real. No se usa Firebase Storage, ni el plan Blaze, ni Cloud Functions.
+
+### 15.1 Qué se sincroniza (y qué no)
+
+- **Sí:** el **nombre** y la **foto de perfil** de quien tiene cuenta. Viven en el documento `users/{uid}` (campos `displayName` y `photo`).
+- **No:** materias, horarios, notas, asistencia, tareas, avance académico ni pensums. La sincronización de datos académicos **no se tocó** (sigue desactivada: `FLAGS.sincronizacionAutomatica = false`).
+- Quien **no** tiene cuenta no cambia nada: su nombre y su foto siguen en este dispositivo (`planificador-universitario:v2` y `:foto-v1`).
+
+### 15.2 Arquitectura
+
+| Pieza | Qué hace |
+| --- | --- |
+| `js/unitrack/foto.js` (nuevo) | Constantes y validación de la foto; `comprimirImagen` (recorte cuadrado centrado, hasta 512 × 512, WebP o JPEG de respaldo, probando tamaños y calidades hasta que los datos quepan); `dataUrlDeFoto` (solo arma la URL de imagen si la foto tiene la forma exacta esperada). |
+| `firestore-service.js` | `actualizarPerfil` acepta `photo` (valida antes de enviar; `photo: null` borra el campo). `observarPerfil` abre **una sola** escucha `onSnapshot` sobre `users/{uid}`. |
+| `session.js` | Mantiene la escucha mientras haya sesión; la cierra al salir, al eliminar la cuenta o al destruir la sesión. `cambiarFoto` / `quitarFoto` guardan y **verifican releyendo** el perfil. |
+| `index.html` | «Mi cuenta»: vista previa de la foto antes de guardar, «Guardar en mi cuenta», «Quitar foto de mi cuenta» (con confirmación), estados de carga y de error. `perfilNube(p)` pasa el nombre central a los datos locales. |
+
+Reglas de comportamiento:
+
+- **La nube manda** para quien tiene cuenta: al iniciar sesión y en cada cambio en vivo se usa el nombre central.
+- Un nombre **vacío** (o solo espacios) de la nube **nunca** pisa un nombre válido.
+- Los eventos repetidos, el eco de mis propias escrituras y los reintentos no vuelven a pintar nada (se compara una firma del perfil).
+- Si estás escribiendo en el campo del nombre, un cambio remoto actualiza el título pero **no borra tu borrador**.
+- Sin conexión no cambia nada; al volver la conexión la escucha entrega el estado más reciente.
+- La foto de la cuenta **no se copia** a `localStorage` (así no queda en el dispositivo tras cerrar sesión). La foto local de quien no tiene cuenta se queda en `foto-v1` y **no se sube sola**: existe el botón «Usar la foto de este dispositivo en mi cuenta».
+- Si las reglas aún no permiten leer el perfil (hoy, mientras no se publiquen), la cuenta sigue funcionando, no se abre la escucha y la foto queda local.
+
+### 15.3 Dónde se guarda la foto y por qué
+
+La foto va **dentro del perfil**: `users/{uid}.photo = { data, type, w, h }` (`data` en base64 sin prefijo; `type` = `image/webp` o `image/jpeg`; `w` y `h` ≤ 512).
+
+- No necesita Storage (que exige plan Blaze): funciona en **Spark**.
+- Se borra junto con el perfil: no quedan archivos huérfanos al eliminar la cuenta.
+- Costo: la foto (≤ 120 000 caracteres base64, unos 90 KB) viaja en **cada lectura del perfil**. Con una escucha por sesión, una lectura inicial más una por cambio, el uso es mínimo para el plan gratuito.
+- Si algún día la foto pesara demasiado o hubiera muchos usuarios, la alternativa sería Storage (requiere Blaze): no se activa sin tu decisión.
+
+### 15.4 Reglas (`firestore.rules`) — modificadas, NO publicadas
+
+El único cambio respecto a la versión anterior: se admite el campo opcional `photo` en el perfil, con esta validación (`photoValid`):
+
+- `photo` es un mapa con **exactamente** `data`, `type`, `w`, `h`.
+- `type` solo `image/webp` o `image/jpeg`.
+- `data` es texto no vacío de **hasta 120 000 caracteres**.
+- `w` y `h` son enteros entre 1 y 512.
+
+Seguridad que se mantiene: solo la persona dueña (`uid` de la sesión validada) lee o escribe su perfil; **no se pueden listar** perfiles; el correo debe coincidir con el del token; `createdAt` no cambia; `updatedAt == request.time`; sin `role`/`admin`/`claims`. La ruta de la foto es el propio perfil: no se abre ninguna ruta nueva.
+
+Límite conocido: las reglas verifican tamaño, tipo y medidas, pero **no** que `data` sea base64 válido; eso lo comprueba el cliente (`validarFoto`) y al mostrarla solo se usa si tiene la forma exacta esperada (nada de lo que llegue de la nube se inserta tal cual en la página).
+
+**Antes de publicar las reglas** (decisión tuya, no se hizo): pega `firestore.rules` en Firebase Console → Firestore → Reglas → *Simulador de reglas* y prueba, como la persona dueña, una escritura de `photo` válida y una de 120 001 caracteres; o ejecuta el emulador (`tests/firebase/rules`, ver su README). Hasta que las publiques, contra el proyecto real la foto en la nube fallará con «permiso denegado» y la app seguirá usando la foto local.
+
+### 15.5 Pruebas
+
+- Node: `tests/firebase/node/test_perfil_nube.mjs` (13): foto, servicio, escucha en vivo, dos sesiones, nombre vacío, desconexión y reconexión, fallos de permisos y de red, cerrar sesión, eliminar cuenta, aislamiento entre personas.
+- Emulador de reglas: 32 casos nuevos «foto · …» en `tests/firebase/rules/casos.mjs` (límite de 120 000 / 120 001, tipos, medidas, campos extra, otra persona, sin sesión, no listar).
+- Navegador (app real + Firebase falso): `tests/firebase/test_app_perfil.py` (18): nombre de PC a celular y en vivo, foto subida y vista en otro dispositivo, imagen grande reducida, formatos no compatibles, cancelar, varios cambios y quitar, cambios remotos en vivo, foto manipulada en la nube ignorada, sin conexión, sin cuenta (foto local, sin pedir nada a Firebase), eliminar cuenta, una sola escucha, accesibilidad y móvil.
+- `tests/firebase/test_reglas_estaticas.py`: ahora exige el campo `photo` y la ausencia de Storage.
+- `sw.js`: `plan-v54` (añade `foto.js` a la lista de módulos guardados).
+
+### 15.6 Riesgos y pendientes
+
+- **Nada probado contra Firebase real.** Todo se verificó con el SDK falso y el emulador.
+- Las reglas nuevas están solo en el repositorio; hasta publicarlas, la foto de la cuenta no funcionará en el proyecto real.
+- `preferences` sigue sin tope de tamaño en las reglas (preexistente); el tope total de 1 MiB por documento de Firestore sigue siendo el límite duro.
+- Conflictos: gana el último cambio que llega a Firestore (no hay fusión campo a campo entre dos dispositivos que editan a la vez).
+- La compresión depende del navegador (WebP vía canvas); si no hay WebP se usa JPEG.

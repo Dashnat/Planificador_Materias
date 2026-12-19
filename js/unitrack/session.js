@@ -15,6 +15,16 @@ import { STORAGE_KEYS } from './config.js';
 import { CloudError, aCloudError } from './auth-errors.js';
 import * as auth from './auth-service.js';
 import * as datos from './firestore-service.js';
+import { validarFoto } from './foto.js';
+
+/* Las escrituras de Firestore no terminan mientras no hay red (se encolan): la interfaz no debe quedarse esperando para siempre. */
+const conLimite = (promesa, ms = 15000) => new Promise((res, rej) => {
+  const t = setTimeout(() => rej(new CloudError('unavailable', 'No se pudo confirmar el cambio: comprueba tu conexión e inténtalo de nuevo.')), ms);
+  promesa.then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); });
+});
+const marca = t => (t && typeof t.toMillis === 'function' ? t.toMillis() : 0);
+/* Resumen de lo que importa del perfil: si no cambió, un aviso repetido de la nube no vuelve a pintar nada. */
+const firmaPerfil = p => (p ? [p.displayName || '', p.photo ? p.photo.type + ':' + String(p.photo.data || '').length + ':' + String(p.photo.data || '').slice(-24) : '', marca(p.updatedAt), p.career || '', JSON.stringify(p.preferences || {})].join('|') : '');
 
 export const ESTADOS = Object.freeze({ LOCAL: 'local', CARGANDO: 'cargando', LISTO: 'listo', SIN_SERVICIO: 'sin-servicio' });
 
@@ -40,7 +50,7 @@ export function crearSesion(deps) {
   const D = (deps.servicios && deps.servicios.datos) || datos;
   const pista = pistaEnAlmacen(deps.almacen);
   const oyentes = new Set();
-  let fb = null, desuscribir = null, conectando = null, secuencia = 0, nombrePendiente = '';
+  let fb = null, desuscribir = null, conectando = null, secuencia = 0, nombrePendiente = '', pararEscucha = null;
   let st = { estado: ESTADOS.LOCAL, usuario: null, perfil: null, perfilPendiente: false, aviso: '', error: null, servicioListo: false };
 
   const poner = cambios => {
@@ -60,9 +70,35 @@ export function crearSesion(deps) {
     return nombre ? { ...u, displayName: nombre } : u;
   }
 
+  /* ----- escucha del perfil en vivo (nombre y foto entre dispositivos): UN solo oyente mientras haya sesión ----- */
+  function detenerEscucha() { if (pararEscucha) { try { pararEscucha(); } catch (e) { /* nada */ } pararEscucha = null; } }
+
+  /* Aplica un perfil que llegó de la nube. La nube manda (para personas con cuenta), pero un nombre vacío nunca pisa uno válido. */
+  function aplicarPerfilNube(p) {
+    if (!p || !st.usuario) return;
+    if (!st.perfilPendiente && st.perfil && firmaPerfil(p) === firmaPerfil(st.perfil)) return;
+    const nombre = typeof p.displayName === 'string' ? p.displayName.trim().replace(/\s+/g, ' ').slice(0, 60) : '';
+    const usuario = nombre && nombre !== st.usuario.displayName ? { ...st.usuario, displayName: nombre } : st.usuario;
+    if (usuario !== st.usuario) pista.guardar(usuario);
+    poner({ usuario, perfil: p, perfilPendiente: false, aviso: '' });
+    avisarPuente(p);
+  }
+  function avisarPuente(p) { try { if (deps.puente && deps.puente.alPerfilNube) deps.puente.alPerfilNube(p); } catch (e) { /* la app sigue igual */ } }
+
+  function escuchar(uid, mia) {
+    detenerEscucha();
+    if (typeof D.observarPerfil !== 'function') return;
+    try {
+      pararEscucha = D.observarPerfil(fb, uid,
+        (p, meta) => { if (mia !== secuencia || (meta && meta.local)) return; aplicarPerfilNube(p); },
+        err => { if (mia !== secuencia) return; if (err.code !== 'unavailable' && !st.perfil) poner({ perfilPendiente: true, aviso: 'Tu cuenta está activa, pero tu perfil todavía no se pudo leer de la nube: ' + err.message }); });
+    } catch (e) { pararEscucha = null; }
+  }
+
   async function alCambiarUsuario(u) {
     const mia = ++secuencia;
     if (!u) {
+      detenerEscucha();
       pista.borrar();
       poner({ estado: ESTADOS.LOCAL, usuario: null, perfil: null, perfilPendiente: false, aviso: '', error: null });
       return;
@@ -76,13 +112,17 @@ export function crearSesion(deps) {
     if (mia !== secuencia) return; // llegó otro cambio de sesión mientras tanto
     nombrePendiente = '';
     // si el aviso de Firebase no traía el nombre pero el perfil de la nube sí, se usa ese
-    const nombre = u.displayName || (r.perfil && r.perfil.displayName) || '';
+    // el perfil central es la fuente de verdad del nombre; el nombre de la sesión solo se usa si el perfil no trae uno
+    const nombre = (r.perfil && typeof r.perfil.displayName === 'string' && r.perfil.displayName.trim()) || u.displayName || '';
     const usuario = nombre && nombre !== u.displayName ? { ...u, displayName: nombre } : u;
     if (usuario !== u) pista.guardar(usuario);
     if (r.pendiente) {
       poner({ estado: ESTADOS.LISTO, usuario, perfilPendiente: true, perfil: null, aviso: 'Tu cuenta está activa, pero tu perfil todavía no se pudo guardar en la nube: ' + (r.error ? r.error.message : ''), error: null });
+      if (!r.error || r.error.code !== 'permission-denied') escuchar(u.uid, mia); // sin red: el oyente entrega el perfil cuando vuelva la conexión
     } else {
       poner({ estado: ESTADOS.LISTO, usuario, perfil: r.perfil, perfilPendiente: false, aviso: '', error: null });
+      avisarPuente(r.perfil);
+      escuchar(u.uid, mia);
     }
   }
 
@@ -172,6 +212,27 @@ export function crearSesion(deps) {
         return { nombre: r.displayName, nube: 'pendiente', aviso: aCloudError(e).message };
       }
     },
+    /* Foto de la cuenta (dentro del perfil, sin Storage). Se valida, se sube, se vuelve a leer para VERIFICAR y solo entonces se da por guardada.
+     * Si algo falla, la foto anterior queda como estaba y el error lo dice. Nunca toca la foto local ni datos académicos. */
+    async cambiarFoto(p) {
+      const { fb: f, uid } = requerirSesion();
+      const foto = validarFoto(p);
+      await conLimite(D.actualizarPerfil(f, uid, { photo: foto }));
+      const leido = await conLimite(D.leerPerfil(f, uid));
+      if (!leido || !leido.photo || leido.photo.data !== foto.data) throw new CloudError('verificacion', 'No se pudo confirmar que la foto quedó guardada en tu cuenta. Inténtalo de nuevo.');
+      poner({ perfil: { ...leido, photo: foto } });
+      return { ok: true };
+    },
+    async quitarFoto() {
+      const { fb: f, uid } = requerirSesion();
+      await conLimite(D.actualizarPerfil(f, uid, { photo: null }));
+      const leido = await conLimite(D.leerPerfil(f, uid));
+      if (leido && leido.photo) throw new CloudError('verificacion', 'No se pudo confirmar que la foto se quitó de tu cuenta. Inténtalo de nuevo.');
+      const base = leido || st.perfil || {};
+      const { photo, ...resto } = base; // eslint-disable-line no-unused-vars
+      poner({ perfil: resto });
+      return { ok: true };
+    },
     /* Guarda carrera, pensum y universidad en el perfil de la nube (los campos extra van dentro de «preferences»: las reglas ya los admiten). */
     async guardarAcademico(a) {
       const { fb: f, uid } = requerirSesion();
@@ -201,6 +262,7 @@ export function crearSesion(deps) {
       catch (e) {
         throw new CloudError('cuenta-no-eliminada', 'Tu información de la nube sí se borró, pero no se pudo eliminar tu cuenta de acceso: ' + aCloudError(e).message + ' Tu cuenta sigue existiendo; vuelve a intentarlo.', e);
       }
+      detenerEscucha();
       try { deps.almacen.removeItem(STORAGE_KEYS.sync); } catch (e) { /* no crítico */ }
       pista.borrar();
       poner({ estado: ESTADOS.LOCAL, usuario: null, perfil: null, perfilPendiente: false, aviso: '', error: null });
@@ -208,6 +270,6 @@ export function crearSesion(deps) {
     },
     esperarListo,
     firebase: () => fb,
-    destruir() { if (desuscribir) desuscribir(); desuscribir = null; oyentes.clear(); },
+    destruir() { detenerEscucha(); if (desuscribir) desuscribir(); desuscribir = null; oyentes.clear(); },
   };
 }

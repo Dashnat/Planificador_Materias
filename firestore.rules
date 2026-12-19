@@ -36,9 +36,21 @@ service cloud.firestore {
         && d.email.lower() == request.auth.token.email.lower();
     }
 
+    // Foto de perfil dentro del propio perfil (sin Storage): imagen ya comprimida por la app en base64, como máximo 512 × 512 y 120 000
+    // caracteres (≈ 90 KB), muy por debajo del límite de 1 MiB por documento de Firestore.
+    function photoValid(p) {
+      return p is map
+        && p.keys().hasOnly(['data', 'type', 'w', 'h'])
+        && p.keys().hasAll(['data', 'type', 'w', 'h'])
+        && p.type in ['image/webp', 'image/jpeg']
+        && p.data is string && p.data.size() > 0 && p.data.size() <= 120000
+        && p.w is int && p.w >= 1 && p.w <= 512
+        && p.h is int && p.h >= 1 && p.h <= 512;
+    }
+
     // Campos permitidos del perfil. No existe ningún campo de rol/permisos.
     function profileKeysAllowed(d) {
-      return d.keys().hasOnly(['schemaVersion', 'displayName', 'email', 'career', 'studentId', 'createdAt', 'updatedAt', 'preferences', 'onboarding'])
+      return d.keys().hasOnly(['schemaVersion', 'displayName', 'email', 'career', 'studentId', 'createdAt', 'updatedAt', 'preferences', 'onboarding', 'photo'])
         && d.keys().hasAll(['schemaVersion', 'displayName', 'email', 'createdAt', 'updatedAt']);
     }
 
@@ -49,6 +61,7 @@ service cloud.firestore {
         && (!('studentId' in d) || (d.studentId is string && d.studentId.size() <= 30))
         && (!('preferences' in d) || d.preferences is map)
         && (!('onboarding' in d) || d.onboarding is map)
+        && (!('photo' in d) || photoValid(d.photo))
         && emailMatchesToken(d)
         && d.updatedAt == request.time;
     }

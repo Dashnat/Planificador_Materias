@@ -43,6 +43,7 @@ export function reiniciar() {
   S.apps.length = 0; S.inits = 0; S.log.length = 0; S.current = undefined; S.listeners.length = 0; S.auth = null; S.db = null; S.resets.length = 0; S.batchesOk = 0;
   Object.assign(S.opts, { denyFirestore: false, offline: false, failBatchAfter: -1, resetThrowsNotFound: false, updateProfileDemora: 0, requiereLoginReciente: false, deleteUserFalla: false });
   S.reautenticadoEn = 0;
+  if (typeof S.alReiniciar === 'function') S.alReiniciar(); // el Firestore falso cierra sus escuchas abiertas
   const l = almacen();
   if (l) for (const k of Object.keys(l)) if (k.startsWith('fake:')) l.removeItem(k);
   for (const k of Object.keys(S)) if (k.startsWith('mem:')) delete S[k];

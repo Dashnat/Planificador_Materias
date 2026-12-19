@@ -70,9 +70,20 @@ class ReglasEstaticas(unittest.TestCase):
         self.assertIn('function profileKeysAllowed', self.t)
         m = re.search(r'hasOnly\(\[([^\]]*)\]\)', _bloque(self.t, 'function profileKeysAllowed'))
         campos = set(re.findall(r"'([^']+)'", m.group(1)))
-        self.assertEqual(campos, {'schemaVersion', 'displayName', 'email', 'career', 'studentId', 'createdAt', 'updatedAt', 'preferences', 'onboarding'})
+        self.assertEqual(campos, {'schemaVersion', 'displayName', 'email', 'career', 'studentId', 'createdAt', 'updatedAt', 'preferences', 'onboarding', 'photo'})
         for prohibido in ('role', 'roles', 'admin', 'isAdmin', 'claims', 'permissions', 'password'):
             self.assertNotIn("'%s'" % prohibido, self.t, 'campo privilegiado permitido: ' + prohibido)
+
+    def test_la_foto_de_perfil_va_dentro_del_perfil_con_limites_estrictos_y_sin_storage(self):
+        b = _bloque(self.t, 'function photoValid')
+        self.assertIn("p.keys().hasOnly(['data', 'type', 'w', 'h'])", b)
+        self.assertIn("p.type in ['image/webp', 'image/jpeg']", b)
+        self.assertIn('p.data.size() <= 120000', b)
+        self.assertIn('p.w <= 512', b)
+        self.assertIn('p.h <= 512', b)
+        self.assertIn("photoValid(d.photo)", _bloque(self.t, 'function profileValuesValid'))
+        self.assertNotIn('service firebase.storage', self.t, 'no hay reglas de Storage: la foto no usa Storage')
+        self.assertEqual(self.t.count('match /users/{uid}'), 1, 'la foto no abre ninguna ruta nueva: solo el perfil del dueño')
 
     def test_el_correo_del_perfil_debe_ser_el_de_la_cuenta_y_createdAt_no_cambia(self):
         self.assertIn('request.auth.token.email', self.t)

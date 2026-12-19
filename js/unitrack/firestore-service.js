@@ -9,6 +9,7 @@
  */
 import { INSTITUTIONAL_COLLECTIONS, SCHEMA_VERSION, USER_COLLECTIONS } from './config.js';
 import { CloudError, aCloudError, mensajeDeError } from './auth-errors.js';
+import { validarFoto } from './foto.js';
 
 const RE_ID = /^[A-Za-z0-9_-]{1,80}$/;
 const COLECCIONES_PRIVADAS = new Set(Object.values(USER_COLLECTIONS));
@@ -118,14 +119,30 @@ export async function asegurarPerfil(fb, usuario, semilla) {
 export async function actualizarPerfil(fb, uid, cambios) {
   const id = uidActivo(fb, uid);
   const F = fb.mods.fs;
-  const permitidos = ['displayName', 'career', 'preferences', 'onboarding'];
+  const permitidos = ['displayName', 'career', 'preferences', 'onboarding', 'photo'];
   const c = {};
   for (const k of Object.keys(cambios || {})) {
     if (!permitidos.includes(k)) throw new CloudError('invalid-argument', 'Campo de perfil no permitido: ' + String(k).slice(0, 30));
-    c[k] = limpiarParaFirestore(cambios[k]);
+    // photo: null quita la foto (se borra el campo); cualquier otro valor se valida de nuevo antes de enviarlo
+    c[k] = k === 'photo' && cambios[k] === null ? F.deleteField() : k === 'photo' ? validarFoto(cambios[k]) : limpiarParaFirestore(cambios[k]);
   }
   c.updatedAt = F.serverTimestamp();
   try { await F.updateDoc(F.doc(fb.db, 'users', id), c); } catch (e) { throw aCloudError(e); }
+}
+
+/* Escucha el perfil en vivo con UN solo oyente (onSnapshot): el nombre y la foto de otro dispositivo llegan sin recargar y, tras una
+ * desconexión, Firestore entrega solo lo que cambió al volver la red. `alDato(perfil, meta)` recibe el perfil (null si no existe) y
+ * `meta = {local, desdeCache}`; `alError(CloudError)` solo se llama si la escucha termina (p. ej. permission-denied). Devuelve la función
+ * que detiene la escucha. */
+export function observarPerfil(fb, uid, alDato, alError) {
+  const id = uidActivo(fb, uid);
+  const F = fb.mods.fs;
+  return F.onSnapshot(F.doc(fb.db, 'users', id),
+    s => {
+      const m = s.metadata || {};
+      try { alDato(s.exists() ? s.data() : null, { local: !!m.hasPendingWrites, desdeCache: !!m.fromCache }); } catch (e) { /* un fallo del consumidor no corta la escucha */ }
+    },
+    e => { try { if (alError) alError(aCloudError(e)); } catch (e2) { /* nada */ } });
 }
 
 /* ---------- eliminación de la información de una cuenta ---------- */
