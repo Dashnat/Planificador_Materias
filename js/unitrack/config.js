@@ -26,6 +26,8 @@ export const SCHEMA_VERSION = 1;
 export const STORAGE_KEYS = Object.freeze({
   cuenta: 'planificador-universitario:cuenta-v1',
   sync: 'planificador-universitario:sync-v1',
+  dispositivo: 'planificador-universitario:dispositivo-v1', // identificador aleatorio de este navegador (sin datos personales)
+  syncBeta: 'planificador-universitario:sync-beta-v1',      // interruptor beta por cuenta: {uid: true}; apagado por defecto
 });
 
 /* Colecciones de cada usuario: users/{uid}/<colección>/{id}. */

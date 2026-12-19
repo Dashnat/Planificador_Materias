@@ -360,3 +360,43 @@ Límite conocido: las reglas verifican tamaño, tipo y medidas, pero **no** que 
 - `preferences` sigue sin tope de tamaño en las reglas (preexistente); el tope total de 1 MiB por documento de Firestore sigue siendo el límite duro.
 - Conflictos: gana el último cambio que llega a Firestore (no hay fusión campo a campo entre dos dispositivos que editan a la vez).
 - La compresión depende del navegador (WebP vía canvas); si no hay WebP se usa JPEG.
+
+---
+
+## 16. Sincronización de datos — Fase 0 (cimientos; NO sincroniza ni migra nada)
+
+Esta fase solo construye y prueba las piezas. **No envía nada a Firebase, no migra datos, no cambia reglas y no cambia el comportamiento de la app** para quien no activa la prueba beta (apagada por defecto, por cuenta y por dispositivo). Detalle de la arquitectura aprobada: informe técnico de la sincronización (arquitectura local primero, un documento por registro, sombra, cola derivada, fusión de tres vías, escuchas incrementales).
+
+### 16.1 Módulos nuevos (`js/unitrack/`)
+
+| Módulo | Qué hace |
+|---|---|
+| `modelo.js` | Modelo de datos v2: `S` ⇄ registros. Añade **`S.progreso`** (un registro `pensumProgress/prog-{carrera}__{pensum}` por cada combinación usada), `S.progresoMig` (`userTools/progmig`), período seleccionado (`userTools/view`), registro de estudio por mes (`userTools/study-AAAA-MM`) y deja la identidad (nombre, carrera, `lib`, `ob`, cuenta local) **fuera** de `userTools/settings`. Lo que no se puede sincronizar (id no válido) se avisa y **se conserva** al aplicar. |
+| `fusion.js` | Fusión de tres vías **por campo** (base, local, nube). Listas con id se fusionan por id; códigos de materia (aprobadas/en plan/convalidadas/reprobadas) por altas y bajas respecto a la base; notas por casilla; asistencia por fecha; registro de estudio como multiconjunto. Borrar contra editar: gana la edición. Un código no puede tener dos estados. **Notas, asistencia, materias, horario, períodos y avance académico se PREGUNTAN** si el mismo campo cambió de forma distinta; tareas y ajustes se resuelven solos (gana lo más reciente, la copia perdedora queda registrada). Simétrica: `fusionar(B,L,R)` = `fusionar(B,R,L)`. |
+| `motor.js` | Planificación pura por registro (subir, bajar, adoptar, borrar, decisión) y ejecución contra una nube **abstracta** («comparar y cambiar» con revisión). Faltar en la nube **nunca** es borrar; borrados masivos y dispositivos que perdieron casi todo lo que recordaban piden decisión («restaurar» trae todo de la nube sin escribir en ella); respaldo antes de tocar datos locales; idempotente tras cortes. |
+| `sombra.js` | Copia «sombra» (lo último acordado con la nube) en **IndexedDB** (`unitrack-sync`), aislada por cuenta; lotes atómicos; lápidas con revisión. Si se pierde no se pierde ningún dato. |
+| `cola.js` | Cola de cambios **derivada** (crear/editar/borrar = diferencia con la sombra): sobrevive a recargas y no puede desfasarse. Marcas de tiempo, errores con espera creciente (2 s … 5 min). |
+| `estado-sync.js` | Estados visibles: sincronizado, sincronizando, pendiente, sin conexión, error, decisión, observación (Fase 0) y desactivado; textos claros. |
+| `dispositivo.js` | Identificador aleatorio del navegador (`…:dispositivo-v1`, sin datos personales) e interruptor beta por cuenta (`…:sync-beta-v1`). |
+| `observador.js` | Solo Fase 0: con la prueba activa, toma una instantánea inicial en la sombra y calcula los cambios pendientes tras cada `persist()`. No importa Firebase ni usa la red. |
+
+`data-model.js`, `sync-core.js` y `sync-service.js` (sincronización manual preparada, apagada) **no cambian** (solo se exporta `ordenarComoBase`).
+
+### 16.2 Lo que ve la persona
+
+En «Mi cuenta» (con sesión), entre «Información académica» y «Seguridad», aparece «Sincronización de datos · beta», apagada. Al activarla muestra un indicador discreto («Observación local · N cambios registrados · todavía no se envía nada»). Al desactivarla se borra la copia de control de este dispositivo. Sin cuenta no aparece nada y no se crea ninguna clave ni base de datos.
+
+### 16.3 Decisiones de diseño relevantes para las fases siguientes
+
+- La fuente central es la cuenta: en la primera vinculación, si lo local y la nube difieren y no hay base, **la nube gana en las colecciones automáticas** (ajustes) y se **pregunta** en las que no deben perder datos; un dispositivo vacío nunca pisa la nube con valores por defecto.
+- El historial académico es permanente: cada `carrera|pensum` tiene su registro; cambiar de carrera nunca borra otro; `pensumHist` es inmutable.
+- `aplicarEstado` de la app ya une `pensumHist` y `progreso` con lo local (nunca los pierde): se mantiene.
+- Reglas (NO publicadas, sin cambios en esta fase): en la Fase 2 hará falta el campo `rev` («comparar y cambiar») y restringir ids por colección; se probará en el emulador y las publicas tú.
+- Limitaciones conocidas: la hora del dispositivo solo desempata colecciones automáticas (nunca notas/asistencia/avance); `study.log` se reordena por mes al aplicarse; la hora del servidor y las escuchas incrementales llegan con la nube real (Fase 2).
+
+### 16.4 Pruebas
+
+- Node (sin red): `test_fase0_modelo.mjs` (11), `test_fase0_fusion.mjs` (19), `test_fase0_motor.mjs` (26: escenarios + **10 semillas de convergencia** con 3 dispositivos, desconexiones y decisiones; `FUZZ_N=300` ejecuta 300 más), `test_fase0_infra.mjs` (14).
+- Navegador (app real + Firebase falso): `tests/firebase/test_app_sync_fase0.py` (13): posición de la tarjeta, oculta sin cuenta, actualización con Service Worker, apagada sin rastro, activar no envía nada, cola derivada y persistente, desactivar limpia, cerrar sesión, otra cuenta no hereda, sin IndexedDB, móvil.
+- `sw.js`: `plan-v56` (módulos nuevos en la lista; los módulos `js/…` se piden «red primero»: antes, con «copia primero», la primera recarga tras una actualización seguía usando el módulo viejo y la tarjeta tardaba una recarga más en verse. Prueba: `ActualizacionConServiceWorker`).
+- Si una actualización no se ve: recarga la página **dos veces** (la primera instala el Service Worker nuevo) o, en DevTools → Application → Service Workers, marca «Update on reload» / «Unregister».

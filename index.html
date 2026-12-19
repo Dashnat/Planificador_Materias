@@ -827,7 +827,7 @@ function migrate(d){
 }
 function readLS(k){try{const r=localStorage.getItem(k);return r?JSON.parse(r):null}catch(e){return null}}
 let storageOk=true;
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(S));if(!storageOk){const n=$('syncNote');if(n)n.textContent='Guardado automático en este navegador.'}storageOk=true}catch(e){if(storageOk)toast('No se pudo guardar en este navegador (almacenamiento lleno o bloqueado).');storageOk=false;const n=$('syncNote');if(n)n.textContent='⚠ No se pudo guardar en este navegador (almacenamiento lleno o bloqueado). Exporta un respaldo JSON desde Configuración.'}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S));if(!storageOk){const n=$('syncNote');if(n)n.textContent='Guardado automático en este navegador.'}storageOk=true;try{window.UniTrackCloud&&window.UniTrackCloud.cambioLocal&&window.UniTrackCloud.cambioLocal()}catch(x){}}catch(e){if(storageOk)toast('No se pudo guardar en este navegador (almacenamiento lleno o bloqueado).');storageOk=false;const n=$('syncNote');if(n)n.textContent='⚠ No se pudo guardar en este navegador (almacenamiento lleno o bloqueado). Exporta un respaldo JSON desde Configuración.'}}
 function commit(){S.updatedAt=Date.now();persist();render();push()}
 let undoSnap=null;
 const snapshot=()=>{undoSnap=JSON.stringify(S)};
@@ -5472,6 +5472,12 @@ try{
 .cu-fuerza[data-n="3"] i:nth-child(-n+3){background:var(--blue)}
 .cu-fuerza[data-n="4"] i{background:var(--green)}
 .cu-estado{margin:0 0 12px;font-size:14px}
+.sy-chip{display:inline-flex;align-items:center;gap:7px;padding:3px 11px;border-radius:999px;font-size:13px;font-weight:600;background:var(--soft);color:var(--ink2)}
+.sy-chip::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.sy-chip[data-estado="sincronizado"]{background:var(--green-l);color:var(--green)}
+.sy-chip[data-estado="pendiente"],.sy-chip[data-estado="sincronizando"],.sy-chip[data-estado="sin-conexion"]{background:var(--amber-l);color:var(--amber)}
+.sy-chip[data-estado="error"],.sy-chip[data-estado="decision"]{background:var(--red-l);color:var(--red)}
+.sy-chip[data-estado="observacion"]{background:var(--blue-l);color:var(--blue-d)}
 #cfgCuenta .bar{margin:0}
 @media(prefers-reduced-motion:reduce){#dCuenta *{transition:none!important;animation:none!important}}
 </style>

@@ -30,7 +30,8 @@ test('configuración: versión fija 13.5.1 y claves de localStorage nuevas (las 
   assert.equal(FIREBASE_VERSION, '13.5.1');
   assert.equal(urlDelSdk('firebase-app'), 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js');
   assert.equal(firebaseConfig.projectId, 'unitrack-8e9ff');
-  assert.deepEqual(Object.values(STORAGE_KEYS).sort(), ['planificador-universitario:cuenta-v1', 'planificador-universitario:sync-v1']);
+  // dispositivo-v1 y sync-beta-v1 son de la Fase 0 de la sincronización: solo se crean si la persona activa la prueba beta
+  assert.deepEqual(Object.values(STORAGE_KEYS).sort(), ['planificador-universitario:cuenta-v1', 'planificador-universitario:dispositivo-v1', 'planificador-universitario:sync-beta-v1', 'planificador-universitario:sync-v1']);
   for (const k of Object.values(STORAGE_KEYS)) assert.ok(!['planificador-universitario:v2', 'planificador-universitario:respaldos', 'planificador-universitario:inst-v1', 'planificador2027:v1'].includes(k));
   assert.equal(FLAGS.sincronizacionAutomatica, false, 'la sincronización automática debe seguir desactivada');
   assert.ok(Object.isFrozen(firebaseConfig));

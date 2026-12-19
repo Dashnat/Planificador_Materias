@@ -44,6 +44,19 @@ class ModulosNode(unittest.TestCase):
         # casos de seguridad (tests/firebase/rules/casos.mjs) sobre el texto real de firestore.rules + pruebas de sensibilidad (mutaciones)
         self._correr('test_reglas_ejecutadas.mjs')
 
+    # ---- Fase 0 de la sincronización (modelo v2, fusión por campo, motor con nube falsa, sombra, cola y estado) ----
+    def test_fase0_modelo_de_datos(self):
+        self._correr('test_fase0_modelo.mjs', 11)
+
+    def test_fase0_fusion_por_campo(self):
+        self._correr('test_fase0_fusion.mjs', 19)
+
+    def test_fase0_motor_y_convergencia(self):
+        self._correr('test_fase0_motor.mjs', 26)
+
+    def test_fase0_infraestructura(self):
+        self._correr('test_fase0_infra.mjs', 14)
+
     def test_contrato_cliente_reglas(self):
         # lo que UniTrack escribe de verdad (perfil, registros, borrados lógicos) es aceptado por las reglas reales
         self._correr('test_contrato.mjs', 8)

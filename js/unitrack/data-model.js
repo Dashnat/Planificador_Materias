@@ -89,7 +89,7 @@ export function aRegistros(S) {
 
 /* ---------- registros → estado local ---------- */
 
-function ordenarComoBase(items, baseItems, clave) {
+export function ordenarComoBase(items, baseItems, clave) {
   const orden = new Map((baseItems || []).map((x, i) => [x && x.id, i]));
   return items.map((x, i) => ({ x, i })).sort((a, b) => {
     const ia = orden.has(a.x.id) ? orden.get(a.x.id) : Infinity, ib = orden.has(b.x.id) ? orden.get(b.x.id) : Infinity;

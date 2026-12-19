@@ -20,6 +20,7 @@ import { crearInterfaz } from './account-ui.js';
 import { crearPaginaCuenta } from './cuenta-pagina.js';
 import { metaEnAlmacen, metaVacia, sincronizar, vistaPrevia } from './sync-service.js';
 import { FOTO, comprimirImagen, dataUrlDeFoto, fotoDesdeDataUrl, validarFoto } from './foto.js';
+import { crearObservador } from './observador.js';
 
 export function crearContextoSync(puente, almacen) {
   const meta = metaEnAlmacen(almacen);
@@ -37,7 +38,9 @@ export function start(puente, opciones = {}) {
   const almacen = opciones.almacen || globalThis.localStorage;
   const sesion = crearSesion({ cargarFirebase: () => getFirebase(opciones.importador), almacen, puente });
   const ui = crearInterfaz({ sesion, puente });
-  const pagina = crearPaginaCuenta({ sesion, puente, ui });
+  /* Fase 0 de la sincronización: observación local opcional (beta). No envía nada, no migra nada y está apagada por defecto. */
+  const observador = crearObservador({ sesion, puente, almacen, indexedDB: opciones.indexedDB === undefined ? globalThis.indexedDB : opciones.indexedDB });
+  const pagina = crearPaginaCuenta({ sesion, puente, ui, sync: observador });
   const ctx = crearContextoSync(puente, almacen);
 
   const api = {
@@ -54,6 +57,9 @@ export function start(puente, opciones = {}) {
       vistaPrevia: o => { const { fb, uid } = sesion.requerirSesion(); return vistaPrevia(fb, uid, ctx, o); },
       ejecutar: o => { const { fb, uid } = sesion.requerirSesion(); return sincronizar(fb, uid, ctx, o); },
     },
+    /* La app avisa (desde persist()) de que sus datos cambiaron; solo hace algo si la prueba beta está activa en esta cuenta. */
+    cambioLocal: () => observador.cambioLocal(),
+    sincronizacionBeta: observador,
     claves: STORAGE_KEYS,
   };
   sesion.iniciar().catch(() => {});

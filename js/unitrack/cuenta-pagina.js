@@ -12,7 +12,7 @@ import { fortalezaDeClave, validarCambioClave, validarEliminacion } from './vali
 import { ESTADOS } from './session.js';
 import { avisoGeneral, campo, h, medidorDeFuerza, mostrarErrores, ponerAviso } from './dom.js';
 
-export function crearPaginaCuenta({ sesion, puente, ui }) {
+export function crearPaginaCuenta({ sesion, puente, ui, sync }) {
   let host = null;
   let firma = '';
   let panel = '';          // '', 'clave' o 'eliminar': qué panel está abierto
@@ -130,6 +130,40 @@ export function crearPaginaCuenta({ sesion, puente, ui }) {
         h('p', { class: 'cu-olvido-nota', id: 'cp-olvido-nota' }, h('i', { class: 'cu-ic', 'aria-hidden': 'true', text: 'i' }), h('span', {}, h('b', { text: 'Importante: ' }), 'después de solicitar el enlace de recuperación, revisa también tu carpeta de spam o correo no deseado. En ocasiones, los mensajes automáticos de Firebase pueden llegar allí.')),
         panel === 'olvido' ? panelOlvido(s) : null));
   }
+  /* ---------- sincronización de datos (beta, Fase 0: solo observa) ---------- */
+  function pintarEstadoSync() {
+    const chip = document.getElementById('sy-chip'), det = document.getElementById('sy-detalle'), cuerpo = document.getElementById('sy-cuerpo');
+    if (!chip || !sync) return;
+    const e = sync.estado.actual();
+    chip.textContent = e.etiqueta; chip.setAttribute('data-estado', e.estado);
+    if (det) det.textContent = e.detalle;
+    if (cuerpo) cuerpo.hidden = !e.pendientes && e.estado === 'desactivado';
+  }
+  function bloqueSincronizacion(s) {
+    const uid = s.usuario.uid;
+    const activa = sync.activa(uid) || sync.habilitada(uid);
+    const e = sync.estado.actual();
+    const aviso = h('p', { class: 'cu-aviso', role: 'status', hidden: true });
+    const casilla = h('input', { type: 'checkbox', id: 'sy-beta', checked: activa });
+    casilla.addEventListener('change', async () => {
+      casilla.disabled = true; ponerAviso(aviso, '', 'err');
+      try {
+        if (casilla.checked) { await sync.activar(uid); puente.toast('Prueba beta activada: solo se registran los cambios en este dispositivo.'); }
+        else { await sync.desactivar(uid); puente.toast('Prueba beta desactivada. Se quitó la copia de control de este dispositivo.'); }
+      } catch (err) { casilla.checked = !casilla.checked; ponerAviso(aviso, (err && err.message) || 'No se pudo cambiar la prueba beta.', 'err'); }
+      finally { casilla.disabled = false; pintarEstadoSync(); }
+    });
+    return h('section', { class: 'card cu-pg', id: 'sy-seccion', 'aria-labelledby': 'cu-h-sync' },
+      h('h2', { id: 'cu-h-sync', text: 'Sincronización de datos · beta' }),
+      h('p', { class: 'd', text: 'Prueba opcional, apagada por defecto. Todavía no se envía ni se cambia nada: tus materias, notas, horario y demás datos siguen guardados solo en este dispositivo.' }),
+      h('label', { class: 'chk', for: 'sy-beta' }, casilla, h('span', { text: 'Registrar los cambios de este dispositivo (prueba beta)' })),
+      h('p', { class: 'hint', text: 'Guarda en este navegador una copia de control para saber qué cambió. No sube nada a la nube y puedes apagarla cuando quieras.' }),
+      aviso,
+      h('div', { id: 'sy-cuerpo', hidden: !activa },
+        h('p', { class: 'cu-estado' }, h('span', { class: 'sy-chip', id: 'sy-chip', role: 'status', 'data-estado': e.estado, text: e.etiqueta })),
+        h('p', { class: 'hint', id: 'sy-detalle', text: e.detalle })));
+  }
+
   /* ---------- administrar la cuenta ---------- */
   function formEliminar(s) {
     const clave = campo({ id: 'clave', prefijo: 'ce-', etiqueta: 'Tu contraseña', tipo: 'password', autocompletar: 'current-password', max: LIMITES.claveMax, alternar: true });
@@ -195,7 +229,7 @@ export function crearPaginaCuenta({ sesion, puente, ui }) {
   /* ---------- pintado ---------- */
   function contenido(s) {
     // «cuenta eliminada» solo se muestra al quedar sin sesión; durante el instante en que la sesión aún no se ha cerrado se conserva
-    if (s.usuario && (s.estado === ESTADOS.LISTO || s.estado === ESTADOS.CARGANDO)) return [bloqueSeguridad(s), bloqueAdministrar(s)];
+    if (s.usuario && (s.estado === ESTADOS.LISTO || s.estado === ESTADOS.CARGANDO)) return [...(sync && s.estado === ESTADOS.LISTO ? [bloqueSincronizacion(s)] : []), bloqueSeguridad(s), bloqueAdministrar(s)]; // «Información académica» (index.html) → Sincronización (beta) → Seguridad → Administrar
     if (s.estado === ESTADOS.SIN_SERVICIO) return [bloqueSinServicio()];
     return [bloqueSinSesion()];
   }
@@ -218,6 +252,7 @@ export function crearPaginaCuenta({ sesion, puente, ui }) {
 
   /* Las sesiones cambian solas (entrar, salir, cargar el perfil): se repinta solo si algo visible cambió y no hay una operación en curso. */
   sesion.suscribir(s => { if (host && host.isConnected && !ocupado && firmaDe(s) !== firma) { pintarAhora(); } });
+  if (sync) sync.estado.suscribir(pintarEstadoSync);
 
   return { pintar };
 }
