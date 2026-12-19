@@ -765,5 +765,157 @@ class Compatibilidad(_Ayudas, Fase2):
         self.assertEqual(p.inner_text('#v-pensum').split('Historial de pensums')[0], t1.split('Historial de pensums')[0], 'al volver a la carrera, el avance mostrado es exactamente el de antes')
 
 
+AVISO_NO = 'Debes marcar esta opción si deseas reconocer las materias coincidentes como convalidadas en tu nueva carrera. Si no la marcas, las equivalencias no se aplicarán.'
+AVISO_SI = '¡Perfecto! Se reconocerán las materias coincidentes como convalidadas en tu nueva carrera.'
+NOTA_SPAM = 'Importante: después de solicitar el enlace de recuperación, revisa también tu carpeta de spam o correo no deseado. En ocasiones, los mensajes automáticos de Firebase pueden llegar allí.'
+
+
+class MejorasDeUso(_Ayudas, Fase2):
+    """Casilla de equivalencias bien visible y nota sobre la carpeta de spam."""
+
+    def _abrir_dialogo(self, p):
+        """Arquitectura con materias que también existen en Medicina → diálogo de cambio con propuesta de equivalencias."""
+        c_arq, c_med = codigos('car-arq'), set(codigos('car-med'))
+        comunes = [c for c in c_arq if c in c_med][:3]
+        arq = dict(self.vacio(), passed=comunes + [c for c in c_arq if c not in c_med][:2])
+        self.aplicar(p, 'car-arq')
+        self.marcar(p, **arq)
+        self.ir_cuenta(p)
+        self.elegir_carrera(p, cid='car-med')
+        p.click('#acGo')
+        p.wait_for_selector('#dMsg[open] #eqOk')
+        return arq, comunes
+
+    def test_la_casilla_es_grande_esta_desmarcada_y_el_aviso_esta_en_rojo(self):
+        p = self.arrancar()
+        arq, comunes = self._abrir_dialogo(p)
+        self.assertFalse(p.is_checked('#eqOk'), 'nace desmarcada')
+        caja = p.locator('#eqOk').bounding_box()
+        fila = p.locator('label.eqf').bounding_box()
+        self.assertGreaterEqual(caja['width'], 24)
+        self.assertGreaterEqual(caja['height'], 24)
+        self.assertGreaterEqual(fila['height'], 56, 'la fila entera es un objetivo táctil amplio')
+        self.assertEqual(p.inner_text('#eqMsg').strip(), AVISO_NO)
+        self.assertIn('eqm-no', p.get_attribute('#eqMsg', 'class'))
+        self.assertEqual(p.evaluate('() => getComputedStyle(document.getElementById("eqMsg")).color'), p.evaluate('() => { const t = document.createElement("i"); t.style.color = "var(--red)"; document.body.append(t); const c = getComputedStyle(t).color; t.remove(); return c; }'), 'el aviso usa el rojo de la interfaz')
+        # accesibilidad: el texto está asociado a la casilla y el aviso la describe
+        self.assertEqual(p.get_attribute('label.eqf', 'for'), 'eqOk')
+        self.assertEqual(p.get_attribute('#eqOk', 'aria-describedby'), 'eqMsg')
+        self.assertEqual(p.get_attribute('#eqMsg', 'aria-live'), 'polite')
+        self.assertEqual(p.locator('#eqOk').evaluate('e => e.labels.length'), 1)
+        self.assertEqual(p.errores, [])
+
+    def test_clic_en_cualquier_parte_de_la_fila_marca_y_desmarca_sin_dobles_cambios(self):
+        p = self.arrancar()
+        self._abrir_dialogo(p)
+        p.evaluate('() => { window.__cambios = 0; document.getElementById("eqOk").addEventListener("change", () => window.__cambios++); }')
+        fila = p.locator('label.eqf').bounding_box()
+        # clic en el texto
+        p.click('.eqt')
+        self.assertTrue(p.is_checked('#eqOk'))
+        self.assertEqual(p.inner_text('#eqMsg').strip(), AVISO_SI)
+        self.assertIn('eqm-si', p.get_attribute('#eqMsg', 'class'))
+        self.assertNotIn('eqm-no', p.get_attribute('#eqMsg', 'class'))
+        # clic en el borde de la fila (lejos de la casilla y del texto)
+        p.mouse.click(fila['x'] + fila['width'] - 6, fila['y'] + fila['height'] - 6)
+        self.assertFalse(p.is_checked('#eqOk'))
+        self.assertEqual(p.inner_text('#eqMsg').strip(), AVISO_NO)
+        # clic en la casilla misma
+        p.click('#eqOk')
+        self.assertTrue(p.is_checked('#eqOk'))
+        self.assertEqual(p.inner_text('#eqMsg').strip(), AVISO_SI)
+        p.click('#eqOk')
+        self.assertFalse(p.is_checked('#eqOk'))
+        self.assertEqual(p.evaluate('() => window.__cambios'), 4, 'cada clic produce exactamente un cambio')
+        # teclado: Espacio con el foco en la casilla
+        p.focus('#eqOk')
+        p.keyboard.press('Space')
+        self.assertTrue(p.is_checked('#eqOk'))
+        self.assertEqual(p.evaluate('() => window.__cambios'), 5)
+        self.assertEqual(p.errores, [])
+
+    def test_aceptar_aplica_las_equivalencias_una_sola_vez_y_el_original_no_cambia(self):
+        p = self.arrancar()
+        arq, comunes = self._abrir_dialogo(p)
+        p.click('.eqt')
+        p.click('#mFoot button:has-text("Cambiar pensum")')
+        p.wait_for_function('([k]) => { const d = JSON.parse(localStorage.getItem(k)); return d.settings.lib && d.settings.lib.c === "car-med"; }', arg=[KEY], timeout=8000)
+        e = self.estado(p)['pensum']
+        self.assertEqual(sorted(e['passed']), sorted(comunes))
+        self.assertEqual(sorted(e['conv']), sorted(comunes), 'no se duplican')
+        self.assertEqual(len(e['passed']), len(set(e['passed'])))
+        self.assertEqual(sorted(e['eq']), sorted(comunes))
+        self.assertEqual(self.avance_guardado(p, 'car-arq|pen-arq-1'), arq, 'el progreso original de Arquitectura sigue intacto')
+        # volver a Arquitectura y a Medicina no duplica nada
+        self.aplicar(p, 'car-arq')
+        self.assertEqual(self.avance(p), arq)
+        self.aplicar(p, 'car-med')
+        e2 = self.estado(p)['pensum']
+        self.assertEqual(sorted(e2['passed']), sorted(comunes))
+        self.assertEqual(len(e2['conv']), len(comunes))
+        self.assertEqual(p.errores, [])
+
+    def test_no_aceptar_tambien_cambia_de_carrera_y_conserva_todo(self):
+        p = self.arrancar()
+        arq, comunes = self._abrir_dialogo(p)
+        self.assertFalse(p.is_checked('#eqOk'))
+        p.click('#mFoot button:has-text("Cambiar pensum")')
+        p.wait_for_function('([k]) => { const d = JSON.parse(localStorage.getItem(k)); return d.settings.lib && d.settings.lib.c === "car-med"; }', arg=[KEY], timeout=8000)
+        self.assertEqual(self.avance(p), self.vacio(), 'sin marcar, no se aplica ninguna equivalencia')
+        self.assertEqual(self.estado(p)['pensum'].get('eq') or {}, {})
+        self.assertEqual(self.avance_guardado(p, 'car-arq|pen-arq-1'), arq)
+        # la copia de seguridad previa al cambio existe
+        respaldos = json.loads(self.ls(p, 'planificador-universitario:respaldos') or '[]')
+        self.assertTrue(any(arq['passed'][0] in json.dumps(r) for r in respaldos), 'hay una copia de seguridad con el avance de antes del cambio')
+        self.assertEqual(p.errores, [])
+
+    def test_cancelar_no_cambia_nada(self):
+        p = self.arrancar()
+        arq, comunes = self._abrir_dialogo(p)
+        p.click('.eqt')
+        p.click('#mFoot button:has-text("Cancelar")')
+        self.assertEqual(self.estado(p)['settings']['lib']['c'], 'car-arq')
+        self.assertEqual(self.avance(p), arq)
+        self.assertEqual(self.estado(p)['pensum'].get('eq') or {}, {})
+
+    def test_la_casilla_es_comoda_en_movil(self):
+        p = self.arrancar(viewport={'width': 375, 'height': 800})
+        self._abrir_dialogo(p)
+        caja = p.locator('label.eqf').bounding_box()
+        self.assertLessEqual(caja['x'] + caja['width'], 375)
+        self.assertGreaterEqual(caja['height'], 56)
+        self.assertGreaterEqual(p.locator('#eqOk').bounding_box()['width'], 24)
+        p.click('label.eqf')
+        self.assertTrue(p.is_checked('#eqOk'))
+        self.assertEqual(p.evaluate('() => document.documentElement.scrollWidth <= window.innerWidth'), True)
+
+    def test_la_nota_sobre_spam_esta_junto_a_olvidaste_tu_contrasena_y_no_afecta_al_envio(self):
+        p = self.arrancar()
+        self.registrar(p, correo='ana@example.com')
+        nota = p.locator('#cp-olvido-nota')
+        self.assertEqual(nota.count(), 1)
+        self.assertEqual(' '.join(nota.inner_text().split()).replace('i ', '', 1), NOTA_SPAM)
+        self.assertTrue(p.evaluate('() => { const a = document.getElementById("cp-olvido-abrir"), n = document.getElementById("cp-olvido-nota"); return a.parentElement.nextElementSibling === n; }'), 'la nota va inmediatamente debajo de la opción')
+        self.assertEqual(self.fake(p, 'F.resets.length'), 0, 'mostrar la nota no envía nada')
+        # no compite con el botón principal: más pequeña y de color atenuado
+        tam = p.evaluate('() => [parseFloat(getComputedStyle(document.getElementById("cp-olvido-nota")).fontSize), parseFloat(getComputedStyle(document.getElementById("cp-guardar")).fontSize)]')
+        self.assertLess(tam[0], tam[1])
+        p.click('#cp-olvido-abrir')
+        p.click('#cp-recuperar')
+        p.wait_for_selector('#v-cuenta :text("Te enviamos un enlace")', timeout=10000)
+        self.assertEqual([r['email'] for r in self.fake(p, 'F.resets')], ['ana@example.com'], 'sigue enviando un único correo')
+        self.assertEqual(p.locator('#cp-olvido-nota').count(), 1)
+        self.assertEqual(p.errores, [])
+
+    def test_la_nota_sobre_spam_se_ve_bien_en_movil(self):
+        p = self.arrancar(viewport={'width': 375, 'height': 800})
+        self.registrar(p, correo='ana@example.com')
+        p.locator('#cp-olvido-nota').scroll_into_view_if_needed()
+        caja = p.locator('#cp-olvido-nota').bounding_box()
+        self.assertGreaterEqual(caja['x'], 0)
+        self.assertLessEqual(caja['x'] + caja['width'], 375)
+        self.assertTrue(p.evaluate('() => document.documentElement.scrollWidth <= window.innerWidth'))
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -273,7 +273,7 @@ Funciona igual sin cuenta Firebase y con ella; no se sube nada y la sincronizaci
 - **Recursos UNPHU = solo consulta.** Se quitó «Usar como mi pensum»; solo se consulta (carreras, versiones, períodos, materias, créditos, requisitos) y se remite a Mi cuenta. Mirar la biblioteca no modifica el perfil ni el avance. La vista Pensum sin pensum también remite a Mi cuenta (el selector vive solo allí).
 - **Presentación de pensums:** nombres claros («Pensum 2024-1»; «Pensum sin año» cuando el nombre de la versión no trae año: no se inventa) y sin avisos internos («pendiente de revisión», «extraído de un PDF», «compáralo con UNPHUSIST»…). **Solo es presentación**: `status`, `file`, `chk`, `added` y `meta.review` siguen intactos. El control de revisión previo al lanzamiento está en `docs/REVISION-PENSMUS-PRELANZAMIENTO.md` (0 de 25 pensums verificados).
 - **Tarjetas del pensum** (Materias · Períodos · Créditos) en Mi cuenta y Recursos, con los datos del pensum elegido (si no trae créditos se muestra «—»). El campo «Créditos totales» manual solo aparece si el pensum no trae créditos.
-- `sw.js`: `plan-v52`.
+- `sw.js`: `plan-v53`.
 
 ### 14.4 Pruebas de la segunda fase
 
@@ -285,3 +285,9 @@ Funciona igual sin cuenta Firebase y con ella; no se sube nada y la sincronizaci
 - El avance por carrera es **local a cada dispositivo** (como el resto de los datos, mientras no haya sincronización automática).
 - Los pensums siguen **sin verificar** (extraídos de PDF): el checklist previo al lanzamiento está pendiente y no se corrigió ningún dato de materias, créditos o períodos.
 - Nada se probó contra Firebase real.
+
+### 14.6 Ajustes de uso posteriores
+
+- **Casilla de equivalencias** del diálogo «Cambiar tu pensum»: casilla de 28 px dentro de una fila completa (`label.eqf`, mínimo 64 px de alto, borde y fondo suave) que se marca o desmarca con un clic en cualquier parte; el texto está asociado con `label for` y un solo `change` por clic. Nace **desmarcada**. Debajo, un aviso en rojo («Debes marcar esta opción…») que pasa a verde («¡Perfecto! Se reconocerán…») al marcarla (`role=status`, `aria-live=polite`). La lógica de equivalencias y de progreso no cambió.
+- **Nota sobre spam** bajo «¿Olvidaste tu contraseña?» (Mi cuenta → Seguridad), discreta y con un icono «i» en CSS. No cambia el envío del correo ni la configuración de Firebase Authentication.
+- Pruebas: clase `MejorasDeUso` en `tests/firebase/test_app_fase2.py` (8 pruebas).

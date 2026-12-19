@@ -45,7 +45,10 @@ class AppCuenta(unittest.TestCase):
         if cls.browser is None:
             cls._pw.stop()
             raise unittest.SkipTest('no hay un navegador Chromium/Edge/Chrome para las pruebas de la app')
-        cls.srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(_Manejador, directory=ROOT))
+        class _Servidor(http.server.ThreadingHTTPServer):
+            request_queue_size = 128  # la cola por defecto (5) rechaza conexiones cuando el navegador pide varios módulos a la vez
+            daemon_threads = True
+        cls.srv = _Servidor(('127.0.0.1', 0), functools.partial(_Manejador, directory=ROOT))
         cls.hilo = threading.Thread(target=cls.srv.serve_forever, daemon=True)
         cls.hilo.start()
         cls.base = 'http://127.0.0.1:%d/index.html' % cls.srv.server_address[1]

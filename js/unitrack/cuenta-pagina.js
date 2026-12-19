@@ -127,6 +127,7 @@ export function crearPaginaCuenta({ sesion, puente, ui }) {
         aviso,
         formClave(),
         h('p', { class: 'cu-olvido' }, olvido),
+        h('p', { class: 'cu-olvido-nota', id: 'cp-olvido-nota' }, h('i', { class: 'cu-ic', 'aria-hidden': 'true', text: 'i' }), h('span', {}, h('b', { text: 'Importante: ' }), 'después de solicitar el enlace de recuperación, revisa también tu carpeta de spam o correo no deseado. En ocasiones, los mensajes automáticos de Firebase pueden llegar allí.')),
         panel === 'olvido' ? panelOlvido(s) : null));
   }
   /* ---------- administrar la cuenta ---------- */
